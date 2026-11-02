@@ -26,5 +26,6 @@ against ground truth. Copied from the executed notebook `notebooks/01_the_credit
 | promo_abuse | 0.985 | 0.978 | 0.337 | 0.536 | 0.571 |
 
 A high AUC does not mean a high catch rate at the alert budget a team can review. The random split is not
-uniformly optimistic here: it is higher than honest in one scenario and lower in the others, and the
-numbers are reported as measured. In `app_scam_mules` the honest AUC is 0.989 while recall at the 1% budget is 0.754.
+uniformly optimistic: it beats the honest split in one scenario (`cnp_card_testing`) and trails it in the
+other three. We report it as measured. The point is not that it is always too high; it is that it is not
+an estimate of production. In `app_scam_mules` the honest AUC is 0.989 while recall at the 1% budget is 0.754.

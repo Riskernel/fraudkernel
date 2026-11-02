@@ -14,7 +14,7 @@ and dollar losses.
 simulated events each, honest time split. In `promo_abuse` the model scores AUC 0.978 yet catches 54% of fraud
 at a 1% alert budget. AUC measures ranking; your team lives on what fits in the review queue. The naive random
 split is not uniformly optimistic: it differs from the honest split by -20 to +15 percentage points of recall,
-depending on the scenario. Either way, it is not the number you will see in production.*
+depending on the scenario (in `promo_abuse` part of that gap is the two test windows' different fraud rates, which cap recall at a 1% budget; notebook 01 prints the ceiling). Either way, it is not the number you will see in production.*
 
 ## Quickstart
 

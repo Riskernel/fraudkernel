@@ -20,5 +20,6 @@ nav:
   - Quickstart: quickstart.md
   - Scenarios: scenarios.md
   - Honest evaluation: evaluation.md
+  - Design notes: design.md
   - Contributing: contributing.md
   - Good first issues: good_first_issues.md

@@ -1,0 +1,204 @@
+# Design note: the fraudlab simulator
+
+This note says what `fraudlab.sim` models, why, and where every default comes from. It is written
+to be checked: every default is either cited or labelled **illustrative**, meaning a plausible
+setting chosen by the author, not a measured fact. The simulator is written from scratch with
+numpy and uses only standard published building blocks (lognormal delays, Zipf popularity,
+Poisson counts). No code or data from any other fraud project is used.
+
+**Rule for the headline results.** Parameters are fixed here, before the headline notebook is run.
+If a result is weaker than hoped, the words change, not the data.
+
+## 1. Why a new simulator
+
+Public fraud datasets such as Kaggle's `creditcard.csv` give you a table of rows and a random
+train/test split. Real fraud teams face things a random split hides:
+
+1. Labels arrive late. A chargeback or a victim report can come weeks after the event.
+2. Labels are noisy. A real customer sometimes disputes a purchase they made (friendly fraud).
+3. Labels are biased. Only alerts that an analyst reviews get a fast, reliable label.
+4. Fraud is organised. Mule chains, shared devices and shared payout destinations link events.
+5. Money moves on several payment rails with different reversibility.
+6. Teams have an alert budget (analyst capacity) and care about dollars, not only counts.
+
+`fraudlab.sim` builds a world with all six, with a seed, so a result can be reproduced.
+
+## 2. What you get
+
+```python
+import fraudlab
+df = fraudlab.make("cnp_card_testing", seed=0, n_events=100_000)
+```
+
+`fraudlab.make(scenario, seed=0, n_events=100_000, **options)` returns one `pandas.DataFrame`,
+sorted by time, with exactly `n_events` rows. Same arguments give the identical frame.
+`fraudlab.list_scenarios()` lists the four scenarios:
+
+| name | what it models |
+|---|---|
+| `cnp_card_testing` | Card-not-present purchases, bot card testing, cash-out, one-off stolen cards |
+| `app_scam_mules` | Instant payments, authorised-push-payment (APP) scams, mule chains |
+| `ato_payout_change` | Credential stuffing and account takeover with a payout-method change |
+| `promo_abuse` | Sign-up bonus abuse by device farms and referral rings |
+
+Columns (the same in every scenario; a column that does not apply holds `-1`, `0` or `none`):
+
+| column | meaning |
+|---|---|
+| `event_id`, `event_time` | row id and timestamp (UTC, naive) |
+| `account_id`, `device_id`, `ip_id`, `counterparty_id`, `counterparty_type` | entity ids; the counterparty is a merchant, an account, a payout method, an external destination or a promo |
+| `event_type`, `rail` | what happened (`purchase`, `transfer`, `login`, `withdrawal`, ...) and on which rail (`card_cnp`, `instant`, `ach`, `wire`, `wallet`) |
+| `amount`, `category` | dollars; merchant category where relevant |
+| `geo_km`, `session_sec` | two raw behavioural signals (distance from the usual place, session length) |
+| `referrer_id`, `case_id`, `hop` | referral link; the fraud case an event belongs to; its position in the case |
+| `typology`, `is_fraud` | the true fraud type (`legit` if none) and the true label |
+| `friendly_fraud` | true legit event that will be disputed anyway |
+| `legacy_score`, `reviewed`, `review_time` | a noisy hand-rule risk score and whether the legacy queue reviewed the event |
+| `observed_label`, `label_source`, `label_time` | what the team learns: label (missing if never learned), where it came from (`review`, `report`, `none`) and when it arrives |
+| `loss_usd` | dollars lost if this fraud event is not stopped |
+
+`is_fraud` and `typology` are the simulator's truth and exist for scoring. A model trained
+honestly uses only `observed_label` as of the training date; `fraudlab.sim.labels_as_of(df, t)`
+builds exactly that (section 4).
+
+## 3. Scenarios
+
+All four share the entity graph (section 3.5), the label process (section 4) and the cost
+model (section 5). All sizes, rates and amounts below are illustrative.
+
+### 3.1 `cnp_card_testing`
+
+- Legitimate traffic: purchases at merchants with Zipf popularity across eight categories
+  (grocery, food delivery, electronics, digital goods, travel, donation, apparel, subscription).
+  Basket sizes are lognormal around a per-category median.
+- `card_testing`: a bot runs a burst (median about 30 charges, minutes apart) of tiny amounts
+  (0.5 to 5 dollars) on a merchant in a weakly protected category (digital goods or donation),
+  over random card numbers, from a small set of attacker devices behind popular proxy IPs.
+- `card_cashout`: some tested cards are used for one large purchase hours later.
+- `stolen_card`: isolated fraud on a stolen card from an attacker device.
+- Default fraud rate 1% of events, split 55/15/30 across the three typologies.
+- Friendly fraud: 0.3% of legitimate purchases are later disputed.
+
+### 3.2 `app_scam_mules`
+
+- Legitimate traffic: transfers on instant, ACH and wire rails. Payees repeat (a payee slot is
+  drawn from a geometric-like distribution, so most payments go to a known payee) and a few
+  percent of transfers are large (rent, deposits).
+- `app_scam_payment`: the victim sends 1 to 3 large payments (median about 2,500 dollars) to a
+  new payee, with a long session. The payment is authorised by the victim, so it looks normal on
+  the account side.
+- `mule_hop`: the money moves from mule to mule (chain of 2 to 5 mule accounts, minutes apart,
+  each hop keeping a small skim) and ends at an external cash-out destination. Entry mules are
+  reused across cases with a Zipf law, so a few mules are super-nodes in the beneficiary graph.
+  Mules run by the same operator (six per operator) share a device and an IP.
+- Default fraud rate 0.5% of events.
+- No friendly fraud: the victim authorised the payment.
+
+### 3.3 `ato_payout_change`
+
+- Legitimate traffic: logins, a few failed logins, purchases, withdrawals, and rare benign
+  payout-method changes.
+- `credential_stuffing`: bursts of failed logins from one attacker device over many accounts.
+  Almost never reported, so almost never labelled.
+- `ato_takeover`: failed logins, a login from a new device behind a popular proxy, a payout-method
+  change to an attacker destination (destinations are reused across cases), then 1 to 3 withdrawals
+  within hours.
+- Default fraud rate 0.6% of events (40% credential stuffing). Friendly fraud: 0.2% of legitimate
+  withdrawals are disputed.
+
+### 3.4 `promo_abuse`
+
+- Legitimate traffic: every user signs up; about 70% redeem a sign-up bonus; about 8% are
+  referred by an earlier user (and the referrer gets a bonus); then purchases.
+- `promo_farm`: one operator opens many accounts (median about 40) on a few shared devices and IPs;
+  each account signs up, redeems the bonus within minutes and cashes out to a shared destination.
+- `referral_ring`: accounts refer each other in a chain to collect referral bonuses; devices are
+  distinct, IPs come from a small proxy pool.
+- Default fraud rate 3% of events. No friendly fraud.
+
+### 3.5 Shared entity graph
+
+- **Accounts** have a heavy-tailed activity level (lognormal), a primary and a secondary device,
+  and a home IP.
+- **Shared devices:** a few percent of accounts reuse another account's device (households), and a
+  tiny share use a small pool of public devices with a Zipf tail (kiosks): device super-nodes.
+- **IP super-nodes:** a few percent of accounts sit behind a small set of carrier or office NAT
+  addresses with a Zipf tail. Attackers use a proxy pool with a Zipf tail, so a popular proxy is
+  also a super-node, and is also used by legitimate users in the roaming share of events.
+- **Attackers:** rings control device blocks and reuse payout or cash-out destinations, so
+  fraud events are linked by devices and destinations, while legitimate events mostly are not.
+- `fraudlab.sim.degree(df, "device")` and `entity_edges` expose the graph; `mule_chains` gives chain
+  lengths.
+
+## 4. Label process
+
+The simulator knows the truth. A team observes something else, in this order:
+
+1. **Fraud is reported late, or never.** Each fraud typology has a probability of ever being
+   reported and a lognormal delay (median, shape, min, max). Card chargebacks arrive weeks after
+   the event; APP victims report in days; promo abuse is found by batch audits. When one victim
+   or one audit finds a whole case (`by_case`), all events of the case get a label at about the same
+   time, and mule hops get an extra tracing lag per hop.
+2. **Friendly fraud.** A share of eligible legitimate events is disputed anyway and shows up as a
+   fraud label (`observed_label = 1`, `is_fraud = 0`). The delay has the chargeback shape.
+3. **Alert-only labels.** A legacy alert queue reviews the events with the highest `legacy_score`
+   (top 1% of events) plus a random 0.25% audit sample. A review reveals the truth after a median
+   of 6 hours. Everything else carries no label until, if ever, a report arrives.
+4. **First evidence wins.** The label is the review if it comes first, else the report, else
+   missing.
+
+Consequences, all tested: labels never arrive before the event; unreviewed events are unlabelled
+unless a report arrives; every legitimate (0) label sits on a reviewed event; some fraud is never
+labelled.
+
+`labels_as_of(df, t, maturity_days=90)` returns the training labels a team could build on day `t`:
+a label that already arrived is used; an event older than the maturity window with no label yet is
+treated as legitimate (the way teams label in practice, which turns late fraud into negatives);
+a younger event with no label is unknown. Using it for the training cutoff, and scoring the
+future with `is_fraud`, is the honest backtest.
+
+Illustrative label parameters (median delay in days / probability fraud is ever reported):
+
+| typology | median delay | reported |
+|---|---|---|
+| card_testing | 25 | 0.30 |
+| card_cashout, stolen_card | 25 | 0.85 |
+| app_scam_payment, mule_hop | 2 | 0.90 |
+| credential_stuffing | 5 | 0.03 |
+| ato_takeover | 3 | 0.90 |
+| promo_farm | 14 | 0.60 |
+| referral_ring | 21 | 0.50 |
+| friendly fraud | 30 | 1.00 |
+
+Source for the shape: card networks give cardholders a dispute window measured in months, so card
+delays are weeks and capped at 120 days. The exact numbers are illustrative, not measured; read
+them as a plausible setting, not a benchmark of any institution.
+
+## 5. Cost model
+
+`CostModel` has four knobs, all illustrative:
+
+- `loss_usd` per fraud event is the amount times a loss-given-fraud factor per rail
+  (card 0.9, instant 0.95, ACH 0.6, wire 0.98, wallet 0.8). Push payments are modelled as nearly
+  irrevocable; card and ACH recover more. Mule hops and promo cash-outs move money already counted,
+  so they carry no extra loss.
+- `review_cost_usd = 5` per alert reviewed.
+- `friction_cost_usd = 3` per legitimate event wrongly alerted.
+- `queue_capacity = 0.01`: the alert budget is 1% of events.
+
+`CostModel.evaluate(df, alerts)` returns loss prevented and missed, review and friction costs,
+false positives and net benefit for a boolean alert mask.
+
+## 6. Time, volume and speed
+
+- Horizon 180 days from `2025-01-01`, with weekly and diurnal seasonality (illustrative shape).
+  Fraud cases start inside the horizon; their labels may arrive after it ends. That is the point:
+  the data is right-censored the way real data is.
+- Seeded `numpy.random.Generator`; everything is vectorized. `scripts/bench_sim.py --n 1000000`
+  times a million events; the result is recorded in the README after the run, not promised here.
+
+## 7. What this is not
+
+- Not calibrated to any institution. Rates, amounts and delays are illustrative.
+- Not a recipe: adversarial behaviour is framed as evading a detector on synthetic data.
+- Not a claim that a score on this data transfers to production. It makes the traps visible.

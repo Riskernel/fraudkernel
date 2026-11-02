@@ -3,18 +3,20 @@
 **Your 99% AUC fraud model is lying to you.**
 
 fraudlab is an open-source lab for production fraud data science. It replaces Kaggle's `creditcard.csv`
-(2013 European cards, PCA features, random split) with a realistic synthetic fraud world, then backtests your
+(European cards, PCA features, random split) with a realistic synthetic fraud world, then backtests your
 model the way a real fraud team has to live with it: chargebacks that arrive late, friendly-fraud label noise,
 labels only on reviewed alerts, mule chains and shared devices, several payment rails, a fixed alert budget
 and dollar losses.
 
-![Same model, same simulated data: AUC is 0.94 to 0.99 in all four scenarios, but recall at a 1% alert budget is 0.54 to 0.78](docs/assets/headline.gif)
+![Same model, same simulated data, honest time split: app_scam_mules scores AUC 0.989 yet recall 0.754 at a 1% alert budget; in cnp_card_testing recall is 0.620 on the honest split against 0.770 on a naive random split](docs/assets/headline.gif)
 
 *Source: [notebook 01](notebooks/01_the_creditcard_csv_trap.ipynb), gradient boosting, mean of 3 seeds, 100,000
-simulated events each, honest time split. In `promo_abuse` the model scores AUC 0.978 yet catches 54% of fraud
-at a 1% alert budget. AUC measures ranking; your team lives on what fits in the review queue. The naive random
-split is not uniformly optimistic: it differs from the honest split by -20 to +15 percentage points of recall,
-depending on the scenario (in `promo_abuse` part of that gap is the two test windows' different fraud rates, which cap recall at a 1% budget; notebook 01 prints the ceiling). Either way, it is not the number you will see in production.*
+simulated events per scenario. In `app_scam_mules` fraud is 0.51% of the honest test window, so a 1% alert
+queue has room for all of it, and a model with AUC 0.989 still misses about a quarter (recall 0.754). In
+`cnp_card_testing`, the `creditcard.csv` analog, a random split reports AUC 0.989 and recall 0.770; the honest
+time split gives 0.936 and 0.620. The random split is not uniformly optimistic: the gap is mixed in the other
+three scenarios. Either way, it is not the number you will see in production. Dashed boxes mark the most any
+model could catch at that budget.*
 
 ## Quickstart
 

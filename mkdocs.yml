@@ -1,0 +1,24 @@
+site_name: fraudlab
+site_description: Open-source lab for production fraud data science
+site_url: https://ashachar.github.io/fraudlab/
+repo_url: https://github.com/ashachar/fraudlab
+repo_name: ashachar/fraudlab
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - Scenarios: scenarios.md
+  - Honest evaluation: evaluation.md
+  - Contributing: contributing.md
+  - Good first issues: good_first_issues.md

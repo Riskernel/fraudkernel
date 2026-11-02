@@ -1,0 +1,39 @@
+# Contributing to fraudlab
+
+Thanks for helping. Small, well-tested changes are the easiest to merge. Look for issues labelled
+`good first issue`; drafts live in [docs/good_first_issues.md](docs/good_first_issues.md).
+
+## Setup
+
+```bash
+git clone https://github.com/ashachar/fraudlab && cd fraudlab
+python -m venv .venv && . .venv/bin/activate
+pip install -e '.[dev,ml,viz]'
+```
+
+## Checks before a pull request
+
+```bash
+pytest
+ruff check .
+mkdocs build --strict
+```
+
+CI also executes the notebooks and runs a secret scan (gitleaks).
+
+## Ground rules
+
+- **Seeded and deterministic.** Same seed, same data. No global random state.
+- **Vectorized.** numpy/pandas operations, not Python loops over events.
+- **Core dependencies stay small:** numpy, pandas, pyarrow, scikit-learn. Anything else is an optional extra.
+- **No unbacked numbers.** Every number in the README, docs or a notebook comes from a run output in this repo
+  or a cited public source. Simulator defaults are either cited or labelled "illustrative".
+- **Never tune the simulator to make a headline bigger.** If a result is weaker than hoped, change the text.
+- **Standard published methods only.** Cite the paper or documentation for anything non-obvious. Do not
+  contribute material from an employer or any confidential source.
+- **Adversarial content** is framed as "evade a detector on synthetic data", never as guidance for real fraud.
+- Add a test for every behavior you add or fix.
+
+## Licensing
+
+By contributing you agree your code is released under the MIT License and your prose under CC BY 4.0.

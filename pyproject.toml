@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fraudlab"
+version = "0.1.0"
+description = "Open-source lab for production fraud data science: a realistic synthetic fraud world and an honest backtest."
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Amir Shachar" }]
+keywords = ["fraud", "fraud-detection", "synthetic-data", "machine-learning", "backtesting"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Scientific/Engineering",
+]
+dependencies = ["numpy>=1.24", "pandas>=2.0", "pyarrow>=14", "scikit-learn>=1.3"]
+
+[project.optional-dependencies]
+ml = ["lightgbm>=4.0"]
+viz = ["matplotlib>=3.7", "imageio>=2.30", "pillow>=10"]
+dev = [
+  "pytest>=8", "ruff>=0.5", "build>=1.0", "nbclient>=0.10", "nbformat>=5.9",
+  "ipykernel>=6.25", "mkdocs-material>=9.5",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fraudlab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["slow: performance tests that generate large frames"]
+
+[tool.ruff]
+line-length = 130
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

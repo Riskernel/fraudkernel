@@ -8,7 +8,7 @@ that arrive late, friendly-fraud label noise, labels only on reviewed alerts, mu
 several payment rails, alert budgets and dollar losses. Then it backtests your model the way a real fraud
 team would have to live with it.
 
-![Same model, same simulated data: AUC is 0.94 to 1.00 in all four scenarios, but recall at a 1% alert budget is 0.54 to 1.00](docs/assets/headline.gif)
+![Same model, same simulated data: AUC is 0.94 to 0.99 in all four scenarios, but recall at a 1% alert budget is 0.54 to 0.78](docs/assets/headline.gif)
 
 *From [notebook 01](notebooks/01_the_creditcard_csv_trap.ipynb), mean of 3 seeds, 100,000 simulated events each, honest time split. In `promo_abuse` the model scores AUC 0.978 but catches 54% of fraud at a 1% alert budget; in `cnp_card_testing` AUC 0.936 and recall 62%. The naive random split differs from the honest one by -20 to +15 percentage points of recall depending on the scenario, so it is reported as measured, not as a headline. In `app_scam_mules` AUC is 0.989 but recall at the 1% budget is 75%.*
 

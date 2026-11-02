@@ -1,0 +1,56 @@
+# fraudlab
+
+**Your 99% AUC fraud model is lying to you.**
+
+fraudlab is an open-source lab for production fraud data science. It replaces Kaggle's `creditcard.csv`
+(2013 European cards, PCA features, random splits) with a realistic synthetic fraud world: chargeback labels
+that arrive late, friendly-fraud label noise, labels only on reviewed alerts, mule chains and shared devices,
+several payment rails, alert budgets and dollar losses. Then it backtests your model the way a real fraud
+team would have to live with it.
+
+<!-- HEADLINE-GIF: rendered from notebooks/01_the_creditcard_csv_trap.ipynb by the notebook cluster -->
+
+[![tests](https://github.com/ashachar/fraudlab/actions/workflows/tests.yml/badge.svg)](https://github.com/ashachar/fraudlab/actions/workflows/tests.yml)
+[![notebooks](https://github.com/ashachar/fraudlab/actions/workflows/notebooks.yml/badge.svg)](https://github.com/ashachar/fraudlab/actions/workflows/notebooks.yml)
+[![License: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
+[![Docs: CC BY 4.0](https://img.shields.io/badge/docs-CC%20BY%204.0-lightgrey.svg)](LICENSE-docs)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+
+## Quickstart
+
+```bash
+pip install fraudlab        # until the first release: pip install -e .
+python -c "import fraudlab; print(fraudlab.make('cnp_card_testing', seed=0, n_events=100_000).shape)"
+```
+
+Open the first notebook, `notebooks/01_the_creditcard_csv_trap.ipynb`, to see the naive random-split protocol
+next to an honest time-based backtest on the same data.
+
+## What is inside
+
+- `fraudlab.sim`: four seeded, deterministic scenarios (card-not-present with card testing, instant payments
+  and APP scams with mule chains, account takeover with a payout-method change, sign-up and promo abuse).
+- `fraudlab.features`: point-in-time rolling and velocity features, with a test that proves no future leakage.
+- `fraudlab.eval`: time split that respects label maturity, recall at an alert budget, dollar-weighted recall,
+  false positives per true positive, recall per typology, per-event scoring time.
+- Baselines: hand rules, gradient boosting, IsolationForest, with a reproducible score table.
+- Case notebooks that recreate real fraud patterns and mark the first detectable signal.
+- [LANDSCAPE.md](LANDSCAPE.md): public datasets, open-source tools, papers and regulation, with honest critique.
+
+Docs: see [docs/](docs/index.md) (`mkdocs serve` after `pip install -e '.[dev]'`).
+
+## About
+
+Built by Amir Shachar, former Head of Fraud Data Science at NICE Actimize, named inventor on 12 patent
+filings, founder of [Riskernel](https://riskernel.com/?r=gh-fraudlab).
+
+Missed Signals, a video channel dissecting real fraud cases, is coming soon.
+
+## Contributing and citing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/good_first_issues.md](docs/good_first_issues.md). Please follow the
+[Code of Conduct](CODE_OF_CONDUCT.md). To cite, use [CITATION.cff](CITATION.cff).
+
+## License
+
+Code: MIT ([LICENSE](LICENSE)). Prose and notebook text: CC BY 4.0 ([LICENSE-docs](LICENSE-docs)).

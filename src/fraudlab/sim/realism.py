@@ -4,8 +4,9 @@ Scenario generators draw each typology on its own. Real traffic is messier: hone
 travel, use a VPN, tap through a checkout in seconds, share a household device or a carrier
 NAT address; and a good share of fraud is run through residential proxies and anti-detect
 browsers so single signals look normal. This module blends the two populations *after* the
-scenarios have drawn them. All rates are illustrative (docs/design.md, section 3.6), fixed
-before notebook 01 was run, and never tuned toward a benchmark gap.
+scenarios have drawn them. All rates are illustrative (docs/design.md, section 3.6). History: the blend was added after a first
+score table (commit 9179e7c) and the app_scam_mules parameters were changed after notebook 01 showed that
+scenario perfectly separable (commit 1e05787); both made the data harder. Defaults are frozen for v0.1.
 """
 
 from __future__ import annotations

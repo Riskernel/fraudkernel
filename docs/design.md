@@ -134,8 +134,10 @@ model (section 5). All sizes, rates and amounts below are illustrative.
 
 Scenario generators draw each typology separately, which leaves single signals that are almost labels
 (an early build had raw `geo_km` at AUC 1.000 in `promo_abuse`, and every `cashout` was fraud). After
-drawing, `fraudlab.sim.realism.blend` mixes the two populations. All rates are **illustrative**, were fixed
-before notebook 01 was run, and are `SimConfig` options:
+drawing, `fraudlab.sim.realism.blend` mixes the two populations. All rates are **illustrative** and are `SimConfig` options. History: the blend was added after a first score table
+(commit 9179e7c), and the `app_scam_mules` mule parameters were changed after notebook 01 showed that scenario
+perfectly separable (commit 1e05787). Each change made the data harder, not the headline bigger; a test keeps its honest
+AUC below 0.99 at seed 0. Defaults are frozen for v0.1:
 
 | option | default | what it models |
 |---|---|---|

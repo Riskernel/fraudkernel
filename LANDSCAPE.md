@@ -198,8 +198,10 @@ describe public texts as read on 2026-11-02; they are a map, not legal advice.
   2025. Where a fraudster poses as the customer's payment provider, the transaction is treated as unauthorised and the
   provider reimburses if the user reports to the police and notifies the provider; providers must check that a payee's
   name matches the account identifier; the PSR applies 18 months after entry into force, with name-matching liability
-  at 24 months. Final publication was expected around the end of Q2 2026, so confirm the in-force status before
-  relying on it.
+  at 24 months. Publication in the Official Journal was not confirmed as of 2026-11-02 (the end-of-Q2 2026 date in
+  that briefing has passed; the EUR-Lex procedure page for the Commission's PSR proposal, 2023/0210(COD), still showed
+  "Ongoing" in search results: <https://eur-lex.europa.eu/procedure/EN/2023_210>), so confirm the in-force status
+  before relying on it.
 - Why it matters for modelling: it moves impersonation-scam losses onto the provider and makes payee-name checks a
   liability, so score features and alert budgets for instant payments become a compliance matter.
 
@@ -230,7 +232,7 @@ vendor listed.
 - [Featurespace](https://www.featurespace.com): "real-time machine learning solutions to prevent fraud and financial crime".
 - [NICE Actimize](https://www.niceactimize.com/fraud-management): enterprise fraud management for regulated institutions.
   *Disclosure: the author is a former employee.*
-- [Riskernel](https://riskernel.com/?r=gh-fraudlab): real-time fraud-scoring API with per-decision explanations; its
+- [Riskernel](https://riskernel.com/?r=gh-fraudlab): real-time fraud-scoring API; its
   site states a 47 ms median (under 50 ms) decision time. *Disclosure: Riskernel is the author's company and the sole
   reason this page lists a vendor by that name; the claim is the vendor's own and is not tested here.*
 

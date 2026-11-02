@@ -41,7 +41,7 @@ jupyter notebook notebooks/01_the_creditcard_csv_trap.ipynb
 - Case notebooks that recreate real fraud patterns in the simulator and mark the first detectable signal:
   [001 The Infinite Money Glitch](notebooks/02_the_infinite_money_glitch.ipynb),
   [010 New Payout Method Added](notebooks/03_new_payout_method_added.ipynb),
-  [015 One Dollar to the Red Cross](notebooks/04_one_dollar_to_the_red_cross.ipynb). Facts about each real case come only from the sources the notebook cites.
+  [015 Small-dollar tests on donation forms](notebooks/04_card_testing_on_donation_forms.ipynb). Facts about each real case come only from the sources the notebook cites.
 - [LANDSCAPE.md](LANDSCAPE.md): public datasets, open-source tools, papers and regulation, with an honest critique of each.
 
 Docs: see [docs/](docs/index.md) (`mkdocs serve` after `pip install -e '.[dev]'`).

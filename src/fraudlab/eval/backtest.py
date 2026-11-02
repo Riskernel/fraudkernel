@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
+
 from fraudlab.features.schema import DEFAULT_SCHEMA, Schema
 
 from . import metrics as M

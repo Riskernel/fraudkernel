@@ -3,6 +3,8 @@ import math
 import numpy as np
 import pandas as pd
 import pytest
+from toy import DAY, toy_world
+
 from fraudlab.eval import (
     alert_mask,
     auc,
@@ -15,7 +17,6 @@ from fraudlab.eval import (
     recall_at_budget,
     recall_by_typology,
 )
-from toy import DAY, toy_world
 
 
 def test_recall_at_budget_hand_computed():

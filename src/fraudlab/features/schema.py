@@ -3,7 +3,9 @@
 ``fraudlab.features``, ``fraudlab.eval`` and ``fraudlab.baselines`` read an event
 table through a :class:`Schema`, so a renamed simulator column is a one-line change.
 Entity columns (account, device, IP, beneficiary, merchant, ...) are auto-detected
-as every column ending in ``_id`` except the event id.
+as every column ending in ``_id`` except the event id and ground-truth columns
+(``case_id`` names the fraud case an event belongs to, -1 for legit events), which
+are never features.
 """
 
 from __future__ import annotations
@@ -24,9 +26,10 @@ class Schema:
     label_time: str = "label_time"  # when that label arrives (NaN = never)
     typology: str = "typology"
     event_id: str = "event_id"
+    exclude: tuple[str, ...] = ("event_id", "case_id")  # ground truth, never features
 
     def entity_columns(self, df: pd.DataFrame) -> list[str]:
-        return [c for c in df.columns if c.endswith("_id") and c != self.event_id]
+        return [c for c in df.columns if c.endswith("_id") and c != self.event_id and c not in self.exclude]
 
 
 DEFAULT_SCHEMA = Schema()

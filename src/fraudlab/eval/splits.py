@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+
 from fraudlab.features.schema import DEFAULT_SCHEMA, Schema, to_seconds
 
 

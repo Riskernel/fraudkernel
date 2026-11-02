@@ -1,8 +1,9 @@
 import numpy as np
 import pandas as pd
 import pytest
-from fraudlab.features import build_features
 from toy import DAY, toy_world
+
+from fraudlab.features import build_features
 
 CUT = 15 * DAY
 
@@ -122,3 +123,10 @@ def test_datetime_time_column():
     d2["label_time"] = pd.to_datetime(d2["label_time"], unit="s")
     b = build_features(d2)
     pd.testing.assert_frame_equal(a, b, rtol=1e-6)
+
+
+def test_ground_truth_case_id_is_never_a_feature():
+    df = toy_world(2000)
+    df["case_id"] = np.where(df["is_fraud"], np.arange(len(df)) % 7, -1)
+    out = build_features(df)
+    assert not [c for c in out.columns if c.startswith("case_id")]

@@ -33,6 +33,7 @@ DEFAULT_FRIENDLY_FRAUD_RATE = 0.0
 _BONUS = np.array([10.0, 15.0, 20.0, 25.0, 30.0])  # promo campaign bonus in dollars (illustrative)
 _REF_BONUS = 20.0
 _MIX_FARM = 0.6
+_LEGIT_CASHOUT_RATE = 0.35  # share of honest redeemers who cash out (illustrative)
 
 
 def generate(rng: np.random.Generator, cfg: SimConfig, fraud_rate: float):
@@ -118,7 +119,8 @@ def generate(rng: np.random.Generator, cfg: SimConfig, fraud_rate: float):
     redeem = rng.random(U) < 0.7
     referred = (rng.random(U) < 0.08) & (uid > 0)
     ref_id = np.where(referred, (rng.random(U) * uid).astype(np.int64), -1)  # an earlier user
-    n_pur = nl - U - int(redeem.sum()) - int(referred.sum())
+    cash = redeem & (rng.random(U) < _LEGIT_CASHOUT_RATE)  # honest users withdraw their bonus too
+    n_pur = nl - U - int(redeem.sum()) - int(referred.sum()) - int(cash.sum())
     if n_pur < 0:
         raise ValueError("n_events too small for this scenario")
     dev, ip = legit_identity(rng, pop, uid)
@@ -136,6 +138,11 @@ def generate(rng: np.random.Generator, cfg: SimConfig, fraud_rate: float):
     camp = rng.integers(0, len(_BONUS), r.size)
     parts.append(at(r, ETYPE["promo_redeem"], s_t[r] + rng.lognormal(np.log(1800.0), 1.0, r.size),
                     amount=_BONUS[camp], cp=camp, cp_type=CPT["promo"]))  # fmt: skip
+    cb = _BONUS[camp][cash[r]]
+    c = np.flatnonzero(cash)
+    parts.append(at(c, ETYPE["cashout"], s_t[c] + rng.lognormal(np.log(3 * 86400.0), 1.2, c.size),
+                    amount=cb * rng.uniform(0.8, 1.0, c.size), rail=RAIL["ach"],
+                    cp=7_000_000 + c, cp_type=CPT["external"]))  # fmt: skip
     q = np.flatnonzero(referred)
     parts.append(at(ref_id[q], ETYPE["referral_bonus"], s_t[q] + 120.0, amount=_REF_BONUS,
                     cp=0, cp_type=CPT["promo"], ref=q))  # fmt: skip

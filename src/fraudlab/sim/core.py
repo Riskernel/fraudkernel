@@ -9,6 +9,7 @@ from .common import CP_TYPES, EVENT_TYPES, RAILS, TYP, TYPOLOGIES, concat
 from .config import SimConfig
 from .costs import loss_usd
 from .labels import apply_label_process
+from .realism import blend
 from .scenarios import app, ato, cnp, promo
 
 SCENARIOS = {
@@ -50,6 +51,7 @@ def generate(cfg: SimConfig) -> pd.DataFrame:
     ffr = mod.DEFAULT_FRIENDLY_FRAUD_RATE if cfg.friendly_fraud_rate is None else cfg.friendly_fraud_rate
     parts, ff_eligible = mod.generate(rng, cfg, fr)
     d = concat(parts)
+    blend(rng, d, cfg)
     d["t"] = np.clip(d["t"], 0.0, cfg.horizon_s - 1.0)
     order = np.argsort(d["t"], kind="stable")
     d = {k: v[order] for k, v in d.items()}

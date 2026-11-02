@@ -130,6 +130,31 @@ model (section 5). All sizes, rates and amounts below are illustrative.
 - `fraudlab.sim.degree(df, "device")` and `entity_edges` expose the graph; `mule_chains` gives chain
   lengths.
 
+### 3.6 Legit/fraud overlap (realism blend)
+
+Scenario generators draw each typology separately, which leaves single signals that are almost labels
+(an early build had raw `geo_km` at AUC 1.000 in `promo_abuse`, and every `cashout` was fraud). After
+drawing, `fraudlab.sim.realism.blend` mixes the two populations. All rates are **illustrative**, were fixed
+for realism before any model was scored, and are `SimConfig` options:
+
+| option | default | what it models |
+|---|---|---|
+| `legit_travel_rate` | 0.10 | honest events with a far-away `geo_km` (travel, VPN, roaming): lognormal, median 900 km |
+| `legit_quick_session_rate` | 0.25 | honest events with a 3 to 25 second session (autofill, one-tap checkout) |
+| `legit_shared_device_rate` | 0.12 | honest events on a household, family or kiosk device (Zipf-popular pool) |
+| `legit_nat_ip_rate` | 0.20 | honest events behind carrier NAT or public wifi (Zipf-popular pool) |
+| `fraud_skilled_rate` | 0.40 | share of fraud operators (cases) that blend in on purpose |
+| `fraud_blend_skilled` / `fraud_blend_sloppy` | 0.80 / 0.10 | per signal, chance a fraud event looks honest: `geo_km`, `session_sec`, device plus IP (anti-detect browser on a residential proxy), amount |
+
+Skill belongs to the operator (the case), so a careful operator blends every signal at once. Card-test
+amounts and fixed promo bonuses are kept as designed. `promo_abuse` also has honest cash-outs (35% of
+honest redeemers withdraw their bonus), and APP mules hold funds for hours (median 4 h) rather than minutes.
+
+Guard: `tests/test_sim.py::test_no_single_raw_signal_separates_fraud` requires, at seed 0 and 100,000
+events, a single-column ROC AUC below 0.95 for `geo_km`, `session_sec`, `amount` and `category`, and no
+event type that is 100% fraud. Remaining limitation: in `app_scam_mules` the combination of graph and
+amount features still separates the fraud almost perfectly (honest recall@1% = 1.00 in `results/score_table.md`).
+
 ## 4. Label process
 
 The simulator knows the truth. A team observes something else, in this order:

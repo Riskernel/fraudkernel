@@ -23,6 +23,8 @@ _MAX_KEY = 2.0**52
 
 
 def _codes(col: pd.Series) -> np.ndarray:
+    if pd.api.types.is_numeric_dtype(col):  # ids use a negative sentinel (-1) for "no such entity"
+        col = col.where(col >= 0)
     return pd.factorize(col, sort=False)[0].astype("int64")  # -1 for missing
 
 

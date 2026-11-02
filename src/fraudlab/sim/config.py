@@ -51,6 +51,14 @@ class SimConfig:
     audit_rate: float = 0.0025  # random audit sample, reviewed regardless of score
     review_delay_median_hours: float = 6.0
     label_maturity_days: float = 90.0
+    # Legit/fraud overlap (illustrative, docs/design.md section 3.6): see sim/realism.py
+    legit_travel_rate: float = 0.10  # honest events with a far-away geo (travel, VPN, roaming)
+    legit_quick_session_rate: float = 0.25  # honest events with a seconds-long session (autofill)
+    legit_shared_device_rate: float = 0.12  # honest events on a household or kiosk device
+    legit_nat_ip_rate: float = 0.20  # honest events behind carrier NAT or public wifi
+    fraud_skilled_rate: float = 0.40  # share of fraud operators (cases) that blend in on purpose
+    fraud_blend_skilled: float = 0.80  # per signal, chance a skilled operator's event looks honest
+    fraud_blend_sloppy: float = 0.10  # same, for everyone else
     label_specs: dict[str, LabelSpec] = field(default_factory=lambda: dict(DEFAULT_LABEL_SPECS))
 
     @property

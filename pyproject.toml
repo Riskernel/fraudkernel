@@ -39,3 +39,7 @@ src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# notebooks favour short compact cells: long lines, semicolons, lambdas, import order
+"*.ipynb" = ["E501", "E701", "E702", "E731", "I001", "B905"]

@@ -11,3 +11,20 @@ scored on the future, with labels that have not matured yet. fraudlab's evaluati
 
 Numbers on this site come from run outputs in this repository. See the notebook
 `notebooks/01_the_creditcard_csv_trap.ipynb`.
+
+## Headline numbers (notebook 01)
+
+Gradient boosting, mean of 3 seeds, 100,000 simulated events per scenario, alert budget 1% of events.
+"Naive" is `random_split` (shuffle, train on final matured labels); "honest" is `honest_split`. Both score
+against ground truth. Copied from the executed notebook `notebooks/01_the_creditcard_csv_trap.ipynb`.
+
+| scenario | AUC naive | AUC honest | recall@1% naive | recall@1% honest | dollar recall honest |
+|---|---|---|---|---|---|
+| app_scam_mules | 0.998 | 1.000 | 0.929 | 1.000 | 1.000 |
+| ato_payout_change | 0.940 | 0.945 | 0.619 | 0.777 | 0.999 |
+| cnp_card_testing | 0.989 | 0.936 | 0.770 | 0.620 | 0.716 |
+| promo_abuse | 0.985 | 0.978 | 0.337 | 0.536 | 0.571 |
+
+A high AUC does not mean a high catch rate at the alert budget a team can review. The random split is not
+uniformly optimistic here: it is higher than honest in one scenario and lower in the others, and the
+numbers are reported as measured. `app_scam_mules` is still near-perfectly separable in this version.

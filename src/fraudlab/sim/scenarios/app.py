@@ -82,7 +82,7 @@ def generate(rng: np.random.Generator, cfg: SimConfig, fraud_rate: float):
     np.maximum.at(last_pay, pcase, pay_t)
     hcase, hpos = expand(chain)  # hpos 0..L-1: mule hpos -> mule hpos+1 (last: -> external)
     nh = hcase.size
-    lag = rng.lognormal(np.log(15 * 60.0), 0.8, nh)
+    lag = rng.lognormal(np.log(4 * 3600.0), 1.2, nh)  # mules hold funds for hours (illustrative)
     starts = np.cumsum(chain) - chain
     c = np.cumsum(lag)
     cum = c - np.repeat(c[starts] - lag[starts], chain)  # cumulative lag within each case

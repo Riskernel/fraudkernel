@@ -143,7 +143,8 @@ def test_fraud_rings_share_devices(frame):
     name, df = frame
     fraud = df[df["is_fraud"] == 1]
     legit = df[df["is_fraud"] == 0]
-    share = lambda x: x.groupby("device_id")["account_id"].nunique().gt(1).mean()  # noqa: E731
+    multi = df.groupby("device_id")["account_id"].nunique().gt(1)  # a device with 2+ accounts
+    share = lambda x: x["device_id"].map(multi).mean()  # noqa: E731  share of events on such devices
     if name != "app_scam_mules":
         assert share(fraud) > share(legit)
 
@@ -250,3 +251,28 @@ def test_case_reports_never_precede_late_events_even_with_tiny_delays():
         got = df[df["label_time"].notna()]
         assert len(got) > 50
         assert (got["label_time"] > got["event_time"]).all(), name
+
+
+# Illustrative ceiling: no single raw column may separate fraud from legit this well.
+# Real fraud teams do not get a feature that is nearly a label (docs/design.md, section 3.6).
+SINGLE_COLUMN_AUC_CEILING = 0.95
+
+
+@pytest.fixture(scope="module", params=SCENARIOS)
+def name_df(request):
+    return request.param, fraudlab.make(request.param, seed=0, n_events=100_000)
+
+
+def test_no_single_raw_signal_separates_fraud(name_df):
+    from sklearn.metrics import roc_auc_score
+
+    name, df = name_df
+    y = df["is_fraud"].to_numpy()
+    for col in ("geo_km", "session_sec", "amount", "category"):
+        a = roc_auc_score(y, df[col].astype(float))
+        assert max(a, 1 - a) < SINGLE_COLUMN_AUC_CEILING, (name, col, a)
+    share = df.groupby("event_type", observed=True)["is_fraud"].mean()
+    assert share.max() < 1.0, (name, share.idxmax())
+    shared = df.groupby("device_id")["account_id"].nunique()
+    legit_dev = df.loc[df["is_fraud"] == 0, "device_id"]
+    assert shared[legit_dev].max() > 3  # honest shared devices exist

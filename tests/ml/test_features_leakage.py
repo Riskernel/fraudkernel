@@ -130,3 +130,22 @@ def test_ground_truth_case_id_is_never_a_feature():
     df["case_id"] = np.where(df["is_fraud"], np.arange(len(df)) % 7, -1)
     out = build_features(df)
     assert not [c for c in out.columns if c.startswith("case_id")]
+
+
+def test_negative_sentinel_ids_are_missing_not_a_global_entity():
+    """-1 means "no referrer": it must not become one giant entity with global rolling stats."""
+    import numpy as np
+    import pandas as pd
+
+    from fraudlab.features import build_features
+
+    n = 50
+    df = pd.DataFrame({
+        "event_id": np.arange(n),
+        "event_time": pd.Timestamp("2025-01-01") + pd.to_timedelta(np.arange(n), unit="h"),
+        "account_id": np.arange(n) % 5,
+        "referrer_id": -1,
+        "amount": 10.0,
+    })
+    X = build_features(df)
+    assert X["referrer_id_n_prior"].isna().all()

@@ -20,11 +20,11 @@ against ground truth. Copied from the executed notebook `notebooks/01_the_credit
 
 | scenario | AUC naive | AUC honest | recall@1% naive | recall@1% honest | dollar recall honest |
 |---|---|---|---|---|---|
-| app_scam_mules | 0.998 | 1.000 | 0.929 | 1.000 | 1.000 |
+| app_scam_mules | 0.983 | 0.989 | 0.699 | 0.754 | 0.900 |
 | ato_payout_change | 0.940 | 0.945 | 0.619 | 0.777 | 0.999 |
 | cnp_card_testing | 0.989 | 0.936 | 0.770 | 0.620 | 0.716 |
 | promo_abuse | 0.985 | 0.978 | 0.337 | 0.536 | 0.571 |
 
 A high AUC does not mean a high catch rate at the alert budget a team can review. The random split is not
 uniformly optimistic here: it is higher than honest in one scenario and lower in the others, and the
-numbers are reported as measured. `app_scam_mules` is still near-perfectly separable in this version.
+numbers are reported as measured. In `app_scam_mules` the honest AUC is 0.989 while recall at the 1% budget is 0.754.

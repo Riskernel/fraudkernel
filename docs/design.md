@@ -135,7 +135,7 @@ model (section 5). All sizes, rates and amounts below are illustrative.
 Scenario generators draw each typology separately, which leaves single signals that are almost labels
 (an early build had raw `geo_km` at AUC 1.000 in `promo_abuse`, and every `cashout` was fraud). After
 drawing, `fraudlab.sim.realism.blend` mixes the two populations. All rates are **illustrative**, were fixed
-for realism before any model was scored, and are `SimConfig` options:
+before notebook 01 was run, and are `SimConfig` options:
 
 | option | default | what it models |
 |---|---|---|
@@ -152,8 +152,18 @@ honest redeemers withdraw their bonus), and APP mules hold funds for hours (medi
 
 Guard: `tests/test_sim.py::test_no_single_raw_signal_separates_fraud` requires, at seed 0 and 100,000
 events, a single-column ROC AUC below 0.95 for `geo_km`, `session_sec`, `amount` and `category`, and no
-event type that is 100% fraud. Remaining limitation: in `app_scam_mules` the combination of graph and
-amount features still separates the fraud almost perfectly (honest recall@1% = 1.00 in `results/score_table.md`).
+event type that is 100% fraud. 
+
+An earlier `app_scam_mules` build was perfectly separable (honest AUC 1.000, recall@1% 1.000): mules were
+reused across cases for the whole horizon, so once one label arrived the point-in-time `known_fraud`
+entity features flagged the rest of the ring, and honest traffic never paid a first-time beneficiary.
+Now (illustrative, `SimConfig`): `mule_pool_factor` 8 mule accounts per case, each recruited at a random
+time and usable for `mule_life_days` 10; operators' devices are shared across random mules;
+`legit_new_payee_rate` 0.25 (honest one-off or long-tail payees, some of them later-recruited mules),
+`legit_external_rate` 0.04 (exchanges, cards), `legit_new_device_rate` 0.05 (new phone, first login).
+Guard: `test_app_scam_mules_not_near_perfectly_separable` requires honest AUC below 0.99 at seed 0
+(an illustrative ceiling). Result: 3-seed mean honest AUC 0.989 and recall@1% 0.754. The scenario
+is still the easiest of the four on AUC; it is reported as measured.
 
 ## 4. Label process
 

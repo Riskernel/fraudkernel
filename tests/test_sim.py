@@ -276,3 +276,17 @@ def test_no_single_raw_signal_separates_fraud(name_df):
     shared = df.groupby("device_id")["account_id"].nunique()
     legit_dev = df.loc[df["is_fraud"] == 0, "device_id"]
     assert shared[legit_dev].max() > 3  # honest shared devices exist
+
+
+def test_app_scam_mules_not_near_perfectly_separable():
+    """Guard for the mule-reuse leak: point-in-time 'known fraud' counterparty/device reputation
+    used to give honest AUC 1.000. Mules now have finite lives and honest traffic reaches the same
+    kinds of payees and devices. The 0.99 ceiling is illustrative, not tuned (docs/design.md 3.6)."""
+    from fraudlab.baselines import GradientBoosting
+    from fraudlab.eval import honest_split, run_split
+    from fraudlab.features import build_features
+
+    df = fraudlab.make("app_scam_mules", seed=0, n_events=100_000)
+    X = build_features(df)
+    row = run_split(df, X, honest_split(df), GradientBoosting())
+    assert row["auc"] < 0.99, row["auc"]

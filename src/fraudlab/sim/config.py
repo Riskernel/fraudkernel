@@ -59,6 +59,11 @@ class SimConfig:
     fraud_skilled_rate: float = 0.40  # share of fraud operators (cases) that blend in on purpose
     fraud_blend_skilled: float = 0.80  # per signal, chance a skilled operator's event looks honest
     fraud_blend_sloppy: float = 0.10  # same, for everyone else
+    mule_pool_factor: float = 8.0  # APP scams: mule accounts per case (illustrative)
+    mule_life_days: float = 10.0  # APP scams: days a mule stays usable after recruitment (illustrative)
+    legit_new_payee_rate: float = 0.25  # APP: honest transfers to a one-off or long-tail payee (illustrative)
+    legit_external_rate: float = 0.04  # APP: honest transfers to exchanges, cards, ATMs (illustrative)
+    legit_new_device_rate: float = 0.05  # APP: honest transfers from a never-seen device (illustrative)
     label_specs: dict[str, LabelSpec] = field(default_factory=lambda: dict(DEFAULT_LABEL_SPECS))
 
     @property

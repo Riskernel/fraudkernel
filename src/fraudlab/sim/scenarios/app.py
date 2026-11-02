@@ -6,7 +6,7 @@ authorised. The money is then moved on through a chain of mule accounts and cash
 * ``app_scam_payment``: victim -> first mule, 1 to 3 payments, large, new payee, long session.
 * ``mule_hop``: mule i -> mule i+1 ... -> external cash-out, minutes apart. Chain length 2 to 5.
 
-Mules are reused across cases (Zipf), and mules run by one operator share devices and an IP.
+Mules are recruited over time and burned after a short active life; and mules run by one operator share devices and an IP.
 Defaults are illustrative (docs/design.md, section 3.2).
 """
 
@@ -24,7 +24,6 @@ from ..common import (
     part,
     pick,
     sample_times,
-    zipf_cdf,
 )  # fmt: skip
 from ..config import SimConfig
 
@@ -38,11 +37,11 @@ def generate(rng: np.random.Generator, cfg: SimConfig, fraud_rate: float):
     n_cust = max(200, n // 15)
     n_fraud_target = int(n * fraud_rate)
     n_cases = max(2, n_fraud_target // 5)
-    n_mule = max(12, n_cases * 2)
+    n_mule = max(12, int(n_cases * cfg.mule_pool_factor))
     n_acc = n_cust + n_mule  # mules are ordinary-looking accounts with background activity
     pop = make_population(rng, n_acc)
     att_dev = pop.dev_attacker_base
-    herder = np.arange(n_mule) // MULE_HERDER_SIZE
+    herder = rng.permutation(n_mule) // MULE_HERDER_SIZE  # operators run mules from any period
     mule_dev = att_dev + herder
     mule_ip = pop.ip_proxy_base + herder % pop.n_proxy_ip
     ext_base = n_acc + 10_000_000  # external cash-out destinations (exchanges, ATMs, gift cards)
@@ -52,13 +51,21 @@ def generate(rng: np.random.Generator, cfg: SimConfig, fraud_rate: float):
     n_pay = np.clip(1 + rng.poisson(0.6, n_cases), 1, 3)
     chain = rng.integers(2, 6, n_cases)  # number of mule accounts in the chain
     mules = np.zeros((n_cases, 5), np.int64)
-    mules[:, 0] = pick(rng, zipf_cdf(n_mule, 1.0), n_cases)  # entry mules are reused heavily
-    mules[:, 1:] = rng.integers(0, n_mule, (n_cases, 4))
+    # Each mule account is recruited at a random time and burned after a short active life,
+    # so a later case mostly meets accounts nobody has labelled yet (illustrative rates).
+    t0 = rng.uniform(0.02 * H, 0.95 * H, n_cases)
+    birth = np.sort(rng.uniform(0.0, H, n_mule))
+    life_s = cfg.mule_life_days * 86_400.0
+    lo = np.searchsorted(birth, t0 - life_s)
+    hi = np.maximum(np.searchsorted(birth, t0), lo + 1)  # at least one mule is always available
+    hi = np.minimum(hi, n_mule)
+    lo = np.minimum(lo, hi - 1)
+    for j in range(5):
+        mules[:, j] = lo + np.floor(rng.random(n_cases) * (hi - lo)).astype(np.int64)
     for j in range(1, 5):  # consecutive mules must differ
         same = mules[:, j] == mules[:, j - 1]
-        mules[same, j] = (mules[same, j] + 1) % n_mule
+        mules[same, j] = lo[same] + (mules[same, j] - lo[same] + 1) % np.maximum(hi - lo, 1)[same]
     victim = rng.integers(0, n_cust, n_cases)
-    t0 = rng.uniform(0.02 * H, 0.95 * H, n_cases)
 
     pcase, ppos = expand(n_pay)
     npay = pcase.size
@@ -107,9 +114,17 @@ def generate(rng: np.random.Generator, cfg: SimConfig, fraud_rate: float):
     nl = n - n_fr
     acct = pick(rng, pop.activity_cdf, nl)
     dev, ip = legit_identity(rng, pop, acct)
+    newdev = rng.random(nl) < cfg.legit_new_device_rate  # new phone, reinstall, first login
+    dev = np.where(newdev, 6 * 10**9 + np.arange(nl), dev)
     j = np.floor(rng.exponential(1.5, nl)).astype(np.int64)  # payee slot: small j = repeat payee
     payee = (acct * 2654435761 + j * 40503) % n_cust  # popular payees overlap across accounts
     rail = rng.choice([RAIL["instant"], RAIL["ach"], RAIL["wire"]], nl, p=[0.55, 0.35, 0.10])
+    # One-off and long-tail beneficiaries: new landlords, sellers, friends, exchanges. Some are
+    # accounts that later turn out to be mules (nothing marks them yet); some are external.
+    tail = rng.random(nl) < cfg.legit_new_payee_rate
+    payee = np.where(tail, rng.integers(0, n_acc + 3 * n_cust, nl), payee)
+    to_ext = rng.random(nl) < cfg.legit_external_rate
+    payee = np.where(to_ext, ext_base + rng.integers(0, 40, nl), payee)
     big = rng.random(nl) < 0.05  # rent, deposits, tuition: large legitimate transfers
     amount = np.where(big, rng.lognormal(np.log(1500.0), 0.7, nl), rng.lognormal(np.log(70.0), 1.2, nl))
     geo = rng.exponential(15.0, nl)
@@ -117,7 +132,7 @@ def generate(rng: np.random.Generator, cfg: SimConfig, fraud_rate: float):
         part(
             nl, "legit",
             t=sample_times(rng, nl, cfg.horizon_days), account=acct, device=dev, ip=ip,
-            cp=payee, cp_type=CPT["account"], etype=ETYPE["transfer"], rail=rail,
+            cp=payee, cp_type=np.where(to_ext, CPT["external"], CPT["account"]), etype=ETYPE["transfer"], rail=rail,
             amount=np.maximum(1.0, amount), geo=geo, sess=rng.lognormal(np.log(150.0), 0.6, nl),
         )  # fmt: skip
     )

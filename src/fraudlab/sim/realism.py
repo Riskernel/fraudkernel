@@ -5,7 +5,7 @@ travel, use a VPN, tap through a checkout in seconds, share a household device o
 NAT address; and a good share of fraud is run through residential proxies and anti-detect
 browsers so single signals look normal. This module blends the two populations *after* the
 scenarios have drawn them. All rates are illustrative (docs/design.md, section 3.6), fixed
-for realism before any model was scored, and never tuned toward a benchmark gap.
+before notebook 01 was run, and never tuned toward a benchmark gap.
 """
 
 from __future__ import annotations

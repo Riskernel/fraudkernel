@@ -1,6 +1,9 @@
 """Proof run: score a Sparkov file with a simple model, then audit the scores.
 
-    python scripts/sparkov_proof.py PATH/fraudTest.csv [--out-dir results] [--max-rows 400000]
+    python scripts/sparkov_proof.py PATH [--out-dir results] [--max-rows 400000]
+
+PATH is a Kaggle-layout CSV (comma-delimited, one ``trans_date_trans_time`` column) or the output folder of the
+Sparkov generator (pipe-delimited files, ``trans_date`` and ``trans_time`` columns, one file per customer profile).
 
 Sparkov (the simulated credit-card set by Brandon Harris, CC0 on Kaggle; generator on GitHub) is downloaded
 from source and never committed. The script trains scikit-learn gradient boosting on the first half of the
@@ -18,6 +21,38 @@ import numpy as np
 import pandas as pd
 
 TIME, AMOUNT, LABEL = "trans_date_trans_time", "amt", "is_fraud"
+
+
+def _read_one(path: Path) -> pd.DataFrame:
+    """Read one Sparkov file, sniffing a pipe or comma delimiter from its header line."""
+    with open(path, encoding="utf-8") as fh:
+        first = fh.readline()
+    sep = "|" if first.count("|") > first.count(",") else ","
+    return pd.read_csv(path, sep=sep)
+
+
+def load_sparkov(path: str | Path) -> pd.DataFrame:
+    """Load a Sparkov CSV, or every transaction file in a generator output folder, into one frame.
+
+    Handles both layouts: Kaggle (comma, ``trans_date_trans_time``) and the generator (pipe, separate
+    ``trans_date`` and ``trans_time``). Files in a folder that carry no transactions (the generator also writes
+    ``customers.csv``) are skipped.
+    """
+    path = Path(path)
+    files = sorted(path.glob("*.csv")) if path.is_dir() else [path]
+    frames = []
+    for f in files:
+        part = _read_one(f)
+        if TIME in part.columns or {"trans_date", "trans_time"} <= set(part.columns):
+            frames.append(part)
+    if not frames:
+        raise ValueError(f"no Sparkov transaction files found at {path}")
+    df = pd.concat(frames, ignore_index=True)
+    if TIME not in df.columns:
+        df[TIME] = df["trans_date"].astype(str) + " " + df["trans_time"].astype(str)
+    if "Unnamed: 0" in df.columns:
+        df = df.drop(columns="Unnamed: 0")
+    return df
 
 
 def sparkov_features(df: pd.DataFrame) -> pd.DataFrame:
@@ -63,13 +98,12 @@ def main() -> None:
     from fraudlab.audit import audit_file
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("csv", help="a Sparkov CSV (fraudTrain.csv, fraudTest.csv, or one made by the Sparkov generator)")
+    ap.add_argument("csv", help="a Sparkov CSV (fraudTrain.csv, fraudTest.csv) or a Sparkov generator output folder")
     ap.add_argument("--out-dir", default="results")
     ap.add_argument("--max-rows", type=int, default=400_000)
     args = ap.parse_args()
-    df = pd.read_csv(args.csv, nrows=args.max_rows)
-    if "Unnamed: 0" in df.columns:
-        df = df.drop(columns="Unnamed: 0")
+    df = load_sparkov(args.csv)
+    df = df.assign(**{TIME: pd.to_datetime(df[TIME])}).sort_values(TIME, kind="stable").head(args.max_rows)
     scored = score_holdout(df)
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)

@@ -69,6 +69,26 @@ def test_script_scores_the_later_half_and_the_audit_reads_it(tmp_path):
     assert res["headline"]["auc"]["estimate"] > 0.8  # the fixture's fraud amounts are very different on purpose
 
 
+def test_loads_generator_output_folder_and_scores_it(tmp_path):
+    mod = load_script()
+    base = sparkov_shaped(1_200, seed=1)
+    stamp = pd.to_datetime(base["trans_date_trans_time"])
+    gen = base.drop(columns="trans_date_trans_time").assign(
+        trans_date=stamp.dt.strftime("%Y-%m-%d"), trans_time=stamp.dt.strftime("%H:%M:%S")
+    )
+    gen.iloc[:600].to_csv(tmp_path / "adults_2550_female_rural.csv", sep="|", index=False)
+    gen.iloc[600:].to_csv(tmp_path / "adults_2550_male_urban.csv", sep="|", index=False)
+    pd.DataFrame({"cc_num": [1], "first": ["A"]}).to_csv(tmp_path / "customers.csv", sep="|", index=False)
+    df = mod.load_sparkov(tmp_path)
+    assert len(df) == 1_200 and "trans_date_trans_time" in df.columns
+    assert df["trans_date_trans_time"].iloc[0].count(":") == 2
+    scored = mod.score_holdout(df)
+    assert len(scored) == 600 and scored["score"].between(0, 1).all()
+    # a comma-delimited Kaggle-layout single file still loads
+    base.to_csv(tmp_path / "kaggle.csv", index=False)
+    assert len(mod.load_sparkov(tmp_path / "kaggle.csv")) == 1_200
+
+
 def test_svg_helpers_handle_gaps_and_empty_input():
     assert "Not enough data" in line_chart([("a", [], [], "#000")], x_label="x", y_label="y")
     assert "Not enough data" in bar_chart(["a"], [float("nan")], y_label="y")

@@ -144,12 +144,20 @@ def render_case(proposal: ScenarioProposal, *, n_events: int = 20_000, seed: int
     return CaseResult(proposal, df, guards, not problems, problems)
 
 
+PROMPT_SCENARIOS = ("cnp_card_testing", "app_scam_mules", "ato_payout_change", "promo_abuse")
+
 SCENARIO_SYSTEM = "You turn public fraud case write-ups into simulator settings. Answer with one JSON object and nothing else."
 
 
 def scenario_prompt(case_text: str, scenarios: Mapping[str, str] | None = None) -> str:
-    """The prompt the LLM sends: the write-up, the scenarios on offer and the allowed ranges."""
-    scenarios = scenarios if scenarios is not None else list_scenarios()
+    """The prompt the LLM sends: the write-up, the scenarios on offer and the allowed ranges.
+
+    By default the prompt offers only the scenarios the recorded R3 cassette was made with
+    (``PROMPT_SCENARIOS``), so adding scenarios to the registry does not change the cassette key.
+    """
+    if scenarios is None:
+        everything = list_scenarios()
+        scenarios = {k: everything[k] for k in PROMPT_SCENARIOS if k in everything}
     ranges = {k: [lo, hi] for k, (lo, hi, _) in RANGES.items()}
     return (
         "Read the public case write-up below and choose the closest simulator scenario, then set only the options "

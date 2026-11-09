@@ -10,6 +10,8 @@ import nbformat
 import pytest
 from nbclient import NotebookClient
 
+pytest.importorskip("matplotlib")
+
 ROOT = Path(__file__).resolve().parents[1]
 CASES = sorted((ROOT / "notebooks" / "cases").glob("*.ipynb"))
 EXPECTED = {"004_the_ledger_gap", "008_009_refunds_and_resets", "016_good_customer_then_gone",

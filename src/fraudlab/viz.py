@@ -16,8 +16,6 @@ from typing import Any
 
 try:
     import matplotlib
-
-    matplotlib.use("Agg", force=False)
     import matplotlib.pyplot as plt
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
@@ -25,6 +23,7 @@ except ImportError as err:  # pragma: no cover - exercised only without the extr
     raise ImportError('fraudlab.viz needs matplotlib: pip install "fraudlab[viz]"') from err
 
 import numpy as np
+from matplotlib.ticker import FuncFormatter
 
 __all__ = [
     "FOOTER", "PALETTE", "SERIES", "bars", "before_after", "case_timeline", "figure", "histogram", "style",
@@ -56,6 +55,10 @@ _RC: dict[str, Any] = {
 }  # fmt: skip
 
 
+def _thousands(v: float, _pos: int) -> str:
+    return f"{v:,.2g}" if abs(v) < 1 else f"{v:,.0f}"
+
+
 def use_style() -> None:
     """Apply the fraudlab style to every figure made from now on."""
     matplotlib.rcParams.update(_RC)
@@ -76,7 +79,7 @@ def figure(title: str, subtitle: str = "", ncols: int = 1, size: tuple[float, fl
     if subtitle:
         fig.text(0.01, 0.885, subtitle, ha="left", fontsize=9, color=PALETTE["muted"])
     fig.text(0.99, 0.01, FOOTER, ha="right", fontsize=7, color=PALETTE["muted"])
-    fig.subplots_adjust(top=0.78, bottom=0.17, left=0.07, right=0.98, wspace=0.28)
+    fig.subplots_adjust(top=0.78, bottom=0.2, left=0.07, right=0.98, wspace=0.28)
     return fig, axes
 
 
@@ -89,6 +92,7 @@ def bars(ax: Axes, labels: Sequence[str], values: Sequence[float], colors: Seque
     for i, v in enumerate(values):
         ax.text(i, v + 0.02 * top, fmt.format(v), ha="center", va="bottom", fontsize=8.5, color=PALETTE["ink"])
     ax.set_ylim(0, top * 1.15)
+    ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
     ax.grid(axis="x", visible=False)
 
 
@@ -118,9 +122,11 @@ def before_after(ax: Axes, labels: Sequence[str], before: Sequence[float], after
         for xi, v in zip(xs, vals, strict=True):
             ax.text(xi, v + 0.02 * top, fmt.format(v), ha="center", va="bottom", fontsize=8)
     ax.set_xticks(x, list(labels))
+    ax.set_xlim(-0.6, len(labels) - 0.4)
     ax.set_ylim(0, top * 1.15)
+    ax.yaxis.set_major_formatter(FuncFormatter(_thousands))
     ax.grid(axis="x", visible=False)
-    ax.legend(loc="upper right")
+    ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2)
 
 
 def case_timeline(ax: Axes, times: Sequence[Any], kinds: Sequence[str], amounts: Sequence[float] | None = None,

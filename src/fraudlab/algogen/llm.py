@@ -59,6 +59,7 @@ class LLMResponse:
     output_tokens: int = 0
     usd: float = 0.0
     model: str = DEFAULT_MODEL
+    latency_s: float = 0.0  # wall-clock seconds of the recorded call (0.0 for cassettes recorded before it was kept)
 
 
 @dataclass
@@ -215,7 +216,8 @@ class LLMClient:
         if charge:
             self.spent_usd += usd
         return LLMResponse(
-            e["text"], source, e.get("input_tokens", 0), e.get("output_tokens", 0), usd if charge else 0.0, self.model
+            e["text"], source, e.get("input_tokens", 0), e.get("output_tokens", 0), usd if charge else 0.0, self.model,
+            float(e.get("latency_s", 0.0)),
         )
 
     def _usd(self, n_in: int, n_out: int) -> float:
@@ -243,9 +245,11 @@ class LLMClient:
         if self.spent_usd + worst > self.max_usd:
             raise BudgetExceeded(f"cap ${self.max_usd:.2f}: spent ${self.spent_usd:.4f}, this call could cost up to ${worst:.4f}")
         send = self._transport or self._sdk_transport()
+        t0 = time.perf_counter()
         text, n_in, n_out = send(system, prompt, temperature, max_tokens)
+        latency = round(time.perf_counter() - t0, 3)
         self.calls += 1
-        return {"text": text, "input_tokens": int(n_in), "output_tokens": int(n_out), "model": self.model}
+        return {"text": text, "input_tokens": int(n_in), "output_tokens": int(n_out), "model": self.model, "latency_s": latency}
 
     def _sdk_transport(self) -> Transport:
         if self.provider == "anthropic":

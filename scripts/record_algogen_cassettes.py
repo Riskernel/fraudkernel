@@ -3,6 +3,8 @@
 Needs ``ANTHROPIC_BASE_URL`` (the gateway) and ``ANTHROPIC_AUTH_TOKEN`` in the environment. Never prints
 credentials. The gateway prepends a fixed preamble of about 490 tokens to each prompt; that is written
 into each cassette's metadata. Usage: ``python scripts/record_algogen_cassettes.py [r1] [r2] [r3]``.
+The held recipe is recorded only on request: ``python scripts/record_algogen_cassettes.py r4``
+(record mode appends, so a bare run never touches ``r4``).
 """
 
 from __future__ import annotations
@@ -54,5 +56,21 @@ def main(which: list[str]) -> None:
         print("r3 recorded", c.calls, "calls, notional $", round(c.spent_usd, 4))
 
 
+def record_r4() -> None:
+    """Record the R4 scoring calls. Arm (b) reads its rules from the R1 cassette in replay mode."""
+    from fraudlab.algogen.r4 import R4Config, run_r4
+
+    scorer = client("r4")
+    report = run_r4(demo_frame(), scorer, LLMClient.replay(CASSETTES["r1"]), R4Config(precision_floor=RULE_PRECISION_FLOOR))
+    print("r4 recorded", scorer.calls, "calls, notional $", round(scorer.spent_usd, 4), report.notes)
+
+
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["r1", "r2", "r3"])
+    args = sys.argv[1:]
+    if "r4" in args:
+        record_r4()
+        args = [a for a in args if a != "r4"]
+        if args:
+            main(args)
+    else:
+        main(args or ["r1", "r2", "r3"])

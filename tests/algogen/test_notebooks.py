@@ -26,7 +26,8 @@ def test_notebook_runs_without_a_key_and_under_the_colab_budget(path, monkeypatc
     assert "spend: $0.00" in text  # every model answer came from a cassette
 
 
-def test_there_are_exactly_three_recipe_notebooks():
+def test_the_recipe_notebooks_are_the_expected_ones():
     assert [p.name for p in NOTEBOOKS] == [
         "algogen_r1_rule_proposer.ipynb", "algogen_r2_feature_proposer.ipynb", "algogen_r3_case_to_scenario.ipynb",
+        "algogen_r4_scores_vs_proposes.ipynb",
     ]  # fmt: skip

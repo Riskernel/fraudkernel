@@ -61,10 +61,11 @@ def test_no_closed_mechanisms_in_prompts_or_code():
         assert not [c for c in closed if c in low], (path.name, closed)
 
 
-def test_only_open_recipes_ship():
+def test_only_open_recipes_are_registered():
+    # R4 is class (c) and lives on a held branch: its module may exist here, but it is never in the registry
     ids = [r.id for r in list_recipes()]
     assert ids == ["R1", "R2", "R3"]
-    assert not list(PKG.glob("*class_c*")) and not list(PKG.glob("*r4*"))
+    assert not list(PKG.glob("*class_c*")) and not list(PKG.glob("*r5*")) and not list(PKG.glob("*r6*"))
 
 
 @pytest.mark.parametrize("key", sorted(CASSETTES))

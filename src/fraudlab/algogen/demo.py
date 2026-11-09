@@ -20,6 +20,7 @@ CASSETTES = {
     "r1": CASSETTE_DIR / "r1_rules.json",
     "r2": CASSETTE_DIR / "r2_features.json",
     "r3": CASSETTE_DIR / "r3_scenarios.json",
+    "r4": CASSETTE_DIR / "r4_scores.json",  # class (c), held: the scoring arm of R4
 }
 
 # Invented for the demonstration. They describe typical public patterns in general words; they are

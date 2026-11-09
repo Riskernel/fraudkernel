@@ -1,6 +1,6 @@
 """Build and execute the three Algogen™ recipe notebooks (outputs are stored so docs can render them).
 
-Run from the repo root with no API key set: ``python scripts/build_algogen_notebooks.py``.
+Run from the repo root with no API key set: ``python scripts/build_algogen_notebooks.py [r1 r2 r3 r4]`` (default r1 to r3).
 """
 
 from __future__ import annotations
@@ -313,6 +313,194 @@ print("best single signal with a leak:", signal_aucs(frame).round(3).head(1).to_
 ]
 
 
+R4 = [
+    md("""
+# Algogen™ recipe R4: should the model score, or should it propose?
+
+Two ways to put a language model in a fraud pipeline. It can **score** every transaction itself, or it can **propose**
+rules and let deterministic code decide which ones are good enough to run. This notebook puts the two side by side on the
+same simulated world and the same time split, next to a plain gradient-boosting model, and counts what each costs and
+how each one fails. The Algogen™ pattern is the second way: **a model proposes, deterministic code decides.**
+
+The three arms see the same training window. They are compared on a later window, with the same analyst budget: a queue
+of events per review day, of which a fixed number can be alerted.
+
+**What this does not prove.** One simulated world, one recording of one model, a small scored sample. The queues are drawn
+with ground truth, so a fixed number of frauds sits in each, and precision there is not production precision. Read recall
+at the budget, the failure counts and the cost columns as a demonstration of the method, not as a ranking of models.
+"""),
+    code("""
+import pandas as pd
+from fraudlab.algogen import LLMClient
+from fraudlab.algogen.demo import CASSETTES, RULE_PRECISION_FLOOR, demo_frame
+from fraudlab.algogen.r4 import R4Config, run_r4
+
+pd.set_option("display.width", 200); pd.set_option("display.max_colwidth", 80)
+world = demo_frame()
+cfg = R4Config(precision_floor=RULE_PRECISION_FLOOR)
+scorer = LLMClient.replay(CASSETTES["r4"])          # no key, no network: every model answer comes from a cassette
+rules = LLMClient.replay(CASSETTES["r1"])           # the rule proposals are the R1 recording
+rep = run_r4(world, scorer, rules, cfg)
+print(f"{len(world):,} events, {world.is_fraud.mean():.2%} fraud, scenario cnp_card_testing, seed 0")
+print(f"model calls made: {scorer.calls + rules.calls}; spend: ${scorer.spent_usd + rules.spent_usd:.2f}")
+print(f"scoring runs replayed: {len(rep.runs)}, all from the cassette: {all(r.source == 'cassette' for r in rep.runs)}")
+print(f"review-day sample: {cfg.n_batches} queues of {cfg.batch_size} events, {rep.sample_fraud} frauds in all, "
+      f"budget {cfg.budget} alerts per queue")
+"""),
+    md("""
+## 1. What each arm is asked
+
+**(a) The model scores.** It gets a queue of events as rows of point-in-time features, plus the same training-window
+summary the rule proposer reads, and must return a fraud score for every row. Here is the exact prompt for the first queue.
+The model is shown only a short list of fields; the code refuses any forbidden field before the prompt is built.
+"""),
+    code("""
+from fraudlab.algogen.r4 import SCORE_SYSTEM
+print(SCORE_SYSTEM, "\\n")
+print(rep.example_prompt[:2600], "...")
+"""),
+    md("""
+**(b) The model proposes.** The same model writes rules in the R1 grammar. The R1 gate judges them on a window that comes
+*before* the window the arms are compared on, against the precision floor you fixed in advance, with Holm correction and
+Wilson bounds. Only admitted rules may raise an alert.
+
+**(c) Gradient boosting.** scikit-learn's histogram booster, seeded and untuned, trained on the labels that had arrived by
+the cutoff. It runs twice: on every point-in-time feature, and on only the fields the scoring model was shown (c').
+
+**(b0) is a contrast, not an arm:** the same proposed rules with the gate switched off, to show what the gate decided.
+
+## 2. Recall at the analyst budget
+"""),
+    code("""
+cols = ["fraud", "alerts", "caught", "recall", "recall_low", "recall_high", "precision", "pr_auc"]
+rep.arms[cols].round(3)
+"""),
+    code("""
+for name, r in rep.arms.iterrows():
+    print(f"{name:42s} caught {int(r.caught):2d} of {int(r.fraud)} frauds with {int(r.alerts)} alerts "
+          f"(recall {r.recall:.2f}, 95% Wilson interval {r.recall_low:.2f} to {r.recall_high:.2f})")
+print()
+print("PR-AUC pools scores across queues. The scoring model answers each queue in a separate call, so its scale can")
+print("differ between queues; treat its PR-AUC as indicative. A rule indicator has one threshold, so PR-AUC is undefined (nan).")
+"""),
+    md("""
+## 3. Cost and latency
+
+Token counts are descriptive. The gateway's usage report counts only part of the prompt as input, so the table also shows
+an estimate from prompt length. Notional dollars use illustrative list prices and never decide anything. Latency is
+seconds per 1,000 events: for the model, the recorded wall-clock time of the scoring calls; for the booster and the rules,
+the time of this run on this machine, which differs across computers.
+"""),
+    code("""
+rep.cost.round(4)
+"""),
+    code("""
+c = rep.cost
+a, g = "(a) model scores", "(c) gradient boosting, all fields"
+print(f"scoring {rep.sample_rows} events took {c.loc[a, 'model_calls']:.0f} model calls, about "
+      f"{c.loc[a, 'seconds_per_1k_events']:.0f} s per 1,000 events and {c.loc[a, 'output_tokens']:.0f} output tokens")
+print(f"gradient boosting scored 1,000 events in {c.loc[g, 'seconds_per_1k_events']:.3f} s after a one-time fit of "
+      f"{c.loc[g, 'one_time_setup_s']:.1f} s")
+print(f"the rule proposal cost {c.loc['(b) model proposes, code judges', 'model_calls']:.0f} call once; applying the rules "
+      f"takes {c.loc['(b) model proposes, code judges', 'seconds_per_1k_events']:.5f} s per 1,000 events")
+"""),
+    md("""
+## 4. Failure modes of the scoring arm
+
+Code can parse a score but cannot check it. Every defect is counted, and a row without a usable score ranks last so it can
+never take an alert. A parse failure is never retried or repaired. `hit_output_cap` marks an answer that was cut off at
+the output allowance.
+"""),
+    code("""
+rep.failures
+"""),
+    md("""
+**Unstable scores.** Two queues were scored three times with the identical prompt. If the model were a stable function of
+the row, the runs would agree.
+"""),
+    code("""
+st = rep.stability
+print(st.round(3).to_string(index=False))
+ok = st[st.both_runs_complete]
+print(f"\\n{len(st) - len(ok)} of {len(st)} run pairs involve a run that returned unusable scores and are left out below")
+print(f"across the other {len(ok)} pairs: mean rank correlation {ok.spearman.mean():.2f}, lowest {ok.spearman.min():.2f}; "
+      f"the {int(ok.top_k.iloc[0])} highest-scored rows agree on average on {ok.top_k_overlap.mean():.1f} rows")
+"""),
+    md("""
+**Forbidden fields.** The R1 gate refuses a rule that reads a label or a case reference, by name, before any backtest. The
+scoring arm has the same screen on its input, and it works: the screen refuses the field. The probe below bypasses it on
+purpose, adding a ground-truth case reference to one queue, to show what a scorer does when nothing screens its input.
+A rule-writing model cannot be probed this way, because the gate sees the rule text and rejects the field.
+"""),
+    code("""
+lp = rep.leak_probe
+print(f"input screen refused the case reference: {lp['screen_refused_the_field']}")
+print(f"queue with {lp['fraud_in_queue']} frauds: caught {lp['caught_without_leak']} without the leaked field, "
+      f"{lp['caught_with_leak']} with it; ROC AUC {lp['roc_auc_without_leak']:.2f} without, {lp['roc_auc_with_leak']:.2f} with")
+verdict = "helped" if lp["caught_with_leak"] > lp["caught_without_leak"] else "did not help"
+print(f"the leaked field {verdict} in this one probe; with no screen on the input, nothing in code would say either way")
+bad = rep.gate.table[rep.gate.table.proposer == "scripted bad"]
+print(f"scripted bad proposer: {len(bad)} proposals, {(bad.status == 'rejected_forbidden').sum()} refused for a forbidden "
+      f"field, {(bad.status == 'rejected_grammar').sum()} refused by the grammar, {(bad.status == 'admitted').sum()} admitted")
+llm = rep.gate.table[rep.gate.table.proposer == "llm rules"]
+print(f"the model's own rules: {len(llm)} proposed, {(llm.status.str.startswith('rejected')).sum()} refused before testing")
+"""),
+    md("""
+## 5. What the gate decided about the proposed rules
+"""),
+    code("""
+t = rep.gate.table[rep.gate.table.proposer == "llm rules"]
+t[["rule", "status", "test_alerts", "test_precision", "wilson_low", "p_adjusted", "reason"]].round(3)
+"""),
+    code("""
+print(f"floor {rep.gate.floor:.0%}; gate window holds {rep.gate.n_test:,} events, {rep.gate.n_test_fraud} fraud; "
+      f"{rep.n_proposed_rules} rules proposed, {rep.n_admitted_rules} admitted")
+for n in rep.notes:
+    print("note:", n)
+"""),
+    md("""
+The review-day sample holds a fixed number of frauds per queue, so a rule that looks fine on it can still fall far below the
+floor on a real day, where fraud is rare. This is why the gate judges on real prevalence, on an earlier window. The next table
+repeats arms (b), (b0) and (c) on every calendar day of the evaluation window with a small fixed daily budget. The scoring
+arm is not in it: scoring every event of the window would multiply the model calls.
+"""),
+    code("""
+ew = rep.eval_window
+print(f"{ew['events']:.0f} events over {ew['days']:.0f} days ({ew['events_per_day']:.0f} per day), {ew['fraud']:.0f} fraud; "
+      f"daily budget {cfg.daily_budget_full} alerts, {cfg.daily_budget_full / ew['events_per_day']:.1%} of a day's events")
+rep.full_window[["fraud", "alerts", "caught", "recall", "recall_low", "recall_high", "precision", "pr_auc"]].round(3)
+"""),
+    md("""
+## 6. What the numbers say
+"""),
+    code("""
+r = rep.arms
+for name in r.index:
+    print(f"{name:42s} recall {r.loc[name, 'recall']:.2f} at {cfg.budget} alerts per {cfg.batch_size}-event queue")
+a, b, c = r.loc["(a) model scores"], r.loc["(b) model proposes, code judges"], r.loc["(c) gradient boosting, all fields"]
+print()
+print(f"model scoring recall {a.recall:.2f} versus gradient boosting {c.recall:.2f}, "
+      f"with {int(rep.failures.loc['main', 'rows_unusable'])} unusable scores in "
+      f"{int(rep.failures.loc['main', 'rows_scored'])} rows")
+print(f"gated rules: {rep.n_admitted_rules} admitted of {rep.n_proposed_rules}, recall {b.recall:.2f}; "
+      f"the same rules ungated reach recall {r.loc['(b0) contrast: same rules, no gate', 'recall']:.2f} on the sample")
+"""),
+    md("""
+Read it plainly. Whatever the scoring arm returned was used as given: the code could rank scores, not vouch for them, and
+repeat calls disagreed. The proposing arm produced text that code could read, test and refuse, so its failures were visible
+before any alert was raised, and the numbers above say how many proposals survived. A different recording, floor, budget or
+world would change every figure; the structure of the comparison is what carries over.
+
+**Next.** Swap in your own event table, set your own precision floor and budget in `R4Config`, and for live calls build
+`LLMClient(mode="live")` with `pip install "fraudlab[llm]"` and your own key. The client has a hard dollar cap that
+defaults to one dollar.
+
+"""
+        + FOOT
+    ),
+]
+
+
 def build(name: str, cells: list, run: bool = True) -> None:
     nb = nbf.v4.new_notebook(
         cells=cells, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}}
@@ -327,6 +515,12 @@ def build(name: str, cells: list, run: bool = True) -> None:
 
 
 if __name__ == "__main__":
-    build("algogen_r1_rule_proposer.ipynb", R1)
-    build("algogen_r2_feature_proposer.ipynb", R2)
-    build("algogen_r3_case_to_scenario.ipynb", R3)
+    import sys
+
+    which = sys.argv[1:] or ["r1", "r2", "r3"]  # r4 is class (c), held: build it only when named
+    books = {
+        "r1": ("algogen_r1_rule_proposer.ipynb", R1), "r2": ("algogen_r2_feature_proposer.ipynb", R2),
+        "r3": ("algogen_r3_case_to_scenario.ipynb", R3), "r4": ("algogen_r4_scores_vs_proposes.ipynb", R4),
+    }  # fmt: skip
+    for key in which:
+        build(*books[key])

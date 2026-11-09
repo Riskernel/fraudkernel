@@ -12,10 +12,11 @@ from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import roc_auc_score
+from numpy.typing import ArrayLike
+from sklearn.metrics import average_precision_score, roc_auc_score
 
 
-def _check(y, score, budget):
+def _check(y: ArrayLike, score: ArrayLike, budget):
     y = np.asarray(y)
     score = np.asarray(score, dtype="float64")
     if y.size == 0:
@@ -29,7 +30,7 @@ def _check(y, score, budget):
     return y.astype(bool), score
 
 
-def alert_mask(score, budget: float = 0.01) -> np.ndarray:
+def alert_mask(score: ArrayLike, budget: float = 0.01) -> np.ndarray:
     """Boolean mask of the top ``ceil(budget*n)`` scores. Ties break by row order (stable)."""
     score = np.asarray(score, dtype="float64")
     k = max(1, math.ceil(budget * score.size))
@@ -39,13 +40,13 @@ def alert_mask(score, budget: float = 0.01) -> np.ndarray:
     return mask
 
 
-def recall_at_budget(y, score, budget: float = 0.01) -> float:
+def recall_at_budget(y: ArrayLike, score: ArrayLike, budget: float = 0.01) -> float:
     """Share of fraud events that land in the alert queue. NaN when there is no fraud."""
     y, score = _check(y, score, budget)
     return float(alert_mask(score, budget)[y].mean()) if y.any() else float("nan")
 
 
-def dollar_recall(y, score, amount, budget: float = 0.01) -> float:
+def dollar_recall(y: ArrayLike, score: ArrayLike, amount: ArrayLike, budget: float = 0.01) -> float:
     """Share of fraud *dollars* caught in the alert queue."""
     y, score = _check(y, score, budget)
     amount = np.asarray(amount, dtype="float64")
@@ -55,7 +56,7 @@ def dollar_recall(y, score, amount, budget: float = 0.01) -> float:
     return float(amount[alert_mask(score, budget) & y].sum() / total)
 
 
-def fp_per_tp(y, score, budget: float = 0.01) -> float:
+def fp_per_tp(y: ArrayLike, score: ArrayLike, budget: float = 0.01) -> float:
     """False alerts per caught fraud (the analyst's cost of one catch). inf if nothing is caught."""
     y, score = _check(y, score, budget)
     m = alert_mask(score, budget)
@@ -64,7 +65,7 @@ def fp_per_tp(y, score, budget: float = 0.01) -> float:
     return float("inf") if tp == 0 else fp / tp
 
 
-def recall_by_typology(y, score, typology, budget: float = 0.01) -> dict[str, float]:
+def recall_by_typology(y: ArrayLike, score: ArrayLike, typology: ArrayLike, budget: float = 0.01) -> dict[str, float]:
     """Recall at the global alert budget, split by fraud typology (fraud events only)."""
     y, score = _check(y, score, budget)
     typ = pd.Series(np.asarray(typology, dtype=object))
@@ -76,7 +77,7 @@ def recall_by_typology(y, score, typology, budget: float = 0.01) -> dict[str, fl
     return out
 
 
-def auc(y, score) -> float:
+def auc(y: ArrayLike, score: ArrayLike) -> float:
     """ROC AUC (the number that looks great on a random split). NaN with one class only."""
     y = np.asarray(y).astype(bool)
     if y.size == 0:
@@ -107,3 +108,59 @@ def per_event_scoring_time(
         times.append(time.perf_counter() - t0)
     us = np.asarray(times) * 1e6
     return {"median_us": float(np.median(us)), "p95_us": float(np.percentile(us, 95)), "n": float(us.size)}
+
+
+def pr_auc(y: ArrayLike, score: ArrayLike) -> float:
+    """Area under the precision-recall curve (average precision). NaN with one class only.
+
+    On rare fraud this is the number to read next to :func:`auc`: a high AUC with a low
+    PR-AUC means the queue is full of false alerts. Its no-skill baseline is the fraud rate.
+    """
+    y = np.asarray(y).astype(bool)
+    if y.size == 0:
+        raise ValueError("empty input")
+    if y.all() or not y.any():
+        return float("nan")
+    return float(average_precision_score(y, np.asarray(score, dtype="float64")))
+
+
+def calibration_table(y: ArrayLike, prob: ArrayLike, n_bins: int = 10) -> pd.DataFrame:
+    """Reliability table: equal-count bins of a probability score against the observed fraud rate.
+
+    Columns: ``bin``, ``n``, ``mean_score``, ``fraud_rate``. Raises if ``prob`` is outside [0, 1],
+    because a raw model margin or rule points are not probabilities.
+    """
+    y = np.asarray(y).astype(bool)
+    p = np.asarray(prob, dtype="float64")
+    if y.size == 0:
+        raise ValueError("empty input")
+    if y.shape != p.shape:
+        raise ValueError("y and prob must have the same length")
+    if np.isnan(p).any():
+        raise ValueError("prob contains NaN")
+    if p.min() < 0 or p.max() > 1:
+        raise ValueError("calibration needs probabilities in [0, 1]")
+    if n_bins < 1:
+        raise ValueError("n_bins must be at least 1")
+    order = np.argsort(p, kind="stable")
+    rows = []
+    for i, idx in enumerate(np.array_split(order, min(n_bins, y.size))):
+        rows.append({"bin": i, "n": int(idx.size), "mean_score": float(p[idx].mean()), "fraud_rate": float(y[idx].mean())})
+    return pd.DataFrame(rows)
+
+
+def brier_score(y: ArrayLike, prob: ArrayLike) -> float:
+    """Mean squared error between a probability score and the 0/1 label (lower is better)."""
+    y = np.asarray(y, dtype="float64")
+    p = np.asarray(prob, dtype="float64")
+    if y.size == 0:
+        raise ValueError("empty input")
+    if y.shape != p.shape:
+        raise ValueError("y and prob must have the same length")
+    return float(np.mean((p - y) ** 2))
+
+
+def expected_calibration_error(y: ArrayLike, prob: ArrayLike, n_bins: int = 10) -> float:
+    """Count-weighted gap between mean score and observed fraud rate across equal-count bins."""
+    t = calibration_table(y, prob, n_bins)
+    return float((t["n"] * (t["mean_score"] - t["fraud_rate"]).abs()).sum() / t["n"].sum())

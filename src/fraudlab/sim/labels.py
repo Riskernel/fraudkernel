@@ -98,7 +98,7 @@ def apply_label_process(
     }  # fmt: skip
 
 
-def labels_as_of(df: pd.DataFrame, t, maturity_days: float | None = None) -> pd.Series:
+def labels_as_of(df: pd.DataFrame, t: float | pd.Timestamp, maturity_days: float | None = None) -> pd.Series:
     """What a team could train on at time ``t``: the labels known then, with honest immaturity.
 
     * label already arrived (``label_time <= t``): the observed label (0 or 1);

@@ -57,6 +57,7 @@ def honest_split(
     *,
     gap: float = 0.0,
     test_end: float | None = None,
+    train_start: float | None = None,
     schema: Schema = DEFAULT_SCHEMA,
 ) -> Split:
     """Train on the past, test on the future, hide labels that had not arrived by the cutoff.
@@ -64,6 +65,7 @@ def honest_split(
     * train = events with time < ``cutoff``; a training label is visible only if its
       arrival time (``label_time``) <= ``cutoff``, otherwise the event looks legitimate,
       exactly as an immature chargeback does on the day you retrain.
+    * ``train_start`` (optional) drops older events from training, which gives a rolling window.
     * test = events with ``cutoff + gap <= time`` (and ``< test_end`` if given), scored
       against ground truth.
     ``cutoff`` defaults to the ``train_frac`` quantile of event time.
@@ -73,7 +75,10 @@ def honest_split(
         raise ValueError("empty frame")
     if cutoff is None:
         cutoff = float(np.quantile(t, train_frac))
-    train_idx = np.flatnonzero(t < cutoff)
+    train_mask = t < cutoff
+    if train_start is not None:
+        train_mask &= t >= train_start
+    train_idx = np.flatnonzero(train_mask)
     test_mask = t >= cutoff + gap
     if test_end is not None:
         test_mask &= t < test_end

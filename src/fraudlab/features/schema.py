@@ -29,6 +29,7 @@ class Schema:
     exclude: tuple[str, ...] = ("event_id", "case_id")  # ground truth, never features
 
     def entity_columns(self, df: pd.DataFrame) -> list[str]:
+        """Columns that name an entity (account, device, IP, ...): every ``*_id`` except ground-truth ids."""
         return [c for c in df.columns if c.endswith("_id") and c != self.event_id and c not in self.exclude]
 
 

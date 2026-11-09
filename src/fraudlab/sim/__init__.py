@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pandas as pd
 
 from .config import DEFAULT_LABEL_SPECS, LabelSpec, SimConfig
@@ -18,7 +20,7 @@ __all__ = [
 ]  # fmt: skip
 
 
-def make(scenario: str, seed: int = 0, n_events: int = 100_000, **options) -> pd.DataFrame:
+def make(scenario: str, seed: int = 0, n_events: int = 100_000, **options: Any) -> pd.DataFrame:
     """Simulate ``n_events`` events of ``scenario``; same arguments give the identical frame.
 
     Scenarios: see :func:`list_scenarios`. ``options`` override any :class:`SimConfig` field,

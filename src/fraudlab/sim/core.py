@@ -10,13 +10,15 @@ from .config import SimConfig
 from .costs import loss_usd
 from .labels import apply_label_process
 from .realism import blend
-from .scenarios import app, ato, cnp, promo
+from .scenarios import app, ato, bust_out, cnp, promo, refund
 
 SCENARIOS = {
     "cnp_card_testing": ("Card-not-present fraud with card testing", cnp),
     "app_scam_mules": ("Instant payments, APP scams and mule chains", app),
     "ato_payout_change": ("Account takeover with a payout-method change", ato),
     "promo_abuse": ("Sign-up and promo abuse (device farms, referral rings)", promo),
+    "credit_bust_out": ("Credit card bust-out (build up, raise the limit, run up, never repay)", bust_out),
+    "refund_abuse": ("Refund abuse (refund-as-a-service, order-status reset loops)", refund),
 }
 LABEL_SOURCES = ["none", "review", "report"]
 

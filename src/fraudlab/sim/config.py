@@ -19,6 +19,7 @@ class LabelSpec:
     max_days: float
     by_case: bool = False  # True: one report for the whole case (victim reports once)
     trace_lag_hours: float = 0.0  # extra per-hop lag for events found by tracing funds
+    anchor_end: bool = False  # by_case only: delay counts from the case's LAST event, not its first
 
 
 # Illustrative. Card networks give cardholders a dispute window of the order of months,
@@ -33,6 +34,13 @@ DEFAULT_LABEL_SPECS: dict[str, LabelSpec] = {
     "ato_takeover": LabelSpec(0.90, 3.0, 0.9, 0.1, 60.0, by_case=True),
     "promo_farm": LabelSpec(0.60, 14.0, 0.8, 3.0, 90.0, by_case=True),
     "referral_ring": LabelSpec(0.50, 21.0, 0.8, 3.0, 90.0, by_case=True),
+    # Credit bust-out: the issuer sees non-payment, then a charge-off. U.S. cards are commonly charged off
+    # after about 180 days past due, so the whole identity is labelled months after its last run-up charge
+    # (illustrative; see sim/scenarios/bust_out.py).
+    "bust_out": LabelSpec(0.85, 90.0, 0.4, 30.0, 270.0, by_case=True, anchor_end=True),
+    # Refund abuse: found by a retailer review or an undercover test buy, weeks after the refund (illustrative).
+    "refund_service": LabelSpec(0.70, 45.0, 0.8, 10.0, 150.0, by_case=True, anchor_end=True),
+    "order_reset": LabelSpec(0.90, 20.0, 0.8, 3.0, 90.0, by_case=True),
 }
 # Friendly fraud: a real customer disputes a purchase they made. Same timing shape as chargebacks.
 FRIENDLY_FRAUD_SPEC = LabelSpec(1.0, 30.0, 0.7, 5.0, 120.0)

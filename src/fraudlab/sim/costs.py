@@ -17,12 +17,24 @@ LOSS_GIVEN_FRAUD = {"card_cnp": 0.9, "instant": 0.95, "ach": 0.6, "wire": 0.98, 
 _NO_LOSS_TYPOLOGY = {"mule_hop", "credential_stuffing"}
 
 
+# Typologies where money leaves on one kind of event only; every other event of the case carries no loss.
+_LOSS_EVENT_TYPES = {
+    "bust_out": {"purchase"},  # the run-up charges (stage 2, checked below), not the build-up spend
+    "refund_service": {"refund"},  # the retailer pays out; the purchase itself is paid by the customer
+    "order_reset": {"driver_payout"},  # payouts for deliveries that never happened
+}
+
+
 def loss_usd(df: pd.DataFrame) -> np.ndarray:
     """Dollars lost on each event if it is fraud and nothing stops it."""
     lgd = df["rail"].astype(str).map(LOSS_GIVEN_FRAUD).astype(float).to_numpy()
     typ = df["typology"].astype(str)
     bearing = (df["is_fraud"].to_numpy() == 1) & ~typ.isin(_NO_LOSS_TYPOLOGY).to_numpy()
     bearing &= ~(typ.isin({"promo_farm", "referral_ring"}) & (df["event_type"].astype(str) == "cashout")).to_numpy()
+    etype = df["event_type"].astype(str)
+    for name, kinds in _LOSS_EVENT_TYPES.items():
+        bearing &= ~((typ == name) & ~etype.isin(kinds)).to_numpy()
+    bearing &= ~((typ == "bust_out") & (df["hop"].to_numpy() < 2))
     return np.round(np.where(bearing, df["amount"].to_numpy() * lgd, 0.0), 2)
 
 

@@ -13,11 +13,13 @@ RAILS = ["card_cnp", "instant", "ach", "wire", "wallet"]
 EVENT_TYPES = [
     "purchase", "transfer", "login", "login_failed", "payout_change", "withdrawal",
     "deposit", "signup", "promo_redeem", "referral_bonus", "cashout",
+    "payment", "limit_increase", "refund", "driver_payout",
 ]  # fmt: skip
 CP_TYPES = ["none", "merchant", "account", "external", "payout_method", "promo"]
 TYPOLOGIES = [
     "legit", "card_testing", "card_cashout", "stolen_card", "app_scam_payment",
     "mule_hop", "credential_stuffing", "ato_takeover", "promo_farm", "referral_ring",
+    "bust_out", "refund_service", "order_reset",
 ]  # fmt: skip
 
 RAIL = {k: i for i, k in enumerate(RAILS)}

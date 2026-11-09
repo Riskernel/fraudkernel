@@ -26,8 +26,10 @@ def fingerprint(df: pd.DataFrame) -> int:
     return int(pd.util.hash_pandas_object(df, index=False).sum())
 
 
-def test_four_scenarios_registered():
-    assert set(SCENARIOS) == {"cnp_card_testing", "app_scam_mules", "ato_payout_change", "promo_abuse"}
+def test_six_scenarios_registered():
+    assert set(SCENARIOS) == {
+        "cnp_card_testing", "app_scam_mules", "ato_payout_change", "promo_abuse", "credit_bust_out", "refund_abuse",
+    }  # fmt: skip
 
 
 def test_schema_and_size(frame):

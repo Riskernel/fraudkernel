@@ -19,7 +19,9 @@ from .config import SimConfig
 _BIG = 10**9  # id offsets that cannot collide with scenario-assigned ids
 _SHARED_DEV, _FRESH_DEV, _NAT_IP = 2 * _BIG, 3 * _BIG, 4 * _BIG
 # fraud whose amount is already designed to look odd (tiny test charges, fixed bonuses) keeps it
-_KEEP_AMOUNT = [TYP[k] for k in ("card_testing", "promo_farm", "referral_ring", "credential_stuffing")]
+_KEEP_AMOUNT = [TYP[k] for k in ("card_testing", "promo_farm", "referral_ring", "credential_stuffing",
+                                 "bust_out", "refund_service", "order_reset")]  # fmt: skip
+# (the last three: the economics of the scheme is the amount, and a refund must equal its purchase)
 
 
 def blend(rng: np.random.Generator, d: dict[str, np.ndarray], cfg: SimConfig) -> None:

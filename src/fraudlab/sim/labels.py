@@ -19,12 +19,13 @@ from .config import FRIENDLY_FRAUD_SPEC, LabelSpec, SimConfig
 
 def _spec_arrays(specs: dict[str, LabelSpec]):
     k = len(TYPOLOGIES)
-    cols = {n: np.zeros(k) for n in ("p", "med", "sig", "lo", "hi", "case", "trace")}
+    cols = {n: np.zeros(k) for n in ("p", "med", "sig", "lo", "hi", "case", "trace", "end")}
     for name, s in specs.items():
         i = TYP[name]
         cols["p"][i], cols["med"][i], cols["sig"][i] = s.report_prob, s.median_days, s.sigma
         cols["lo"][i], cols["hi"][i] = s.min_days, s.max_days
         cols["case"][i], cols["trace"][i] = float(s.by_case), s.trace_lag_hours * 3600.0
+        cols["end"][i] = float(s.anchor_end)
     cols["med"][cols["med"] == 0] = 1.0
     return cols
 
@@ -61,6 +62,9 @@ def apply_label_process(
         fi = idx[first]  # one representative row per case (spec identical within a case)
         start = np.full(uniq.size, np.inf)
         np.minimum.at(start, inv, t[idx])
+        last = np.full(uniq.size, -np.inf)
+        np.maximum.at(last, inv, t[idx])
+        start = np.where(sp["end"][typ[fi]] > 0, last, start)  # anchor_end: the report follows the last event
         c_rep = rng.random(uniq.size) < p[fi]
         c_delay = np.clip(rng.lognormal(np.log(med[fi] * DAY), sig[fi]), lo[fi] * DAY, hi[fi] * DAY)
         trace = sp["trace"][typ[idx]] * hop[idx] * rng.exponential(1.0, idx.size)

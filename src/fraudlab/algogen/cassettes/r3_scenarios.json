@@ -1,0 +1,30 @@
+{
+ "entries": {
+  "6e9ee088fc507f08d8ce53a07488bc57646f60531fec2912421722a7ed549298": {
+   "input_tokens": 2,
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 199,
+   "prompt": "Read the public case write-up below and choose the closest simulator scenario, then set only the options the write-up supports. Leave an option out when the text does not speak to it. When the text gives only a qualitative hint (for example reports that 'trickle in over weeks' point to a longer label_maturity_days), a rough value inside the range is fine; say in the rationale that it is a judgement, not a figure from the text.\nScenarios: {\"cnp_card_testing\": \"Card-not-present fraud with card testing\", \"app_scam_mules\": \"Instant payments, APP scams and mule chains\", \"ato_payout_change\": \"Account takeover with a payout-method change\", \"promo_abuse\": \"Sign-up and promo abuse (device farms, referral rings)\"}\nAllowed options and ranges: {\"fraud_rate\": [0.0005, 0.1], \"friendly_fraud_rate\": [0.0, 0.1], \"horizon_days\": [30, 730], \"label_maturity_days\": [7, 180], \"review_rate\": [0.001, 0.1], \"audit_rate\": [0.0, 0.05], \"review_delay_median_hours\": [0.5, 168.0], \"legit_travel_rate\": [0.0, 0.5], \"legit_quick_session_rate\": [0.0, 0.6], \"legit_shared_device_rate\": [0.0, 0.5], \"legit_nat_ip_rate\": [0.0, 0.6], \"fraud_skilled_rate\": [0.0, 1.0], \"fraud_blend_skilled\": [0.0, 1.0], \"fraud_blend_sloppy\": [0.0, 1.0], \"mule_pool_factor\": [1.0, 50.0], \"mule_life_days\": [1.0, 90.0], \"legit_new_payee_rate\": [0.0, 0.6], \"legit_external_rate\": [0.0, 0.3], \"legit_new_device_rate\": [0.0, 0.3]}\nAnswer {\"scenario\": name, \"options\": {option: number}, \"rationale\": one sentence}.\nCase write-up:\nA regional bank warns that customers are being phoned by people posing as its fraud team. Callers talk victims into sending instant payments to a 'safe account'. The money does not stay: within hours it is split and forwarded through several newly opened accounts before being cashed out. Victims usually report within a day or two, but the accounts used as stepping stones are rarely reported at all.",
+   "system": "You turn public fraud case write-ups into simulator settings. Answer with one JSON object and nothing else.",
+   "temperature": 0.0,
+   "text": "{\"scenario\": \"app_scam_mules\", \"options\": {\"label_maturity_days\": 14}, \"rationale\": \"Victims phoned by fake fraud-team callers and pushed into instant 'safe account' payments that are quickly split across newly opened mule accounts is the instant-payments/APP-scam/mule-chain scenario; the only option the text speaks to is label maturity, where 'victims usually report within a day or two' suggests a short window, so 14 days is a judgement (allowing for slower stragglers) rather than a figure from the text, and all other options are left out because the write-up gives no basis for them.\"}"
+  },
+  "e460c6ecea77d83218cb5635ac55a3425e5d91dfedd17b5c609931c85bb5e697": {
+   "input_tokens": 2,
+   "model": "claude-sonnet-5-5",
+   "output_tokens": 157,
+   "prompt": "Read the public case write-up below and choose the closest simulator scenario, then set only the options the write-up supports. Leave an option out when the text does not speak to it. When the text gives only a qualitative hint (for example reports that 'trickle in over weeks' point to a longer label_maturity_days), a rough value inside the range is fine; say in the rationale that it is a judgement, not a figure from the text.\nScenarios: {\"cnp_card_testing\": \"Card-not-present fraud with card testing\", \"app_scam_mules\": \"Instant payments, APP scams and mule chains\", \"ato_payout_change\": \"Account takeover with a payout-method change\", \"promo_abuse\": \"Sign-up and promo abuse (device farms, referral rings)\"}\nAllowed options and ranges: {\"fraud_rate\": [0.0005, 0.1], \"friendly_fraud_rate\": [0.0, 0.1], \"horizon_days\": [30, 730], \"label_maturity_days\": [7, 180], \"review_rate\": [0.001, 0.1], \"audit_rate\": [0.0, 0.05], \"review_delay_median_hours\": [0.5, 168.0], \"legit_travel_rate\": [0.0, 0.5], \"legit_quick_session_rate\": [0.0, 0.6], \"legit_shared_device_rate\": [0.0, 0.5], \"legit_nat_ip_rate\": [0.0, 0.6], \"fraud_skilled_rate\": [0.0, 1.0], \"fraud_blend_skilled\": [0.0, 1.0], \"fraud_blend_sloppy\": [0.0, 1.0], \"mule_pool_factor\": [1.0, 50.0], \"mule_life_days\": [1.0, 90.0], \"legit_new_payee_rate\": [0.0, 0.6], \"legit_external_rate\": [0.0, 0.3], \"legit_new_device_rate\": [0.0, 0.3]}\nAnswer {\"scenario\": name, \"options\": {option: number}, \"rationale\": one sentence}.\nCase write-up:\nA charity's online donation page is being hit by automated card checking. Bots submit large numbers of tiny donations with stolen card numbers to find out which ones work, then the working cards are sold on. Card owners notice the odd small charges only when they read their statements, so reports trickle in over weeks.",
+   "system": "You turn public fraud case write-ups into simulator settings. Answer with one JSON object and nothing else.",
+   "temperature": 0.0,
+   "text": "{\"scenario\": \"cnp_card_testing\", \"options\": {\"label_maturity_days\": 45}, \"rationale\": \"Bots using stolen card numbers for tiny donations to test which cards work is card-not-present card testing, and because owners only spot the small charges on statements and reports trickle in over weeks, I set label_maturity_days to a rough 45 days, which is a judgement rather than a figure from the text, while leaving every other option out because the write-up gives no numbers for them.\"}"
+  }
+ },
+ "meta": {
+  "base_url": "http://127.0.0.1:8318",
+  "extra": {},
+  "model": "claude-sonnet-5-5",
+  "note": "Recorded through a local subscription gateway; the gateway adds a fixed preamble of about 490 tokens to every request, so input token counts include it. Cost to the author: nothing beyond the subscription.",
+  "recorded_at": "2026-11-09T19:13:17Z",
+  "transport": "anthropic"
+ }
+}

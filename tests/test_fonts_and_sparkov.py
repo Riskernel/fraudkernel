@@ -40,8 +40,8 @@ def test_docs_fonts_are_woff2_with_licence():
     assert len(woff) == 6 and all(n.startswith("IBMPlex") for n in woff)
     for p in FONT_DIR.glob("*.woff2"):
         assert p.read_bytes()[:4] == b"wOF2"
-    assert "SIL Open Font License" in (FONT_DIR / "OFL-IBM-Plex-Sans.txt").read_text()
-    assert "SIL Open Font License" in (FONT_DIR / "OFL-IBM-Plex-Mono.txt").read_text()
+    assert "SIL Open Font License" in (FONT_DIR / "LICENSE-IBM-Plex-Sans").read_text()
+    assert "SIL Open Font License" in (FONT_DIR / "LICENSE-IBM-Plex-Mono").read_text()
 
 
 def test_fonts_css_points_only_at_local_files():

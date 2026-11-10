@@ -62,10 +62,14 @@ def test_no_closed_mechanisms_in_prompts_or_code():
 
 
 def test_only_open_recipes_are_registered():
-    # R4 is class (c) and lives on a held branch: its module may exist here, but it is never in the registry
+    # R4 to R6 are class (c) and live on a held branch: their modules may exist here, but they are never in the
+    # registry or the package exports. Main keeps the stricter line: no r5 or r6 file at all.
     ids = [r.id for r in list_recipes()]
     assert ids == ["R1", "R2", "R3"]
-    assert not list(PKG.glob("*class_c*")) and not list(PKG.glob("*r5*")) and not list(PKG.glob("*r6*"))
+    assert not list(PKG.glob("*class_c*"))
+    import fraudkernel.algogen as A
+
+    assert not {"run_r5", "run_r6", "check_narrative", "validate_variant"} & set(A.__all__)
 
 
 @pytest.mark.parametrize("key", sorted(CASSETTES))

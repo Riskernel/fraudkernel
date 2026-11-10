@@ -3,8 +3,8 @@
 Needs ``ANTHROPIC_BASE_URL`` (the gateway) and ``ANTHROPIC_AUTH_TOKEN`` in the environment. Never prints
 credentials. The gateway prepends a fixed preamble of about 490 tokens to each prompt; that is written
 into each cassette's metadata. Usage: ``python scripts/record_algogen_cassettes.py [r1] [r2] [r3]``.
-The held recipe is recorded only on request: ``python scripts/record_algogen_cassettes.py r4``
-(record mode appends, so a bare run never touches ``r4``).
+The held recipes are recorded only on request: ``python scripts/record_algogen_cassettes.py r4`` (or ``r5``, ``r6``).
+Record mode appends, so a bare run never touches them.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from fraudkernel.algogen import (
     run_feature_guard,
     run_gate,
 )
-from fraudkernel.algogen.demo import CASSETTES, DEMO_CASES, RULE_PRECISION_FLOOR, demo_frame
+from fraudkernel.algogen.demo import CASSETTES, DEMO_CASES, DEMO_CATEGORY_NAMES, RULE_PRECISION_FLOOR, demo_frame
 
 NOTE = (
     "Recorded through a local subscription gateway; the gateway adds a fixed preamble of about 490 tokens "
@@ -65,12 +65,30 @@ def record_r4() -> None:
     print("r4 recorded", scorer.calls, "calls, notional $", round(scorer.spent_usd, 4), report.notes)
 
 
+def record_r5() -> None:
+    """Record the R5 narrative calls: one per flagged case."""
+    from fraudkernel.algogen.r5 import R5Config, llm_narrator, run_r5
+
+    c = client("r5")
+    report = run_r5(demo_frame(), {"llm": llm_narrator(c)}, R5Config(), category_names=DEMO_CATEGORY_NAMES)
+    print("r5 recorded", c.calls, "calls, notional $", round(c.spent_usd, 4), report.cases)
+
+
+def record_r6() -> None:
+    """Record the R6 proposal calls: one per scenario. No retry; a bad answer is recorded as it came."""
+    from fraudkernel.algogen.r6 import R6Config, llm_variant_proposer, run_r6
+
+    c = client("r6")
+    report = run_r6({"llm": llm_variant_proposer(c)}, R6Config())
+    print("r6 recorded", c.calls, "calls, notional $", round(c.spent_usd, 4), len(report.results), "rendered")
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if "r4" in args:
-        record_r4()
-        args = [a for a in args if a != "r4"]
-        if args:
-            main(args)
-    else:
+    held = {"r4": record_r4, "r5": record_r5, "r6": record_r6}
+    for name, fn in held.items():
+        if name in args:
+            fn()
+    args = [a for a in args if a not in held]
+    if args or not any(a in held for a in sys.argv[1:]):
         main(args or ["r1", "r2", "r3"])

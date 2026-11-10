@@ -9,6 +9,7 @@ from __future__ import annotations
 import pandas as pd
 
 from fraudkernel.sim import make
+from fraudkernel.sim.scenarios.cnp import CATEGORIES
 
 from . import CASSETTE_DIR
 
@@ -21,7 +22,11 @@ CASSETTES = {
     "r2": CASSETTE_DIR / "r2_features.json",
     "r3": CASSETTE_DIR / "r3_scenarios.json",
     "r4": CASSETTE_DIR / "r4_scores.json",  # class (c), held: the scoring arm of R4
+    "r5": CASSETTE_DIR / "r5_narratives.json",  # class (c), held
+    "r6": CASSETTE_DIR / "r6_variants.json",  # class (c), held
 }
+# Merchant category names for the card scenario, in the order of the integer codes in the ``category`` column.
+DEMO_CATEGORY_NAMES = tuple(CATEGORIES)
 
 # Invented for the demonstration. They describe typical public patterns in general words; they are
 # not a real case and carry no figures.

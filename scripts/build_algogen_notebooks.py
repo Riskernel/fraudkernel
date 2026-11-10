@@ -1,6 +1,6 @@
 """Build and execute the three Algogen™ recipe notebooks (outputs are stored so docs can render them).
 
-Run from the repo root with no API key set: ``python scripts/build_algogen_notebooks.py [r1 r2 r3 r4]`` (default r1 to r3).
+Run from the repo root with no API key set: ``python scripts/build_algogen_notebooks.py [r1 ... r6]`` (default r1 to r3).
 """
 
 from __future__ import annotations
@@ -485,7 +485,8 @@ print(f"model scoring recall {a.recall:.2f} versus gradient boosting {c.recall:.
 print(f"gated rules: {rep.n_admitted_rules} admitted of {rep.n_proposed_rules}, recall {b.recall:.2f}; "
       f"the same rules ungated reach recall {r.loc['(b0) contrast: same rules, no gate', 'recall']:.2f} on the sample")
 """),
-    md("""
+    md(
+        """
 Read it plainly. Whatever the scoring arm returned was used as given: the code could rank scores, not vouch for them, and
 repeat calls disagreed. The proposing arm produced text that code could read, test and refuse, so its failures were visible
 before any alert was raised, and the numbers above say how many proposals survived. A different recording, floor, budget or
@@ -494,6 +495,268 @@ world would change every figure; the structure of the comparison is what carries
 **Next.** Swap in your own event table, set your own precision floor and budget in `R4Config`, and for live calls build
 `LLMClient(mode="live")` with `pip install "fraudkernel[llm]"` and your own key. The client has a hard dollar cap that
 defaults to one dollar.
+
+"""
+        + FOOT
+    ),
+]
+
+
+R5 = [
+    md("""
+# Algogen™ recipe R5: a case summary where every fact must be in the evidence
+
+A language model is good at writing a readable summary of a flagged case, and just as good at slipping in a number
+that is not in the data. This notebook shows the Algogen™ pattern on that problem: **a model proposes, deterministic
+code decides.**
+
+The model gets a table of evidence rows (E0 is a summary row computed by code, E1 onward are the case's events) and writes a
+short summary. Every sentence must cite the rows it relies on. Then plain code reads every number, date, time and
+identifier in each sentence and keeps the sentence only if each one appears in the rows that sentence cites. A sentence
+that fails is dropped from the published summary and listed, with the reason. Nothing is rewritten and the model is not
+asked a second time.
+
+**What this does not prove.** The check confirms that a sentence's numbers, dates and ids appear in the rows it cites. It
+does not confirm that the sentence uses them correctly. It does not read words (merchant categories, rails), number
+words ("seven") or relative times ("two hours later"). This is one synthetic world and one recording of one model.
+"""),
+    code("""
+import textwrap
+import pandas as pd
+from fraudkernel.algogen import LLMClient
+from fraudkernel.algogen.demo import CASSETTES, DEMO_CATEGORY_NAMES, demo_frame
+from fraudkernel.algogen.r5 import (R5_SYSTEM, R5Config, check_sentence, llm_narrator, narrative_prompt,
+                                    run_r5, scripted_bad_narrator, template_narrator)
+
+pd.set_option("display.width", 220); pd.set_option("display.max_colwidth", 110)
+world = demo_frame()
+print(f"{len(world):,} events, {world.is_fraud.mean():.2%} fraud, scenario cnp_card_testing, seed 0")
+
+client = LLMClient.replay(CASSETTES["r5"])          # no key, no network: the draft comes from a cassette
+report = run_r5(
+    world,
+    {"llm (recorded)": llm_narrator(client), "template (no model)": template_narrator,
+     "scripted bad": scripted_bad_narrator},
+    R5Config(), category_names=DEMO_CATEGORY_NAMES,
+)
+print("flagged accounts:", report.cases, "(an event in the top 1% of the simulator's own alert score)")
+print(f"model calls made: {client.calls}; spend: ${client.spent_usd:.2f}")
+"""),
+    md("""
+## 1. The evidence and the exact question
+
+The alert score is the simulator's legacy alert queue (a noisy hand-written rule score), not a trained model, so the
+prompt is the same on every machine. Ground truth and labels that arrive later are never shown. Here is the evidence for the
+first flagged account, then the exact prompt the model answered.
+"""),
+    code("""
+case = report.cases[0]
+ev = report.evidence[case]
+print(ev.table_text())
+"""),
+    code("""
+print(R5_SYSTEM, "\\n")
+print(narrative_prompt(ev).split("Evidence:")[0])
+"""),
+    md("""
+## 2. The rule, in four lines
+
+1. A sentence with no citation is rejected, even if it holds no numbers, so every kept sentence is traceable.
+2. Every number, date, time and identifier in the sentence must appear, written the same way, in a row the sentence cites.
+3. A form the checker cannot read (`1.2k`, `January 6`, a range like `[E1-E3]`, a bare `E3`) is rejected, not guessed at.
+4. Nothing is rewritten, repaired or retried. A rejected sentence is removed and shown.
+
+## 3. The recorded model's draft, the published version, and what was dropped
+"""),
+    code("""
+nc = report.checks[("llm (recorded)", case)]
+print("DRAFT\\n" + textwrap.fill(nc.raw_text, 120), "\\n")
+print("PUBLISHED\\n" + (textwrap.fill(nc.published, 120) if nc.published else "no sentence survived the check"))
+audit = report.audit
+audit[(audit.narrator == "llm (recorded)") & (audit.case == case)][["index", "kept", "reason", "cited", "offending", "sentence"]]
+"""),
+    code("""
+dropped = audit[(audit.narrator == "llm (recorded)") & ~audit.kept]
+print(f"{len(dropped)} sentence(s) dropped across all cases by the recorded model:")
+dropped[["case", "reason", "offending", "sentence"]]
+"""),
+    md("## 4. All narrators, all cases"),
+    code("""
+report.summary.drop(columns=["rejected"]).round(2)
+"""),
+    code("""
+s = report.summary.groupby("narrator")[["sentences", "kept"]].sum()
+for name, row in s.iterrows():
+    print(f"{name:22s} kept {int(row.kept)} of {int(row.sentences)} sentences")
+"""),
+    md("""
+## 5. The scripted bad narrator: each defect is caught, row by row
+
+The first sentence is correct. Each later one has exactly one defect: an amount that is not in the table, a date one day off, an
+id that does not exist, the right fact cited to the wrong row, a correct fact with no citation, a month-name date, and an
+abbreviated amount.
+"""),
+    code("""
+bad = audit[(audit.narrator == "scripted bad") & (audit.case == case)]
+bad[["index", "kept", "reason", "offending", "found_in_uncited", "sentence"]]
+"""),
+    md("""
+## 6. A known gap, shown on purpose
+
+The check compares strings, not meaning. A number word is not a checkable string, and a number that happens to appear
+somewhere in the cited row passes whatever it is claimed to be. Both sentences below are kept.
+"""),
+    code("""
+first_row = [r for r in ev.table.index if r != "E0"][0]
+amount = ev.table.loc[first_row, "amount"].replace("$", "").replace(",", "")
+for text in (f"There were seven attempts [{first_row}].", f"The distance was {amount} km [{first_row}]."):
+    c = check_sentence(text, ev)
+    print("kept" if c.kept else "rejected", "|", text)
+"""),
+    md(
+        """
+**Next.** Run it live with `pip install "fraudkernel[llm]"` and your own key (`LLMClient(mode="live")`; the client has a hard
+dollar cap that defaults to one dollar). Pass your own detector's scores with `run_r5(..., score=...)` to choose which
+accounts are flagged.
+
+"""
+        + FOOT
+    ),
+]
+
+R6 = [
+    md("""
+# Algogen™ recipe R6: which simulated attack variants slip past your detector?
+
+On synthetic data, a language model proposes changes to the simulated fraud (for example "more of the fraud blends in
+with honest customers"). Deterministic code checks each proposal with the simulator's own parameter ranges. The
+simulator renders every accepted variant, your detector scores it, and the report ranks the variants by how much
+recall at a fixed alert budget falls compared with the unchanged world. This is the Algogen™ pattern once more: **a model
+proposes, deterministic code decides.**
+
+The recipe is red-team only. It measures and stops. It does not retrain, re-weight or fix the detector; what to do about
+a weak spot is a separate decision.
+
+**What this does not prove.**
+- One detector, two synthetic scenarios, three seeds. A drop here says how this detector reacts to these simulated changes,
+  not how real fraud will change.
+- The model can only move the parameters the simulator has. Changes the simulator cannot express, such as slower
+  card-testing bursts or smaller test amounts, are not covered.
+- The 0.10 drop that counts as "evades" is illustrative. The seed-spread table below shows how much recall
+  moves on noise alone.
+"""),
+    code("""
+import pandas as pd
+from fraudkernel.algogen import LLMClient
+from fraudkernel.algogen.demo import CASSETTES
+from fraudkernel.algogen.detector import fit_detector, wrap_detector
+from fraudkernel.algogen.r6 import (ATTACK_FIELDS, FIELD_NOTES, HELD_FIXED, R6_SYSTEM, R6Config, grid_variant_proposer,
+                                    llm_variant_proposer, run_r6, scripted_bad_variant_proposer, variant_prompt)
+from fraudkernel.eval.splits import honest_split
+from fraudkernel.sim import make
+
+pd.set_option("display.width", 220); pd.set_option("display.max_colwidth", 100); pd.set_option("display.max_rows", 60)
+cfg = R6Config()
+detectors = {}
+for sc in cfg.scenarios:
+    train = make(sc, seed=cfg.train_seed, n_events=cfg.n_events)
+    detectors[sc] = fit_detector(train, seed=cfg.train_seed, train_frac=cfg.train_frac)
+    visible = int(honest_split(train, train_frac=cfg.train_frac).y_train.sum())
+    cutoff = pd.to_datetime(detectors[sc].cutoff_s, unit="s").date()
+    print(f"{sc}: detector trained on events before {cutoff}, {visible} fraud labels visible at that date")
+
+client = LLMClient.replay(CASSETTES["r6"])          # no key, no network: the proposals come from a cassette
+report = run_r6(
+    {"llm (recorded)": llm_variant_proposer(client), "grid (no model)": grid_variant_proposer,
+     "scripted bad": scripted_bad_variant_proposer},
+    cfg, detectors=detectors,
+)
+print(f"model calls made: {client.calls}; spend: ${client.spent_usd:.2f}")
+by_seed = report.baseline.pivot(index="scenario", columns="seed", values="recall").round(3)
+by_seed.rename_axis(columns="seed: recall at the 1% budget")
+"""),
+    code("""
+sp = report.seed_spread.copy()
+sp.insert(0, "row", "baseline (seed spread)")
+sp.round(3)
+"""),
+    md("""
+## 1. The exact question, and what may change
+
+Only five existing simulator parameters may change. Every other parameter has a fixed reason to stay put, listed below, so a
+drop in recall can be attributed to the fraud and not to a bigger base rate, a shifted time axis or different honest customers.
+"""),
+    code("""
+print(R6_SYSTEM, "\\n")
+print(variant_prompt("cnp_card_testing", cfg))
+"""),
+    code("""
+pd.DataFrame({"parameter": list(HELD_FIXED), "held fixed because": list(HELD_FIXED.values())})
+"""),
+    md("## 2. What the recorded model proposed, and the verdict on each proposal"),
+    code("""
+from fraudkernel.algogen.r6 import validate_variant
+raw = llm_variant_proposer(LLMClient.replay(CASSETTES["r6"]))("app_scam_mules", cfg)
+rows = []
+for r in raw:
+    v, problems = validate_variant(r, "app_scam_mules")
+    rows.append({"verdict": "accepted" if v else "rejected", "changes": r.get("changes"), "problems": "; ".join(problems)})
+pd.DataFrame(rows)
+"""),
+    md("## 3. Every accepted variant, ranked by how far recall fell"),
+    code("""
+cols = ["rank", "id", "changes", "recall_baseline", "recall_variant", "recall_drop_mean", "recall_drop_min",
+        "recall_drop_max", "drop_main_typology", "no_effect", "evades"]
+res = report.results
+res[cols].round(3)
+"""),
+    code("""
+for r in res[res.evades].itertuples():
+    print(f"{r.id}: recall fell from {r.recall_baseline:.2f} to {r.recall_variant:.2f} "
+          f"(drop {r.recall_drop_mean:.2f}, seeds {r.recall_drop_min:.2f} to {r.recall_drop_max:.2f})")
+if not res.evades.any():
+    print("no variant met the evasion rule")
+"""),
+    md("""
+`no_effect` is a measured flag, not a filter: the mule settings change nothing in the card-testing world, and the
+table says so instead of hiding the row. `evades` needs a mean drop of at least 0.10 with a drop in every seed.
+Compare the drops with the seed-spread table above before reading too much into any single row.
+
+## 4. Model versus grid
+"""),
+    code("""
+by = res.groupby("proposer").agg(variants=("id", "count"), evading=("evades", "sum"), top_drop=("recall_drop_mean", "max"))
+print(by.round(3))
+best = by.top_drop.idxmax()
+print(f"\\nthe largest mean drop came from: {best} ({by.top_drop.max():.3f})")
+print("evading variants: " + ", ".join(f"{p} {int(n)}" for p, n in by.evading.items()))
+"""),
+    md("""
+The grid is a plain enumeration: each parameter alone at the low end and at the high end of its range, no model involved. If it
+finds drops as large as the model's, that is worth knowing, and the table above shows who found what.
+
+## 5. The scripted bad proposer: every proposal refused, none rendered
+"""),
+    code("""
+bad = report.rejected[report.rejected.proposer == "scripted bad"]
+print(f"{len(bad[bad.scenario == 'cnp_card_testing'])} of 8 proposals refused; rendered from this proposer:",
+      int((res.proposer == "scripted bad").sum()))
+bad[bad.scenario == "cnp_card_testing"][["raw", "problems"]]
+"""),
+    md(
+        """
+## 6. Plug in your own detector
+
+Any object with `score(frame)` and a `cutoff_s` attribute works. If your model is a function that returns one score per
+row, wrap it:
+
+```python
+mine = wrap_detector(lambda frame: my_model_scores(frame), cutoff_s=my_training_cutoff_seconds, name="mine")
+run_r6({"llm": llm_variant_proposer(client)}, cfg, detectors={"cnp_card_testing": mine})
+```
+
+For live proposals build `LLMClient(mode="live")` with `pip install "fraudkernel[llm]"` and your own key. The client has a
+hard dollar cap that defaults to one dollar.
 
 """
         + FOOT
@@ -517,10 +780,11 @@ def build(name: str, cells: list, run: bool = True) -> None:
 if __name__ == "__main__":
     import sys
 
-    which = sys.argv[1:] or ["r1", "r2", "r3"]  # r4 is class (c), held: build it only when named
+    which = sys.argv[1:] or ["r1", "r2", "r3"]  # r4 to r6 are class (c), held: build them only when named
     books = {
         "r1": ("algogen_r1_rule_proposer.ipynb", R1), "r2": ("algogen_r2_feature_proposer.ipynb", R2),
         "r3": ("algogen_r3_case_to_scenario.ipynb", R3), "r4": ("algogen_r4_scores_vs_proposes.ipynb", R4),
+        "r5": ("algogen_r5_grounded_narrative.ipynb", R5), "r6": ("algogen_r6_attack_variants.ipynb", R6),
     }  # fmt: skip
     for key in which:
         build(*books[key])

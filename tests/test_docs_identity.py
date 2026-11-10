@@ -130,7 +130,27 @@ def test_mkdocs_build_strict(tmp_path):
     cmd = [str(exe) if exe.exists() else "mkdocs", "build", "--strict", "-d", str(tmp_path / "site")]
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stdout[-1500:] + r.stderr[-1500:]
-    assert (tmp_path / "site" / "concepts" / "index.html").exists()
+    site = tmp_path / "site"
+    assert (site / "concepts" / "index.html").exists()
+    # The footer carries the byline link, so every generated page has the referral token (repo hard rule).
+    pages = [p for p in site.rglob("*.html") if p.name != "404.html"]
+    assert len(pages) >= 20, f"only {len(pages)} pages built"
+    missing = sorted(str(p.relative_to(site)) for p in pages if "riskernel.com/?r=gh-fraudlab" not in p.read_text())
+    assert not missing, f"pages without the Riskernel referral link: {missing}"
+
+
+def test_site_footer_carries_the_riskernel_byline_link():
+    """Cheap config-level guard (the full-site check needs the docs extra): the copyright footer links Riskernel."""
+    import yaml
+
+    class _Loader(yaml.SafeLoader):
+        pass
+
+    _Loader.add_multi_constructor("tag:yaml.org,2002:python/", lambda loader, suffix, node: None)
+    copyright_ = yaml.load((ROOT / "mkdocs.yml").read_text(), Loader=_Loader)["copyright"]
+    assert 'href="https://riskernel.com/?r=gh-fraudlab"' in copyright_
+    assert "founder of" in copyright_ and "from Riskernel" not in copyright_
+    assert "patent" not in copyright_.lower()
 
 
 def test_audit_report_uses_only_palette_colours():

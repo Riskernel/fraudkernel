@@ -33,8 +33,9 @@ R1 = [
 Fraud teams ask a language model for rules all the time. The risk is not the proposal. The risk is how it is judged.
 This notebook shows the Algogen™ pattern on that problem: **a model proposes, deterministic code decides.**
 
-Three proposers get exactly the same information: a model replayed from a recorded answer (no API key needed), a plain
-enumerator, and a scripted bad proposer that tries every shortcut. The code, not the model, decides what is admitted:
+Three proposers compete, and they do not see the same thing: a model replayed from a recorded answer (no API key needed; it sees
+only a summary of the data, quantiles and medians), a plain enumerator (it reads the labelled training rows and ranks candidates
+by training precision) and a scripted bad proposer that tries every shortcut. So a win for the enumerator reflects its access as much as its method. The code, not the model, decides what is admitted:
 a closed rule grammar, a forbidden-field screen, a time split with label maturity, and a precision floor that you choose
 once, tested with Holm correction and Wilson bounds. Dollar cost is shown as a column and never decides.
 
@@ -119,8 +120,9 @@ for name in s.index:
 """),
     md(
         """
-Read it plainly. Whatever the recorded model proposed was judged by the same code as the enumerator, and the table above
-says which rules survived. A different recording, a different floor or a different world would change the counts; the
+Read it plainly. Whatever the recorded model proposed was judged by the same code as the enumerator. In this one recording, one
+world, the model's proposals did not do better than the enumerator's: count the admitted rows per proposer in the table above
+and read that count as the finding, not as a hedge. The enumerator had labelled rows and the model only summaries. A different recording, a different floor or a different world would change the counts; the
 point is that nothing admitted depends on trusting the proposer.
 
 **Next.** Pass your own event table to `run_gate` (it expects the columns in `fraudkernel.features.schema.Schema`), set your
@@ -218,6 +220,10 @@ kept[["proposer", "spec", "lift", "lift_low", "lift_high"]].round(4)
 """),
     md(
         """
+**What this demo shows.** If every proposer's features are rejected in the table above, the demo shows only the guard's rejection path, and the
+number of kept features is zero. That is a result about this world, one base model and one recording; it is not evidence that
+proposed features never help. A positive control (a feature known to help, which the guard must keep) is still to be added.
+
 **Next.** Pass your own events to `run_feature_guard`, or compile any kept spec with `compile_feature` and join it to your
 own feature table. Live proposals use `llm_feature_proposer(LLMClient(mode="live"))` after
 `pip install "fraudkernel[llm]"`.
@@ -304,6 +310,9 @@ print("best single signal with a leak:", signal_aucs(frame).round(3).head(1).to_
 """),
     md(
         """
+**What the model contributed here.** Each recorded proposal picks one of the six existing scenarios and sets a maturity parameter, so
+it is closer to case-to-scenario classification plus one parameter than to open-ended world building.
+
 **Next.** Write your own case text, call `propose_scenario(LLMClient(mode="live"), text)` after
 `pip install "fraudkernel[llm]"`, validate, render, and keep only accepted worlds.
 

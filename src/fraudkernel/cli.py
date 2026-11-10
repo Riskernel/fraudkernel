@@ -73,6 +73,13 @@ def _build_parser() -> argparse.ArgumentParser:
     a.add_argument("--review-cost", type=float, default=5.0, help="USD per review (illustrative default 5)")
     a.add_argument("--friction-cost", type=float, default=3.0, help="USD per wrongly alerted event (illustrative default 3)")
     a.add_argument("--loss-rate", type=float, default=1.0, help="share of an alerted fraud's amount you stop (default 1)")
+    a.add_argument(
+        "--unlabelled", choices=["drop", "negative"], default="drop",
+        help="rows with an empty label: drop them (default, the count is printed) or count them as legitimate",
+    )  # fmt: skip
+    a.add_argument(
+        "--capacity", type=int, help="analyst capacity per day for the cost-optimal threshold (default: the daily queue)"
+    )
     a.add_argument("--boot", type=int, default=200, help="bootstrap resamples (default 200)")
     a.add_argument("--seed", type=int, default=0, help="random seed (default 0)")
 
@@ -107,7 +114,7 @@ def _simulate(args: argparse.Namespace) -> int:
 
 
 def _audit(args: argparse.Namespace) -> int:
-    from .audit import AuditInputError, AuditOptions, Columns, prepare, read_table, run_audit, write_report
+    from .audit import AuditInputError, AuditOptions, Columns, make_provenance, prepare, read_table, run_audit, write_report
     from .sim import CostModel
 
     try:
@@ -119,11 +126,20 @@ def _audit(args: argparse.Namespace) -> int:
             seed=args.seed,
             cost=cost,
             loss_rate=args.loss_rate,
+            capacity_per_day=args.capacity,
         )
         if not 0 < args.budget <= 1 or args.boot < 1 or (args.queue_per_day is not None and args.queue_per_day < 1):
             raise AuditInputError("--budget must be in (0, 1]; --boot and --queue-per-day must be positive")
         cols = Columns(args.score, args.label, args.time, args.label_time, args.amount)
-        result = run_audit(prepare(read_table(args.file), cols), opts)
+        raw = read_table(args.file)
+        tab = prepare(raw, cols, unlabelled=args.unlabelled)
+        if tab.unlabelled:
+            print(
+                f"fraudkernel audit: {tab.unlabelled:,} of {len(raw):,} rows have no label ({1 - tab.labelled_share:.1%}); "
+                f"unlabelled={tab.unlabelled_mode}",
+                file=sys.stderr,
+            )
+        result = run_audit(tab, opts, provenance=make_provenance(args.file, cols, opts, len(raw), args))
         out = write_report(result, args.out, source=Path(args.file).name)
     except AuditInputError as exc:
         print(f"fraudkernel audit: {exc}", file=sys.stderr)

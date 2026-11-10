@@ -26,53 +26,74 @@ def _f(v: float) -> str:
     return f"{v:.3f}"
 
 
+def _ms(d: dict) -> str:
+    return f"{d['mean']:.2f} ± {d['sd']:.2f}"
+
+
+def _gap(g: dict) -> str:
+    return f"{g['mean']:+.2f}" + (" (interval includes 0)" if g["crosses_zero"] else f" [{g['lo']:+.2f}, {g['hi']:+.2f}]")
+
+
 def render_block(results: dict, timing: dict) -> str:
     h = results["headline"]
     n_seeds = len(results["seeds"])
     events = f"{results['n_events']:,}"
     pct = f"{results['budget']:.0%}"
-    app, cnp = h[APP], h[CNP]
+    scs = results["headline_scenarios"]
     alt = (
-        f"Same model, same simulated data, honest time split: {APP} scores AUC {_f(app['auc_honest'])} yet recall "
-        f"{_f(app['recall_honest'])} at a {pct} alert budget; in {CNP} recall is {_f(cnp['recall_honest'])} on the honest "
-        f"split against {_f(cnp['recall_naive'])} on a naive random split"
+        f"Recall at a {pct} alert queue for the same model on the same test rows under four training protocols "
+        f"(honest, matured labels, oracle labels, naive random), mean over {n_seeds} seeds, for {len(scs)} simulated scenarios"
     )
+    cnp, promo = h["cnp_card_testing"], h["promo_abuse"]
     caption = (
         f"*Source: [notebook 01](notebooks/01_the_creditcard_csv_trap.ipynb), gradient boosting, mean of {n_seeds} seeds, "
-        f"{events} simulated events per scenario. In `{APP}` fraud is {app['test_prevalence_honest']:.1%} of the honest test "
-        f"window, so a {pct} alert queue has room for all of it, and a model with AUC {_f(app['auc_honest'])} still misses "
-        f"about a quarter (recall {_f(app['recall_honest'])}). In `{CNP}`, the `creditcard.csv` analog, a random split "
-        f"reports AUC {_f(cnp['auc_naive'])} and recall {_f(cnp['recall_naive'])}; the honest time split gives "
-        f"{_f(cnp['auc_honest'])} and {_f(cnp['recall_honest'])}. The random split is not uniformly optimistic: the gap is "
-        "mixed in the other three scenarios. Either way, it is not the number you will see in production. Dashed boxes mark "
-        "the most any model could catch at that budget.*"
+        f"{events} simulated events per scenario, every protocol scored on the same final-period test rows. In `cnp_card_testing` "
+        f"honest training gives recall {_ms(cnp['recall_honest'])}; the same rows with final labels give {_ms(cnp['recall_matured'])} "
+        f"and with ground truth {_ms(cnp['recall_oracle'])} (a test window holds about {cnp['test_cases']['mean']:.0f} fraud cases, so the spread is wide). "
+        f"The `creditcard.csv` habit (future neighbours in training, final labels) adds {_gap(cnp['gaps']['naive_vs_honest'])}. "
+        f"In `promo_abuse` label delay costs {_gap(promo['gaps']['label_delay'])}; in some scenarios the interval includes 0, "
+        "and the table says so. AUC is high everywhere, so it does not tell the worlds apart.*"
     )
     rows = [
-        f"| `{sc}` | {_f(h[sc]['auc_honest'])} | {_f(h[sc]['auc_naive'])} | {_f(h[sc]['recall_honest'])} | "
-        f"{_f(h[sc]['recall_naive'])} | {_f(h[sc]['max_recall_honest'])} | {_f(h[sc]['dollar_recall_honest'])} |"
-        for sc in results["headline_scenarios"]
+        f"| `{sc}` | {_ms(h[sc]['recall_honest'])} | {_ms(h[sc]['recall_matured'])} | {_ms(h[sc]['recall_oracle'])} | "
+        f"{_ms(h[sc]['recall_naive'])} | {_gap(h[sc]['gaps']['label_delay'])} | {_gap(h[sc]['gaps']['naive_vs_honest'])} |"
+        for sc in scs
     ]
     table = "\n".join(
         [
-            f"| scenario | AUC honest | AUC naive | recall@{pct} honest | recall@{pct} naive | max recall honest "
-            "| dollar recall honest |",
+            f"| scenario | recall@{pct} honest | matured labels | oracle labels | naive random | label delay (matured minus honest) "
+            "| naive minus honest |",
             "|---|---|---|---|---|---|---|",
             *rows,
         ]
     )
+    rows2 = [
+        f"| `{sc}` | {h[sc]['auc_honest']['mean']:.3f} | {_ms(h[sc]['pr_auc_honest'])} | {_ms(h[sc]['dollar_recall_honest'])} | "
+        f"{_ms(h[sc]['case_recall_honest'])} | {h[sc]['test_cases']['mean']:.1f} |"
+        for sc in scs
+    ]
+    table2 = "\n".join(
+        [
+            "| scenario | AUC honest | PR-AUC honest | dollar recall (`loss_usd`) honest | case recall honest | fraud cases per test window |",
+            "|---|---|---|---|---|---|",
+            *rows2,
+        ]
+    )
     table_note = (
-        f'Mean over {n_seeds} seeds, {events} events per scenario, gradient boosting. "Honest" is a time split that hides '
-        'labels not yet arrived at the cutoff; "naive" is the random split. The `promo_abuse` naive recall sits on its own '
-        "ceiling (its random test set holds more fraud than the alert queue), so do not read that row as a model gap. "
-        "The full table for every baseline is in [results/score_table.md](results/score_table.md); every number here comes "
-        "from [results/results.json](results/results.json), written by `scripts/make_results.py`."
+        f"Mean ± sd over {n_seeds} seeds, {events} events per scenario, gradient boosting on point-in-time plus raw observable "
+        'features. "Gap" cells are seed-paired differences with a 95% interval across seeds. "Honest" trains on the past with labels as '
+        "known at the cutoff; the four protocols differ only in what training may see, never in the test rows. The four scenarios were "
+        "fixed at v0.1, before `credit_bust_out` and `refund_abuse` existed; all six are in "
+        "[results/score_table.md](results/score_table.md). `app_scam_mules` was re-parameterised after a perfectly separable first build "
+        "(see [design notes](docs/design.md)), so none of its numbers is a headline. Every number here comes from "
+        "[results/results.json](results/results.json), written by `scripts/make_results.py`."
     )
     seconds = round(timing["worst_seconds"])
     speed = (
         f"Speed: the simulator makes a million events in about {seconds} seconds per scenario on one box CPU "
         "([results/timing_1m.json](results/timing_1m.json), `scripts/bench_sim.py`)."
     )
-    return "\n\n".join([START, f"![{alt}](docs/assets/headline.gif)", caption, table, table_note, speed, END])
+    return "\n\n".join([START, f"![{alt}](docs/assets/headline.gif)", caption, table, table2, table_note, speed, END])
 
 
 S_START = (
@@ -91,10 +112,10 @@ def render_sparkov(res: dict) -> str:
 
     pct = f"{s['budget']:.0%}"
     text = (
-        f"Proof on a public set: a gradient-boosting model trained on the first half of Sparkov's `fraudTest.csv` "
+        f"A worked example on a public dataset (Sparkov, itself simulated, so this shows the tool, not a finding about real fraud): a gradient-boosting model trained on the first half of Sparkov's `fraudTest.csv` "
         f"(simulated cards, CC0, downloaded from source, never redistributed here) and graded on the later half, "
         f"{s['rows']:,} events with {s['fraud']:,} fraud ({s['fraud_rate']:.2%}), {s['start']} to {s['end']}. "
-        "Sparkov carries no label-arrival time, so the label-maturity view is omitted. "
+        "Sparkov carries no label-arrival time, so the label-maturity view is omitted, and the audit found no meaningful period gap. "
         "The full report is `results/sparkov/sparkov_audit.html` (screenshot: `results/sparkov/sparkov_audit.png`); "
         "every figure below comes from `results/sparkov/sparkov_audit.json`, written by `scripts/sparkov_proof.py`."
     )
@@ -103,8 +124,8 @@ def render_sparkov(res: dict) -> str:
             "| measure | value |",
             "|---|---|",
             f"| recall at a {s['queue_per_day']}-a-day analyst queue | {ci(h['daily_queue_recall'])} |",
-            f"| recall at a {pct} alert budget, random split | {sp['random']['estimate']:.1%} |",
-            f"| recall at a {pct} alert budget, latest period | {sp['latest']['estimate']:.1%} |",
+            f"| recall at a {pct} alert budget, random sample of the period | {sp['random']['estimate']:.1%} |",
+            f"| recall at a {pct} alert budget, latest period (same scores) | {sp['latest']['estimate']:.1%} |",
             f"| dollar recall | {ci(h['dollar_recall'])} |",
             f"| PR-AUC (no-skill baseline {h['pr_auc_baseline']:.3f}) | {ci(h['pr_auc'], False)} |",
             f"| ROC AUC | {ci(h['auc'], False)} |",

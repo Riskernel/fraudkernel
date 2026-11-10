@@ -108,6 +108,18 @@ friendly-fraud noise, labels only on reviewed alerts, shared devices, several pa
 - Not a new dataset: a loader and fixed splits over nine public sets (IEEE-CIS, `creditcard.csv`, Sparkov and others)
   covering card fraud, bots, malicious URLs, fake jobs, loan default and IP blocklists. See section 2.
 
+### Dal Pozzolo et al. 2018 (the canonical citation for label delay)
+
+- Dal Pozzolo, Boracchi, Caelen, Alippi, Bontempi, "Credit Card Fraud Detection: A Realistic Modeling and a Novel Learning Strategy",
+  IEEE TNNLS 29(8), 2018. Introduces verification latency and the alert-feedback interaction, from the ULB group that released
+  `creditcard.csv`. fraudkernel builds on that framing.
+
+### Dal Pozzolo et al. 2018 (the canonical citation for label delay)
+
+- Dal Pozzolo, Boracchi, Caelen, Alippi, Bontempi, "Credit Card Fraud Detection: A Realistic Modeling and a Novel Learning Strategy",
+  IEEE TNNLS 29(8), 2018. Introduces verification latency and the alert-feedback interaction, from the ULB group that released
+  `creditcard.csv`. fraudkernel builds on that framing.
+
 ### Fraud-Detection-Handbook simulated data
 
 - URLs: <https://fraud-detection-handbook.github.io/fraud-detection-handbook/>,

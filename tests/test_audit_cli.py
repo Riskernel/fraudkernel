@@ -57,8 +57,8 @@ def test_prepare_rejects_bad_labels_and_degenerate_data(frame):
         prepare(frame.head(10), Columns())
     with pytest.raises(AuditInputError, match="no rows"):
         prepare(frame.head(0), Columns())
-    with pytest.raises(AuditInputError, match="missing or non-numeric"):
-        prepare(frame.assign(is_fraud=frame.is_fraud.astype(float).where(frame.index > 0)), Columns())
+    with pytest.raises(AuditInputError, match="non-numeric"):
+        prepare(frame.assign(is_fraud=frame.is_fraud.astype(object).where(frame.index > 0, "x")), Columns())
     with pytest.raises(AuditInputError, match="neither numeric"):
         prepare(frame.assign(event_time="not a time"), Columns())
     with pytest.raises(AuditInputError, match="amount column 'amt' not found"):

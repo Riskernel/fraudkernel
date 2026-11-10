@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Wave 2 persona-review fixes. Entity ids are now randomly relabelled so no id range carries the label (realism bug fix; every number regenerated). Protocols are compared on the same final-period test rows over 10 seeds with spread. `dollar_recall` uses `loss_usd`. `honest_split(immature=...)`, case-level metrics, cluster bootstrap, `include_raw` features, column roles, `view="observable"`, `fraudkernel.bench` (`fk-bench-v0`). Audit: section 1 renamed to a stability check, empty labels accepted, capacity-limited threshold, full net-benefit curve, provenance block. README and docs no longer carry the inventor line or the 47 ms claim.
+
 - Renamed from fraudlab to fraudkernel.
 
 ### Added

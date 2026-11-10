@@ -56,6 +56,8 @@ def honest_split(
     gap: float = 0.0,
     test_end: float | None = None,
     train_start: float | None = None,
+    immature: str = "negative",
+    maturity_days: float = 30.0,
     schema: Schema = DEFAULT_SCHEMA,
 ) -> Split:
     """Train on the past, test on the future, hide labels that had not arrived by the cutoff.
@@ -66,14 +68,22 @@ def honest_split(
     * ``train_start`` (optional) drops older events from training, which gives a rolling window.
     * test = events with ``cutoff + gap <= time`` (and ``< test_end`` if given), scored
       against ground truth.
+    * ``immature="negative"`` (default) keeps every training row, so a fraud whose label has not arrived looks
+      legitimate. ``immature="exclude"`` drops training rows younger than ``maturity_days`` before the cutoff,
+      which is what teams do in practice: their label is not settled yet, so they do not train on it.
     ``cutoff`` defaults to the ``train_frac`` quantile of event time.
     """
+    if immature not in ("negative", "exclude"):
+        raise ValueError("immature must be 'negative' or 'exclude'")
     t = to_seconds(df[schema.time])
     if t.size == 0:
         raise ValueError("empty frame")
     if cutoff is None:
         cutoff = float(np.quantile(t, train_frac))
     train_mask = t < cutoff
+    if immature == "exclude":
+        window = min(maturity_days * 86400.0, 0.5 * (cutoff - float(t.min())))  # never more than half the history
+        train_mask &= t < cutoff - window
     if train_start is not None:
         train_mask &= t >= train_start
     train_idx = np.flatnonzero(train_mask)
@@ -90,3 +100,60 @@ def honest_split(
         y = np.where(visible, y, 0)
     truth = df[schema.is_fraud].to_numpy().astype(int)
     return Split("honest_time", train_idx, test_idx, y[train_idx], truth[test_idx], cutoff)
+
+
+PROTOCOLS = ("honest_time", "honest_exclude", "matured_labels", "oracle", "naive_random")
+
+
+def same_test_splits(
+    df: pd.DataFrame,
+    *,
+    train_frac: float = 0.6,
+    test_share: float = 0.5,
+    seed: int = 0,
+    maturity_days: float = 30.0,
+    schema: Schema = DEFAULT_SCHEMA,
+) -> dict[str, Split]:
+    """Five training protocols scored on the SAME test rows, so only what training may see differs.
+
+    The final period is every event at or after the cutoff (the ``train_frac`` quantile of time). A seeded random
+    ``test_share`` of it is the test set. Every protocol trains on the same number of rows (the size of the
+    pre-cutoff window) and is scored on the same test rows against ground truth:
+
+    * ``honest_time``: train on the past only, labels as known at the cutoff, unarrived labels look legitimate.
+    * ``honest_exclude``: as above, but training rows younger than ``maturity_days`` are dropped, not labelled 0.
+    * ``matured_labels``: the same past rows with their final observed labels. The gap to ``honest_time`` is the
+      cost of label delay alone.
+    * ``oracle``: the same past rows labelled with ground truth. The gap to ``matured_labels`` is the cost of
+      label noise and the unreviewed.
+    * ``naive_random``: the ``creditcard.csv`` habit. A random sample of all rows outside the test set, which
+      includes the rest of the final period (the future) with fully matured labels.
+    """
+    if not 0 < test_share <= 1:
+        raise ValueError("test_share must be in (0, 1]")
+    t = to_seconds(df[schema.time])
+    if t.size < 10:
+        raise ValueError("need at least 10 events")
+    cutoff = float(np.quantile(t, train_frac))
+    past = np.flatnonzero(t < cutoff)
+    final = np.flatnonzero(t >= cutoff)
+    if past.size == 0 or final.size == 0:
+        raise ValueError("cutoff leaves an empty train or test set")
+    rng = np.random.default_rng(seed)
+    n_test = max(1, int(round(final.size * test_share)))
+    test_idx = np.sort(rng.choice(final, size=n_test, replace=False))
+    truth = df[schema.is_fraud].to_numpy().astype(int)
+    y_final = _train_labels(df, schema)
+    honest = honest_split(df, cutoff=cutoff, schema=schema)
+    y_h = honest.y_train
+    excl = honest_split(df, cutoff=cutoff, immature="exclude", maturity_days=maturity_days, schema=schema)
+    pool = np.setdiff1d(np.arange(len(df)), test_idx)
+    naive_idx = np.sort(rng.choice(pool, size=min(past.size, pool.size), replace=False))
+    y_test = truth[test_idx]
+    return {
+        "honest_time": Split("honest_time", past, test_idx, y_h, y_test, cutoff),
+        "honest_exclude": Split("honest_exclude", excl.train_idx, test_idx, excl.y_train, y_test, cutoff),
+        "matured_labels": Split("matured_labels", past, test_idx, y_final[past], y_test, cutoff),
+        "oracle": Split("oracle", past, test_idx, truth[past], y_test, cutoff),
+        "naive_random": Split("naive_random", naive_idx, test_idx, y_final[naive_idx], y_test, cutoff),
+    }

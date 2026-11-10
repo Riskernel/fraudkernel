@@ -23,6 +23,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from fraudkernel.columns import IDENTIFIER_COLUMNS, LABEL_PROCESS_COLUMNS, TRUTH_COLUMNS
 from fraudkernel.eval.splits import honest_split
 from fraudkernel.features.pit import build_features
 from fraudkernel.features.schema import DEFAULT_SCHEMA, Schema, to_seconds
@@ -36,10 +37,7 @@ OPS: dict[str, Callable[[Any, Any], Any]] = {
 MAX_CONDITIONS = 3
 
 # Anything the simulator knows only because it is the simulator, or that arrives after the decision.
-FORBIDDEN_FIELDS = frozenset({
-    "is_fraud", "observed_label", "label_time", "label_source", "case_id", "typology", "friendly_fraud",
-    "loss_usd", "reviewed", "review_time", "hop", "event_id",
-})  # fmt: skip
+FORBIDDEN_FIELDS = frozenset({*TRUTH_COLUMNS, *LABEL_PROCESS_COLUMNS, *IDENTIFIER_COLUMNS})
 
 
 class RuleError(ValueError):

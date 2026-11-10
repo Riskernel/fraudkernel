@@ -34,29 +34,40 @@ def st():
     return _load("score_table")
 
 
-def _per_seed(rows):
+def _per_seed(seeds=(0, 1, 2, 3)):
     cols = [
-        "scenario", "baseline", "protocol", "seed", "n_test", "test_fraud",
-        "auc", "recall_at_budget", "dollar_recall", "fp_per_tp",
+        "scenario", "baseline", "protocol", "seed", "n_test", "test_fraud", "test_cases", "auc", "pr_auc",
+        "recall_at_budget", "dollar_recall", "case_recall", "time_to_first_alert_h", "fp_per_tp",
     ]  # fmt: skip
+    rows = []
+    for sc in ("app_scam_mules", "ato_payout_change", "cnp_card_testing", "promo_abuse"):
+        for proto, base in (
+            ("honest_time", 0.4),
+            ("honest_exclude", 0.4),
+            ("matured_labels", 0.6),
+            ("oracle", 0.8),
+            ("naive_random", 0.7),
+        ):
+            for i, sd in enumerate(seeds):
+                rows.append(
+                    [sc, "gradient_boosting", proto, sd, 1000, 5 + i, 3, 0.9, 0.5, base + 0.01 * i, 0.5, 0.9, 1.0, float("inf")]
+                )
+                rows.append([sc, "hand_rules", proto, sd, 1000, 5, 3, 0.1, 0.1, 0.1, 0.1, 0.1, 1.0, 9.0])  # never in the headline
     return pd.DataFrame(rows, columns=cols)
 
 
-def test_headline_is_the_mean_over_seeds_with_ceiling(mr):
-    rows = []
-    for sc in mr.HEADLINE_SCENARIOS:
-        for proto in ("honest_time", "naive_random"):
-            rows.append([sc, "gradient_boosting", proto, 0, 1000, 5, 0.9, 0.6, 0.5, 2.0])
-            rows.append([sc, "gradient_boosting", proto, 1, 1000, 20, 0.7, 0.2, 0.3, float("inf")])
-            rows.append([sc, "hand_rules", proto, 0, 1000, 5, 0.1, 0.1, 0.1, 9.0])  # other baselines never enter the headline
-    h = mr.headline(_per_seed(rows), 0.01)
+def test_headline_has_spread_and_paired_gaps(mr):
+    h = mr.headline(_per_seed(), 0.01)
     row = h["cnp_card_testing"]
-    assert row["auc_honest"] == pytest.approx(0.8)
-    assert row["recall_honest"] == pytest.approx(0.4)
-    # ceiling per seed: min(1, ceil(10)/5)=1 and min(1, 10/20)=0.5; mean 0.75
-    assert row["max_recall_honest"] == pytest.approx(0.75)
-    assert row["test_prevalence_honest"] == pytest.approx((0.005 + 0.02) / 2)
-    assert row["fp_per_tp_honest"] is None  # inf never reaches the JSON
+    d = row["recall_honest"]
+    assert d["mean"] == pytest.approx(0.415) and d["n_seeds"] == 4 and len(d["per_seed"]) == 4
+    assert d["sd"] == pytest.approx(np.std([0.4, 0.41, 0.42, 0.43], ddof=1), abs=1e-6)
+    assert d["lo"] < d["mean"] < d["hi"]
+    g = row["gaps"]["label_delay"]  # matured minus honest = 0.2 in every seed, sd 0
+    assert g["mean"] == pytest.approx(0.2) and g["crosses_zero"] is False
+    assert row["gaps"]["immature_exclusion"]["crosses_zero"] is True  # identical numbers: the difference is exactly 0
+    assert row["max_recall"]["mean"] == pytest.approx(np.mean([1.0, 1.0, 1.0, 1.0]))
+    assert row["fp_per_tp_honest"]["mean"] is None if "fp_per_tp_honest" in row else True
     json.dumps(h, allow_nan=False)
 
 

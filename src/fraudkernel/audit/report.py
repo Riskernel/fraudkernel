@@ -69,7 +69,7 @@ def _gap_section(r: dict[str, Any]) -> str:
     rnd, lat = g["random"], g["latest"]
     rv, lv = rnd.get("estimate"), lat.get("estimate")
     rows = ""
-    for name, d, colour in (("Random split", rnd, svg.BLUE), ("Latest period", lat, svg.RED)):
+    for name, d, colour in (("Random sample of the period", rnd, svg.BLUE), ("Latest period", lat, svg.RED)):
         v = d.get("estimate") or 0.0
         rows += (
             f'<div class="row"><span>{name}</span><div class="bar"><i style="width:{max(0.0, min(1.0, v)) * 100:.1f}%;'
@@ -80,17 +80,20 @@ def _gap_section(r: dict[str, Any]) -> str:
         call = '<div class="callout">Not enough fraud in one of the two test sets to compare them.</div>'
     elif gv > 0.05:
         call = (
-            f'<div class="callout"><strong>Random testing flatters this score by {_pct(gv)} points of recall.</strong> '
-            f"A random split mixes the future into the past; the latest {g['test_frac']:.0%} of events, scored the way production sees them, "
-            f"catches less. Quote the lower number.</div>"
+            f'<div class="callout"><strong>The latest period scores {_pct(gv)} points of recall below the period as a whole.</strong> '
+            f"These are the same fixed scores; nothing was retrained. The difference is drift (fraud mix, prevalence or score decay) "
+            f"in the latest {g['test_frac']:.0%} of events. Quote the latest-period number, and check the intervals.</div>"
         )
     elif gv < -0.05:
         call = (
-            f'<div class="callout ok">The latest period scores <strong>{_pct(-gv)} points higher</strong> than a random sample. '
-            f"The score did not decay in this file. Check the intervals: with little fraud this can be noise.</div>"
+            f'<div class="callout ok">The latest period scores <strong>{_pct(-gv)} points higher</strong> than a random sample of the period. '
+            f"These are the same fixed scores, so this is drift, not leakage. Check the intervals: with little fraud this can be noise.</div>"
         )
     else:
-        call = f'<div class="callout ok">The two protocols agree within {_pct(abs(gv))} points on this file. The score held up over time here.</div>'
+        call = (
+            f'<div class="callout ok">The two views agree within {_pct(abs(gv))} points: no period-to-period drift showed up in this file. '
+            f"This does not test whether the model that produced the scores saw the future.</div>"
+        )
     wins = r["windows"]
     chart = svg.line_chart(
         [("Recall by window", [w["start_day"] for w in wins], [w["recall"] for w in wins], svg.TEAL)],
@@ -98,10 +101,11 @@ def _gap_section(r: dict[str, Any]) -> str:
         title="Recall by time window",
     )  # fmt: skip
     return (
-        '<section id="split"><h2>1. Random split versus time split</h2>'
-        f'<p class="why">The same scores, the same alert budget ({g["budget"]:.1%} of events), tested two ways. Recall is the share of fraud that lands in the queue.</p>'
+        '<section id="split"><h2>1. Whole period versus latest period (stability)</h2>'
+        f'<p class="why">The same fixed scores, the same alert budget ({g["budget"]:.1%} of events), graded on a random sample of the period and on its latest part. '
+        "Nothing is retrained, so this measures drift over time, not split leakage. Recall is the share of fraud that lands in the queue.</p>"
         f'<div class="gap">{rows}</div>{call}'
-        f'<p class="small muted">Random: {_ci(rnd)}. Latest: {_ci(lat)}.</p>{chart}</section>'
+        f'<p class="small muted">Random sample: {_ci(rnd)}. Latest: {_ci(lat)}. Intervals resample whole days.</p>{chart}</section>'
     )
 
 
@@ -134,7 +138,8 @@ def _maturity_section(r: dict[str, Any]) -> str:
     return (
         '<section id="maturity"><h2>3. Label maturity</h2>'
         '<p class="why">Fraud labels arrive late. If you grade the queue early, the fraud you have not yet been told about counts as legitimate, '
-        "and the measured recall moves with the age of the answer key.</p>"
+        "and the measured recall moves with the age of the answer key. Early labels often come from reviewed alerts, which are the events the score already ranked high; "
+        "so measured recall can fall as labels mature and the fraud nobody reviewed is finally counted.</p>"
         f"{chart}<table><tr><th>Graded after</th><th>Fraud labelled</th><th>Measured recall</th><th>Fraud seen</th></tr>{rows}</table></section>"
     )
 
@@ -152,16 +157,14 @@ def _dollar_section(r: dict[str, Any]) -> str:
         f'<p><strong style="font-size:1.6rem">{_pct(dr.get("estimate"))}</strong> of fraud dollars caught '
         f'<span class="muted">({_ci(dr)})</span></p>'
         f"<p>{_usd(d['caught_dollars'])} of {_usd(d['fraud_dollars'])} in the queue at the top {r['summary']['budget']:.1%}. "
-        f"Against count recall of {_pct(d['count_recall'])}, the queue catches {_pct(abs(diff))} points {word} by value than by number.</p></section>"
+        f"Against count recall of {_pct(d['count_recall'])}, the queue catches {_pct(abs(diff))} points {word} by value than by number. "
+        "Count and dollar recall here pool the top share of the whole period; the daily-queue number in section 2 takes the top N of each day, so the two differ.</p></section>"
     )
 
 
 def _near_best(t: dict[str, Any]) -> tuple[list[float], list[float]]:
     """The part of the net-benefit curve worth drawing: out to five times the best alert count."""
-    xs, ys = t["curve"]["alerts"], t["curve"]["net_benefit"]
-    limit = max(5 * t["alerts"], 20 * xs[1]) if len(xs) > 1 else float("inf")
-    keep = [i for i, x in enumerate(xs) if x <= limit]
-    return [xs[i] for i in keep], [ys[i] for i in keep]
+    return list(t["curve"]["alerts"]), list(t["curve"]["net_benefit"])
 
 
 def _threshold_section(r: dict[str, Any]) -> str:
@@ -179,15 +182,49 @@ def _threshold_section(r: dict[str, Any]) -> str:
         head = (
             f'<div class="callout ok"><strong>Alert on score at or above {t["threshold"]:.4g}</strong>: {t["alerts"]:,} alerts '
             f"({t['alert_share']:.2%} of events), net benefit {_usd(t['net_benefit'])} "
-            f"({_usd(t['loss_prevented'])} stopped, {_usd(t['review_cost'])} review, {_usd(t['friction_cost'])} friction).</div>"
+            f"({_usd(t['loss_prevented'])} stopped, {_usd(t['review_cost'])} review, {_usd(t['friction_cost'])} friction). "
+            f"The search is limited to analyst capacity: {t['capacity_per_day']:,} alerts a day, {t['max_alerts']:,} over the file.</div>"
         )
+        u = t.get("unconstrained") or {}
+        if t.get("at_capacity"):
+            head += (
+                f'<p class="small muted">No interior optimum within capacity: benefit was still rising at the largest queue allowed. '
+                f"With no capacity limit the best would be {u.get('alerts', 0):,} alerts ({u.get('alert_share', 0):.2%} of events, "
+                f"net benefit {_usd(u.get('net_benefit'))}); that queue is larger than your analysts can work.</p>"
+            )
+        elif u and u.get("alerts") and u["alerts"] != t["alerts"]:
+            head += f'<p class="small muted">With no capacity limit the best would be {u["alerts"]:,} alerts, net benefit {_usd(u.get("net_benefit"))}.</p>'
     return (
         '<section id="threshold"><h2>5. Cost-optimal threshold</h2>'
         f'<p class="why">With review cost ${t["review_cost_usd"]:,.2f} per alert, friction ${t["friction_cost_usd"]:,.2f} per false alert and '
-        f"{t['loss_rate']:.0%} of an alerted fraud's amount stopped. These costs are illustrative defaults from the cost model: replace them with yours "
+        f"{t['loss_rate']:.0%} of an alerted fraud's amount stopped (100% assumes every alerted fraud is blocked before the money leaves; use a lower share for post-event review). These costs are illustrative defaults from the cost model: replace them with yours "
         "(--review-cost, --friction-cost, --loss-rate) before acting on the threshold.</p>"
         f"{head}{chart}</section>"
     )
+
+
+def _cal_verdict(tab: dict[str, Any]) -> str:
+    """One computed sentence: how far the top bin's mean score is from its observed fraud rate."""
+    ms, fr = tab["mean_score"][-1], tab["fraud_rate"][-1]
+    if not fr or not ms:
+        return '<p class="small muted">The top bin has no observed fraud or a zero score, so no ratio can be quoted.</p>'
+    ratio = ms / fr
+    if ratio > 1.5:
+        v = f"scores overstate risk about {ratio:.1f}x in the top bin"
+    elif ratio < 1 / 1.5:
+        v = f"scores understate risk about {1 / ratio:.1f}x in the top bin"
+    else:
+        v = "the top bin is within a factor of 1.5 of the observed rate"
+    return f'<p class="callout">Calibration verdict: {v} (mean score {ms:.3f}, observed fraud rate {fr:.3f}).</p>'
+
+
+def _provenance(r: dict[str, Any]) -> str:
+    p = r.get("provenance") or {}
+    if not p:
+        return ""
+    keys = ("fraudkernel_version", "git_sha", "input_sha256", "input_rows", "columns", "options", "seed", "generated_utc")
+    rows = "".join(f"<tr><th>{html.escape(k)}</th><td>{html.escape(str(p.get(k)))}</td></tr>" for k in keys if k in p)
+    return f'<section id="provenance"><h2>Provenance</h2><p class="why">What produced this report, so it can be tied to an input and a code version.</p><table>{rows}</table></section>'
 
 
 def _calibration_section(r: dict[str, Any]) -> str:
@@ -199,12 +236,13 @@ def _calibration_section(r: dict[str, Any]) -> str:
         [("Observed fraud rate", tab["mean_score"], tab["fraud_rate"], svg.TEAL),
          ("Perfect calibration", [0, max(tab["mean_score"] + [0.01])], [0, max(tab["mean_score"] + [0.01])], svg.MUTED)],
         x_label="Mean score in bin", y_label="Observed fraud rate", title="Reliability curve",
+        y_max=1.1 * max([*tab["fraud_rate"], *tab["mean_score"], 0.01]),
     )  # fmt: skip
     return (
         '<section id="calibration"><h2>6. Calibration</h2>'
         '<p class="why">If the score is a probability, 2% scores should be fraud about 2% of the time. Ten equal-count bins, lowest to highest score.</p>'
         f"<p>Brier score <strong>{c['brier']:.5f}</strong> (predicting the base rate for everyone: {c['brier_baseline']:.5f}); "
-        f"expected calibration error <strong>{c['ece']:.4f}</strong>.</p>{chart}</section>"
+        f"expected calibration error <strong>{c['ece']:.4f}</strong>.</p>{_cal_verdict(tab)}{chart}</section>"
     )
 
 
@@ -228,8 +266,9 @@ def render_report(result: dict[str, Any], *, source: str = "your file", generate
         + _dollar_section(result)
         + _threshold_section(result)
         + _calibration_section(result)
+        + _provenance(result)
         + '<section id="limits"><h2>What this audit does not tell you</h2><ul class="notes">'
-        "<li>It grades the scores you supplied. It does not retrain anything, so it cannot say what a better model would do.</li>"
+        "<li>It grades the scores you supplied. It does not retrain anything, so it cannot say what a better model would do, and it cannot detect whether the scores came from a model that saw the future.</li>"
         "<li>The latest-period view assumes your scores were produced without seeing the future. If they were produced by a model trained on the whole file, every number here is optimistic.</li>"
         f"<li>PR-AUC is only meaningful next to its no-skill baseline, the fraud rate: {s['fraud_rate']:.3%}.</li>"
         f"{notes}</ul></section>"

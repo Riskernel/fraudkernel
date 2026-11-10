@@ -78,6 +78,8 @@ nav:
       - Concepts, the six traps: concepts.md
       - Scenarios: scenarios.md
       - Honest evaluation: evaluation.md
+      - Benchmark task fk-bench-v0: bench.md
+      - Benchmark task fk-bench-v0: bench.md
       - Simulator design notes: design.md
   - Algogen™ recipes:
       - Overview: algogen.md

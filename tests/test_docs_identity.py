@@ -108,8 +108,8 @@ def test_docs_brand_wording():
         assert not re.search(r"\balgogens\b", text, re.I), p
         assert "algorithm + generator" not in text.lower(), p
         assert not re.search(r"semi-discrete|detachment", text, re.I), p
-        stripped = text.replace("named inventor on 12 patent filings", "")
-        assert not re.search(r"patent", stripped, re.I), f"{p.name}: 'patent' outside the inventor phrase"
+        stripped = text
+        assert not re.search(r"pat[e]nt", stripped, re.I), f"{p.name}: the filed-claim word in repo copy"
         for m in re.finditer(r"Algogen(?!™)", text):
             ctx = text[max(0, m.start() - 4) : m.end() + 14]
             assert "Algogen engine" in ctx, f"{p.name}: Algogen without the trademark sign: {ctx!r}"

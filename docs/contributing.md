@@ -1,13 +1,13 @@
 # Contributing
 
 Small, well-tested changes are the easiest to merge. The short rules file is
-[CONTRIBUTING.md](https://github.com/ashachar/fraudlab/blob/main/CONTRIBUTING.md); this page adds how to extend each part of
+[CONTRIBUTING.md](https://github.com/ashachar/fraudkernel/blob/main/CONTRIBUTING.md); this page adds how to extend each part of
 the lab.
 
 ## Setup and checks
 
 ```bash
-git clone https://github.com/ashachar/fraudlab && cd fraudlab
+git clone https://github.com/ashachar/fraudkernel && cd fraudkernel
 python -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev,ml,viz]'
 pytest
@@ -32,7 +32,7 @@ CI also executes the notebooks, builds a wheel and installs it in a clean enviro
 
 ## Add a scenario
 
-1. Write the generator in `src/fraudlab/sim/scenarios/` and register it in `SCENARIOS`.
+1. Write the generator in `src/fraudkernel/sim/scenarios/` and register it in `SCENARIOS`.
 2. Keep the shared column layout. A column that does not apply holds `-1`, `0` or `none`.
 3. Set every default for plausibility and document it in the [design notes](design.md) before any notebook runs, marked as
    cited or illustrative.
@@ -42,7 +42,7 @@ CI also executes the notebooks, builds a wheel and installs it in a clean enviro
 ## Add a case
 
 Use the case request issue form first so the sources are agreed. A case notebook has the pattern in words with sources, a
-scenario, an honest-split backtest, the shared chart style (`fraudlab.viz`) and a box saying what it does not prove. It must
+scenario, an honest-split backtest, the shared chart style (`fraudkernel.viz`) and a box saying what it does not prove. It must
 run in under three minutes on free Colab with no key. Facts come only from the cited sources.
 
 ## Add a recipe
@@ -53,7 +53,7 @@ are better as a separate package. See [Algogen™ recipes](algogen.md).
 
 ## Docs and identity
 
-Docs live in `docs/`. The colour and type system has one source, `fraudlab.viz.PALETTE`; run
+Docs live in `docs/`. The colour and type system has one source, `fraudkernel.viz.PALETTE`; run
 `python scripts/build_identity.py` after changing it and commit the regenerated files. `scripts/build_identity.py --check`
 fails if they drift.
 

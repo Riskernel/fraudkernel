@@ -1,6 +1,6 @@
 # Case library
 
-Each case takes a publicly reported fraud pattern, rebuilds it as a runnable world with `fraudlab`, and shows what an
+Each case takes a publicly reported fraud pattern, rebuilds it as a runnable world with `fraudkernel`, and shows what an
 honest backtest says about it. Facts come only from the sources listed inside each notebook; amounts and rates in the
 simulated worlds are illustrative and labelled as such. Every notebook runs with no API key, and the notebooks are rendered
 in this site with their stored output.
@@ -26,6 +26,6 @@ Cases are numbered after the episodes of Missed Signals, the companion video ser
 ## Add a case
 
 A case notebook has a fixed shape: the pattern in words with sources, a scenario, an honest-split backtest and a "what
-this does not prove" box, all in the shared chart style (`fraudlab.viz`). The case request issue form lists what to
+this does not prove" box, all in the shared chart style (`fraudkernel.viz`). The case request issue form lists what to
 include; see [Contributing](contributing.md). The recipe [R3](algogen.md#r3-news-case-to-simulator-scenario) can draft the
 scenario config from a write-up, and a person checks it.

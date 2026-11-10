@@ -9,10 +9,10 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from fraudlab.eval import metrics as M
-from fraudlab.eval import queue as Q
-from fraudlab.eval.stats import bootstrap_ci
-from fraudlab.sim.costs import CostModel
+from fraudkernel.eval import metrics as M
+from fraudkernel.eval import queue as Q
+from fraudkernel.eval.stats import bootstrap_ci
+from fraudkernel.sim.costs import CostModel
 
 from .data import AuditTable
 

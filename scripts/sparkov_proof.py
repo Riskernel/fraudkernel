@@ -8,7 +8,7 @@ Sparkov generator (pipe-delimited files, ``trans_date`` and ``trans_time`` colum
 Sparkov (the simulated credit-card set by Brandon Harris, CC0 on Kaggle; generator on GitHub) is downloaded
 from source and never committed. The script trains scikit-learn gradient boosting on the first half of the
 file by time, scores the second half, writes ``sparkov_scored.parquet`` next to the report (ignored by git,
-see .gitignore), and calls ``fraudlab audit`` on it. Sparkov carries no label-arrival time, so the audit omits
+see .gitignore), and calls ``fraudkernel audit`` on it. Sparkov carries no label-arrival time, so the audit omits
 the label-maturity section for this file; the simulator demo (scripts/audit_demo.py) covers that view.
 """
 
@@ -101,7 +101,7 @@ def score_holdout(df: pd.DataFrame, train_frac: float = 0.5, seed: int = 0) -> p
 
 
 def main() -> None:
-    from fraudlab.audit import audit_file
+    from fraudkernel.audit import audit_file
 
     ap = argparse.ArgumentParser()
     ap.add_argument("csv", help="a Sparkov CSV (fraudTrain.csv, fraudTest.csv) or a Sparkov generator output folder")

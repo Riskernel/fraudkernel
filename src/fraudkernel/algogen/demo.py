@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from fraudlab.sim import make
+from fraudkernel.sim import make
 
 from . import CASSETTE_DIR
 

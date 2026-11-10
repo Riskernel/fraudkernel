@@ -70,9 +70,9 @@ def headline(per_seed: pd.DataFrame, budget: float) -> dict[str, dict[str, float
 
 def label_maturity(n_events: int) -> dict[str, float]:
     """Facts printed by notebook 01 section 1 (cnp_card_testing, seed 0)."""
-    import fraudlab
+    import fraudkernel
 
-    df = fraudlab.make("cnp_card_testing", seed=0, n_events=n_events)
+    df = fraudkernel.make("cnp_card_testing", seed=0, n_events=n_events)
     fraud = df[df.is_fraud == 1]
     lag = (fraud.label_time - fraud.event_time).dt.total_seconds() / 86400
     return {

@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 import sys
 
-from fraudlab.algogen import (
+from fraudkernel.algogen import (
     LLMClient,
     grid_feature_proposer,
     llm_feature_proposer,
@@ -19,7 +19,7 @@ from fraudlab.algogen import (
     run_feature_guard,
     run_gate,
 )
-from fraudlab.algogen.demo import CASSETTES, DEMO_CASES, RULE_PRECISION_FLOOR, demo_frame
+from fraudkernel.algogen.demo import CASSETTES, DEMO_CASES, RULE_PRECISION_FLOOR, demo_frame
 
 NOTE = (
     "Recorded through a local subscription gateway; the gateway adds a fixed preamble of about 490 tokens "

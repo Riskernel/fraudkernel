@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
-from fraudlab.sim import SimConfig, list_scenarios, make
+from fraudkernel.sim import SimConfig, list_scenarios, make
 
 from .llm import LLMClient, extract_json
 

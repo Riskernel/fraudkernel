@@ -10,8 +10,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from fraudlab.audit import audit_file
-from fraudlab.audit.svg import bar_chart, line_chart
+from fraudkernel.audit import audit_file
+from fraudkernel.audit.svg import bar_chart, line_chart
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "sparkov_proof.py"
 

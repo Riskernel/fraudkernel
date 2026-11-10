@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from fraudlab.features.schema import DEFAULT_SCHEMA, Schema
+from fraudkernel.features.schema import DEFAULT_SCHEMA, Schema
 
 from . import metrics as M
 from .splits import Split, honest_split, random_split

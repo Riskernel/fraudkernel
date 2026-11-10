@@ -1,4 +1,4 @@
-"""fraudlab audit (data checks, analysis, HTML report) and the fraudlab command line."""
+"""fraudkernel audit (data checks, analysis, HTML report) and the fraudkernel command line."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from fraudlab import __version__
-from fraudlab.audit import AuditInputError, AuditOptions, Columns, audit_file, prepare, read_table, render_report, run_audit
-from fraudlab.cli import main
+from fraudkernel import __version__
+from fraudkernel.audit import AuditInputError, AuditOptions, Columns, audit_file, prepare, read_table, render_report, run_audit
+from fraudkernel.cli import main
 
 DAY = 86_400.0
 
@@ -146,9 +146,9 @@ def test_report_html_has_all_sections_and_is_self_contained(result):
     for sid in ("split", "queue", "maturity", "dollars", "threshold", "calibration", "limits"):
         assert f'id="{sid}"' in html, sid
     assert html.count("<svg") >= 4
-    assert not re.search(r'(src|href)="https?://(?!riskernel\.com/\?r=gh-fraudlab)', html)  # no remote assets
+    assert not re.search(r'(src|href)="https?://(?!riskernel\.com/\?r=gh-fraudkernel)', html)  # no remote assets
     assert "<script" not in html
-    assert "riskernel.com/?r=gh-fraudlab" in html
+    assert "riskernel.com/?r=gh-fraudkernel" in html
 
 
 def test_report_escapes_source_name(result):

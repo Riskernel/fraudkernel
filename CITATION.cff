@@ -1,12 +1,12 @@
 cff-version: 1.2.0
-message: "If you use fraudlab in research or teaching, please cite it as below."
-title: "fraudlab: an open-source lab for production fraud data science"
+message: "If you use fraudkernel in research or teaching, please cite it as below."
+title: "fraudkernel: an open-source lab for production fraud data science"
 type: software
 authors:
   - family-names: Shachar
     given-names: Amir
-repository-code: "https://github.com/ashachar/fraudlab"
-url: "https://riskernel.com/?r=gh-fraudlab"
+repository-code: "https://github.com/ashachar/fraudkernel"
+url: "https://riskernel.com/?r=gh-fraudkernel"
 license: MIT
 version: 0.1.0
 date-released: "2026-11-01"

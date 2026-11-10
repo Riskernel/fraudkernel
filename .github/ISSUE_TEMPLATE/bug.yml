@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in fraudlab does not work as documented.
+description: Something in fraudkernel does not work as documented.
 labels: [bug]
 body:
   - type: textarea
@@ -20,8 +20,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: fraudlab version
-      description: Output of `python -c "import fraudlab; print(fraudlab.__version__)"`.
+      label: fraudkernel version
+      description: Output of `python -c "import fraudkernel; print(fraudkernel.__version__)"`.
     validations:
       required: true
   - type: dropdown

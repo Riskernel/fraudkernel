@@ -1,11 +1,11 @@
-# fraudlab
+# fraudkernel
 
 **Your 0.989 AUC fraud model is lying to you.**
 
-The open lab for production fraud data science, by Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudlab),
+The open lab for production fraud data science, by Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel),
 named inventor on 12 patent filings.
 
-fraudlab replaces Kaggle's `creditcard.csv` (European cards, PCA features, random split) with a realistic synthetic
+fraudkernel replaces Kaggle's `creditcard.csv` (European cards, PCA features, random split) with a realistic synthetic
 fraud world, then backtests your model the way a real fraud team has to live with it: chargebacks that arrive late,
 friendly-fraud label noise, labels only on reviewed alerts, mule chains and shared devices, several payment rails, a
 fixed alert budget and dollar losses.
@@ -29,19 +29,19 @@ Speed: the simulator makes a million events in about 2 seconds per scenario on o
 
 <!-- numbers:end -->
 
-[![tests](https://github.com/ashachar/fraudlab/actions/workflows/tests.yml/badge.svg)](https://github.com/ashachar/fraudlab/actions/workflows/tests.yml)
-[![notebooks](https://github.com/ashachar/fraudlab/actions/workflows/notebooks.yml/badge.svg)](https://github.com/ashachar/fraudlab/actions/workflows/notebooks.yml)
+[![tests](https://github.com/ashachar/fraudkernel/actions/workflows/tests.yml/badge.svg)](https://github.com/ashachar/fraudkernel/actions/workflows/tests.yml)
+[![notebooks](https://github.com/ashachar/fraudkernel/actions/workflows/notebooks.yml/badge.svg)](https://github.com/ashachar/fraudkernel/actions/workflows/notebooks.yml)
 [![License: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
 [![Docs: CC BY 4.0](https://img.shields.io/badge/docs-CC%20BY%204.0-lightgrey.svg)](LICENSE-docs)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
-[![Open the headline notebook in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ashachar/fraudlab/blob/main/notebooks/01_the_creditcard_csv_trap.ipynb)
+[![Open the headline notebook in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ashachar/fraudkernel/blob/main/notebooks/01_the_creditcard_csv_trap.ipynb)
 
 ## Quickstart
 
 ```bash
-pip install fraudlab        # until the first release: pip install -e .
-python -c "import fraudlab; print(fraudlab.make('cnp_card_testing', seed=0, n_events=100_000).shape)"
-fraudlab --help             # simulate, audit, recipes
+pip install fraudkernel        # until the first release: pip install -e .
+python -c "import fraudkernel; print(fraudkernel.make('cnp_card_testing', seed=0, n_events=100_000).shape)"
+fraudkernel --help             # simulate, audit, recipes
 jupyter notebook notebooks/01_the_creditcard_csv_trap.ipynb
 ```
 
@@ -49,12 +49,12 @@ Every notebook runs with no API key and no data download. The Algogen™ recipe 
 
 ## What you get
 
-| You want to | fraudlab gives you |
+| You want to | fraudkernel gives you |
 |---|---|
 | Simulate | Six seeded, deterministic scenarios (card-not-present with card testing, instant payments and APP scams with mule chains, account takeover with a payout-method change, sign-up and promo abuse, credit bust-out, refund abuse), with late labels, label noise and several rails. |
-| Evaluate honestly | `fraudlab.eval`: a time split that respects label maturity, recall at an alert budget, dollar-weighted recall, false positives per true positive, recall per typology, rolling and expanding-window backtests, PR-AUC and calibration. |
-| Audit your own model | `fraudlab audit` reads a Parquet or CSV file of your scores, labels, event times and label times, and writes a local HTML report: random versus time split, recall at a daily analyst queue, label-maturity curve, dollar recall, bootstrap intervals and a cost-optimal threshold. Your data never leaves your machine. |
-| Let a generative model propose | `fraudlab.algogen`: Algogen™ recipes where a model proposes and deterministic code decides. See below. |
+| Evaluate honestly | `fraudkernel.eval`: a time split that respects label maturity, recall at an alert budget, dollar-weighted recall, false positives per true positive, recall per typology, rolling and expanding-window backtests, PR-AUC and calibration. |
+| Audit your own model | `fraudkernel audit` reads a Parquet or CSV file of your scores, labels, event times and label times, and writes a local HTML report: random versus time split, recall at a daily analyst queue, label-maturity curve, dollar recall, bootstrap intervals and a cost-optimal threshold. Your data never leaves your machine. |
+| Let a generative model propose | `fraudkernel.algogen`: Algogen™ recipes where a model proposes and deterministic code decides. See below. |
 | Learn from real cases | Case notebooks that recreate real fraud patterns in the simulator and mark the first detectable signal. Facts about each case come only from the sources the notebook cites. |
 | Compare baselines | Hand rules, gradient boosting and IsolationForest, with a [reproducible score table](results/score_table.md). |
 
@@ -95,13 +95,13 @@ bad proposer on the same information, so the result is honest even where the mod
 
 Each recipe has a notebook that runs with no API key, from recorded responses. The LLM client is provider-agnostic
 (the Anthropic SDK or any OpenAI-compatible endpoint, default model `claude-sonnet-5-5`), with a hard dollar cap, a
-response cache and record-and-replay cassettes. Install it with `pip install 'fraudlab[llm]'` and list the recipes
-with `fraudlab recipes`.
+response cache and record-and-replay cassettes. Install it with `pip install 'fraudkernel[llm]'` and list the recipes
+with `fraudkernel recipes`.
 
-Riskernel is my company, a fraud-detection company; its median decision time is 47 ms (under 50 ms). fraudlab is the
+Riskernel is my company, a fraud-detection company; its median decision time is 47 ms (under 50 ms). fraudkernel is the
 open lab and stands on its own. The Algogen engine itself is not in this repository, and neither is anything about how
 it works. Algogen™ is a trademark; see [TRADEMARKS.md](TRADEMARKS.md). If you want help calibrating a fraud stack to
-your own business, start at [riskernel.com](https://riskernel.com/?r=gh-fraudlab).
+your own business, start at [riskernel.com](https://riskernel.com/?r=gh-fraudkernel).
 
 ## Docs
 

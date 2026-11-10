@@ -23,9 +23,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from fraudlab.eval.splits import honest_split
-from fraudlab.features.pit import build_features
-from fraudlab.features.schema import DEFAULT_SCHEMA, Schema, to_seconds
+from fraudkernel.eval.splits import honest_split
+from fraudkernel.features.pit import build_features
+from fraudkernel.features.schema import DEFAULT_SCHEMA, Schema, to_seconds
 
 from .llm import LLMClient, extract_json
 from .stats import adjust, precision_pvalue, wilson_interval

@@ -1,10 +1,10 @@
-site_name: fraudlab
+site_name: fraudkernel
 site_description: Open-source lab for production fraud data science, by Amir Shachar, founder of Riskernel
-site_url: https://ashachar.github.io/fraudlab/
-repo_url: https://github.com/ashachar/fraudlab
-repo_name: ashachar/fraudlab
+site_url: https://ashachar.github.io/fraudkernel/
+repo_url: https://github.com/ashachar/fraudkernel
+repo_name: ashachar/fraudkernel
 copyright: >-
-  fraudlab by Amir Shachar, founder of <a href="https://riskernel.com/?r=gh-fraudlab">Riskernel</a>.
+  fraudkernel by Amir Shachar, founder of <a href="https://riskernel.com/?r=gh-fraudkernel">Riskernel</a>.
   Code MIT, docs and notebook prose CC BY 4.0. Algogen™ is a trademark.
 theme:
   name: material
@@ -32,7 +32,7 @@ extra_css:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/ashachar/fraudlab
+      link: https://github.com/ashachar/fraudkernel
 markdown_extensions:
   - admonition
   - attr_list

@@ -57,7 +57,7 @@ class HandRules:
 
 
 class GradientBoosting:
-    """LightGBM when installed (``pip install fraudlab[ml]``), else scikit-learn's HistGradientBoosting."""
+    """LightGBM when installed (``pip install fraudkernel[ml]``), else scikit-learn's HistGradientBoosting."""
 
     name = "gradient_boosting"
 

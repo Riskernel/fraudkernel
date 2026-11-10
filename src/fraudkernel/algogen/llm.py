@@ -260,7 +260,7 @@ class LLMClient:
         try:
             import anthropic
         except ImportError as exc:  # pragma: no cover - depends on the extra
-            raise LLMError("install the llm extra: pip install 'fraudlab[llm]'") from exc
+            raise LLMError("install the llm extra: pip install 'fraudkernel[llm]'") from exc
         base = self.base_url or os.environ.get("ANTHROPIC_BASE_URL") or None
         client = anthropic.Anthropic(api_key=key or None, auth_token=None if key else token, base_url=base)
 
@@ -282,7 +282,7 @@ class LLMClient:
         try:
             import openai
         except ImportError as exc:  # pragma: no cover - depends on the extra
-            raise LLMError("install the llm extra: pip install 'fraudlab[llm]'") from exc
+            raise LLMError("install the llm extra: pip install 'fraudkernel[llm]'") from exc
         client = openai.OpenAI(api_key=key, base_url=self.base_url)
 
         def send(system: str, prompt: str, temperature: float, max_tokens: int) -> tuple[str, int, int]:

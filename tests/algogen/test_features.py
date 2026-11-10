@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from fraudlab.algogen import (
+from fraudkernel.algogen import (
     FeatureSpec,
     LLMClient,
     RuleError,
@@ -16,7 +16,7 @@ from fraudlab.algogen import (
     run_feature_guard,
     scripted_bad_feature_proposer,
 )
-from fraudlab.algogen.features import WINDOWS, feature_prompt
+from fraudkernel.algogen.features import WINDOWS, feature_prompt
 
 ENT = ["account_id", "device_id", "ip_id"]
 
@@ -160,7 +160,7 @@ def test_guard_handles_leaks_malformed_and_duplicates(frame):
 
 
 def test_guard_with_the_shipped_cassette_is_deterministic():
-    from fraudlab.algogen.demo import CASSETTES, demo_frame
+    from fraudkernel.algogen.demo import CASSETTES, demo_frame
 
     df = demo_frame().iloc[:30_000]
     prop = {"llm": llm_feature_proposer(LLMClient.replay(CASSETTES["r2"])), "grid": grid_feature_proposer}
@@ -194,7 +194,7 @@ def test_prompt_lists_grammar_and_existing_features(small):
 def test_weighted_average_precision_matches_sklearn_without_ties_and_bootstrap_is_seeded():
     from sklearn.metrics import average_precision_score
 
-    from fraudlab.algogen.features import _paired_bootstrap_ci, _weighted_ap
+    from fraudkernel.algogen.features import _paired_bootstrap_ci, _weighted_ap
 
     rng = np.random.default_rng(1)
     y = (rng.random(500) < 0.2).astype(float)

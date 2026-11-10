@@ -1,28 +1,28 @@
 ---
-title: fraudlab
+title: fraudkernel
 hide:
   - navigation
   - toc
 ---
 
-# fraudlab { .fl-visually-hidden }
+# fraudkernel { .fl-visually-hidden }
 
 <div class="fl-hero" markdown>
 
-![fraudlab](assets/brand/wordmark.svg#only-light){ width=360 }
-![fraudlab](assets/brand/wordmark-dark.svg#only-dark){ width=360 }
+![fraudkernel](assets/brand/wordmark.svg#only-light){ width=360 }
+![fraudkernel](assets/brand/wordmark-dark.svg#only-dark){ width=360 }
 
 **Your fraud model's score looks great on a random split. In production, the labels arrive weeks late.**
 { .lead }
 
 </div>
 
-fraudlab is an open-source lab for production fraud data science. It gives you a synthetic fraud world where labels
+fraudkernel is an open-source lab for production fraud data science. It gives you a synthetic fraud world where labels
 arrive late, noisy or never, an honest backtest that respects that, and Algogen™ recipes where a model proposes and
 deterministic code decides. Every case in the library is a real, publicly reported pattern rebuilt as a runnable world.
 
 By Amir Shachar, former Head of Fraud Data Science at NICE Actimize, named inventor on 12 patent filings, founder of
-[Riskernel](https://riskernel.com/?r=gh-fraudlab).
+[Riskernel](https://riskernel.com/?r=gh-fraudkernel).
 
 <div class="fl-actions" markdown>
 [Quickstart](quickstart.md){ .md-button .md-button--primary }
@@ -61,9 +61,9 @@ Nine notebooks, each sourced to public reporting, each rendered here. See the [C
 ## 30 seconds
 
 ```python
-import fraudlab
+import fraudkernel
 
-events = fraudlab.make("cnp_card_testing", seed=0, n_events=100_000)
+events = fraudkernel.make("cnp_card_testing", seed=0, n_events=100_000)
 print(events.shape)
 ```
 
@@ -76,4 +76,4 @@ The same seed returns the same data. More in the [Quickstart](quickstart.md).
 - Want to extend it: [Contributing](contributing.md), [Roadmap](roadmap.md).
 
 Code is MIT licensed; prose and notebooks' text are CC BY 4.0. Algogen™ is a trademark; see
-[TRADEMARKS.md](https://github.com/ashachar/fraudlab/blob/main/TRADEMARKS.md).
+[TRADEMARKS.md](https://github.com/ashachar/fraudkernel/blob/main/TRADEMARKS.md).

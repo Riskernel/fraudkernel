@@ -1,4 +1,4 @@
-"""Make a scored holdout file for ``fraudlab audit`` from a simulated scenario.
+"""Make a scored holdout file for ``fraudkernel audit`` from a simulated scenario.
 
     python scripts/audit_demo.py [--scenario cnp_card_testing] [--n-events 60000] [--seed 0] [--out PATH.parquet]
 
@@ -14,10 +14,10 @@ from pathlib import Path
 
 
 def main() -> None:
-    from fraudlab import make
-    from fraudlab.baselines import GradientBoosting
-    from fraudlab.eval import honest_split
-    from fraudlab.features import build_features
+    from fraudkernel import make
+    from fraudkernel.baselines import GradientBoosting
+    from fraudkernel.eval import honest_split
+    from fraudkernel.features import build_features
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenario", default="cnp_card_testing")

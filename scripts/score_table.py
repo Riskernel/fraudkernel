@@ -22,7 +22,7 @@ METRICS = ["auc", "recall_at_budget", "dollar_recall", "fp_per_tp"]
 
 def scenario_names() -> list[str]:
     try:
-        from fraudlab import sim
+        from fraudkernel import sim
 
         for attr in ("SCENARIOS", "list_scenarios"):
             obj = getattr(sim, attr, None)
@@ -36,9 +36,9 @@ def scenario_names() -> list[str]:
 def build_table(
     frames: dict[str, pd.DataFrame], budget: float = 0.01, seed: int = 0, timing: bool = False
 ) -> pd.DataFrame:
-    from fraudlab.baselines import default_baselines
-    from fraudlab.eval import compare_protocols
-    from fraudlab.features import build_features
+    from fraudkernel.baselines import default_baselines
+    from fraudkernel.eval import compare_protocols
+    from fraudkernel.features import build_features
 
     parts = []
     for name, df in frames.items():
@@ -66,11 +66,11 @@ def build_table_seeds(
     The simulator seed changes the world and the model seed follows it, exactly as notebook 01 does,
     so the gradient-boosting rows here equal the notebook's headline table.
     """
-    import fraudlab
+    import fraudkernel
 
     parts = []
     for seed in seeds:
-        frames = {s: fraudlab.make(s, seed=seed, n_events=n_events) for s in scenarios}
+        frames = {s: fraudkernel.make(s, seed=seed, n_events=n_events) for s in scenarios}
         t = build_table(frames, budget, seed)
         t.insert(1, "seed", seed)
         parts.append(t)
@@ -123,10 +123,10 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--timing", action="store_true", help="also write machine-dependent scoring times")
     a = ap.parse_args(argv)
 
-    import fraudlab
+    import fraudkernel
 
     if a.timing:
-        frames = {s: fraudlab.make(s, seed=a.seeds[0], n_events=a.n_events) for s in scenario_names()}
+        frames = {s: fraudkernel.make(s, seed=a.seeds[0], n_events=a.n_events) for s in scenario_names()}
         table = build_table(frames, a.budget, a.seeds[0], True)
         seed_arg: int | list[int] = a.seeds[0]
     else:

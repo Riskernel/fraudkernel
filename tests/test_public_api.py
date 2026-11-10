@@ -8,17 +8,17 @@ from pathlib import Path
 
 import pytest
 
-import fraudlab
+import fraudkernel
 
 # modules whose ``__all__`` defines the public surface; modules that fail to import (optional extras) are skipped
 MODULES = [
-    "fraudlab",
-    "fraudlab.sim",
-    "fraudlab.eval",
-    "fraudlab.features",
-    "fraudlab.baselines",
-    "fraudlab.audit",
-    "fraudlab.cli",
+    "fraudkernel",
+    "fraudkernel.sim",
+    "fraudkernel.eval",
+    "fraudkernel.features",
+    "fraudkernel.baselines",
+    "fraudkernel.audit",
+    "fraudkernel.cli",
 ]
 
 
@@ -44,7 +44,7 @@ def _functions(qual: str, obj):
 
 
 def test_py_typed_marker_ships():
-    assert (Path(fraudlab.__file__).parent / "py.typed").exists()
+    assert (Path(fraudkernel.__file__).parent / "py.typed").exists()
 
 
 def test_every_public_name_has_a_docstring():
@@ -73,7 +73,7 @@ def test_every_public_function_is_fully_type_hinted():
 
 def test_public_surface_is_not_empty():
     names = [q for q, _ in _public_callables()]
-    assert len(names) > 30 and "fraudlab.eval.bootstrap_ci" in names and "fraudlab.audit.run_audit" in names
+    assert len(names) > 30 and "fraudkernel.eval.bootstrap_ci" in names and "fraudkernel.audit.run_audit" in names
 
 
 @pytest.mark.parametrize("mod", MODULES)

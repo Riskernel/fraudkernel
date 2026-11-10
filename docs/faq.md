@@ -2,22 +2,22 @@
 
 ## Is the data real?
 
-No. Everything `fraudlab.make` returns is simulated, with a seed. The case notebooks rebuild publicly reported patterns, and
+No. Everything `fraudkernel.make` returns is simulated, with a seed. The case notebooks rebuild publicly reported patterns, and
 say which facts come from which source. Amounts and rates in the simulated worlds are cited or labelled illustrative in the
 [design notes](design.md).
 
 ## Why not use `creditcard.csv`?
 
-It is a useful teaching file, and fraudlab does not replace it. A random split of it hides that real labels arrive late, are
-noisy and are biased by the old queue. See [Concepts](concepts.md). fraudlab can also read public datasets under open
+It is a useful teaching file, and fraudkernel does not replace it. A random split of it hides that real labels arrive late, are
+noisy and are biased by the old queue. See [Concepts](concepts.md). fraudkernel can also read public datasets under open
 licences; it never redistributes them.
 
 ## Does a good score here mean my model will work?
 
 No. Scores on simulated data make traps visible. They do not predict performance on your data. For your own data, use
-`fraudlab audit`, which runs on your machine.
+`fraudkernel audit`, which runs on your machine.
 
-## Does `fraudlab audit` send my data anywhere?
+## Does `fraudkernel audit` send my data anywhere?
 
 No. It reads a file you give it and writes a local HTML report.
 
@@ -38,7 +38,7 @@ given run, and the report says so. See [Algogen™ recipes](algogen.md).
 
 ## Can I use this to build a better fraud scheme?
 
-fraudlab frames adversarial content as "evade a detector on synthetic data". It does not contain guidance for real fraud and
+fraudkernel frames adversarial content as "evade a detector on synthetic data". It does not contain guidance for real fraud and
 contributions that do are not accepted.
 
 ## What licence is it under?
@@ -51,4 +51,4 @@ Use `CITATION.cff` in the repository root.
 
 ## Who makes it?
 
-Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudlab). See [Contributing](contributing.md) to help.
+Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel). See [Contributing](contributing.md) to help.

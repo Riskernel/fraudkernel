@@ -1,4 +1,4 @@
-"""Tests for fraudlab.sim: schema, determinism, label process, entity graph, export, errors."""
+"""Tests for fraudkernel.sim: schema, determinism, label process, entity graph, export, errors."""
 
 from __future__ import annotations
 
@@ -6,10 +6,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import fraudlab
-from fraudlab.sim import CostModel, degree, labels_as_of, mule_chains
+import fraudkernel
+from fraudkernel.sim import CostModel, degree, labels_as_of, mule_chains
 
-SCENARIOS = list(fraudlab.list_scenarios())
+SCENARIOS = list(fraudkernel.list_scenarios())
 N = 20_000
 REQUIRED = [
     "event_time", "account_id", "device_id", "ip_id", "counterparty_id", "amount", "rail",
@@ -19,7 +19,7 @@ REQUIRED = [
 
 @pytest.fixture(scope="module", params=SCENARIOS)
 def frame(request):
-    return request.param, fraudlab.make(request.param, seed=1, n_events=N)
+    return request.param, fraudkernel.make(request.param, seed=1, n_events=N)
 
 
 def fingerprint(df: pd.DataFrame) -> int:
@@ -45,8 +45,8 @@ def test_schema_and_size(frame):
 
 def test_same_seed_identical_other_seed_differs(frame):
     name, df = frame
-    again = fraudlab.make(name, seed=1, n_events=N)
-    other = fraudlab.make(name, seed=2, n_events=N)
+    again = fraudkernel.make(name, seed=1, n_events=N)
+    other = fraudkernel.make(name, seed=2, n_events=N)
     assert fingerprint(df) == fingerprint(again)
     pd.testing.assert_frame_equal(df, again)
     assert fingerprint(df) != fingerprint(other)
@@ -85,7 +85,7 @@ def test_review_labels_are_truth(frame):
 
 
 def test_label_delay_is_late_and_heavy_tailed():
-    df = fraudlab.make("cnp_card_testing", seed=3, n_events=60_000)
+    df = fraudkernel.make("cnp_card_testing", seed=3, n_events=60_000)
     cb = df[(df["label_source"] == "report") & (df["is_fraud"] == 1)]
     delay = (cb["label_time"] - cb["event_time"]).dt.days
     assert delay.median() > 7  # chargebacks take weeks, not minutes
@@ -96,25 +96,25 @@ def test_label_delay_is_late_and_heavy_tailed():
 
 def test_friendly_fraud_rate_within_tolerance():
     rate = 0.02
-    df = fraudlab.make("cnp_card_testing", seed=4, n_events=100_000, friendly_fraud_rate=rate)
+    df = fraudkernel.make("cnp_card_testing", seed=4, n_events=100_000, friendly_fraud_rate=rate)
     legit = df[df["is_fraud"] == 0]
     got = legit["friendly_fraud"].mean()
     assert abs(got - rate) < 0.15 * rate
     ff = legit[legit["friendly_fraud"] & (legit["label_source"] == "report")]
     assert len(ff) > 0 and (ff["observed_label"] == 1).all()  # labelled fraud, truth is legit
     assert (ff["is_fraud"] == 0).all()
-    zero = fraudlab.make("cnp_card_testing", seed=4, n_events=20_000, friendly_fraud_rate=0.0)
+    zero = fraudkernel.make("cnp_card_testing", seed=4, n_events=20_000, friendly_fraud_rate=0.0)
     assert not zero["friendly_fraud"].any()
 
 
 def test_fraud_rate_override():
-    lo = fraudlab.make("promo_abuse", seed=0, n_events=30_000, fraud_rate=0.01)["is_fraud"].mean()
-    hi = fraudlab.make("promo_abuse", seed=0, n_events=30_000, fraud_rate=0.08)["is_fraud"].mean()
+    lo = fraudkernel.make("promo_abuse", seed=0, n_events=30_000, fraud_rate=0.01)["is_fraud"].mean()
+    hi = fraudkernel.make("promo_abuse", seed=0, n_events=30_000, fraud_rate=0.08)["is_fraud"].mean()
     assert lo < 0.02 < 0.05 < hi
 
 
 def test_labels_as_of_respects_maturity():
-    df = fraudlab.make("cnp_card_testing", seed=5, n_events=30_000)
+    df = fraudkernel.make("cnp_card_testing", seed=5, n_events=30_000)
     cut = df["event_time"].min() + pd.Timedelta(days=120)
     y = labels_as_of(df, cut, maturity_days=90)
     assert y[df["event_time"] > cut].isna().all()  # the future is unknown
@@ -152,7 +152,7 @@ def test_fraud_rings_share_devices(frame):
 
 
 def test_mule_chains_longer_than_one():
-    df = fraudlab.make("app_scam_mules", seed=6, n_events=50_000)
+    df = fraudkernel.make("app_scam_mules", seed=6, n_events=50_000)
     ch = mule_chains(df)
     assert len(ch) > 10
     assert ch["chain_length"].min() >= 2 and ch["chain_length"].max() <= 5
@@ -170,7 +170,7 @@ def test_mule_chains_longer_than_one():
 
 
 def test_ato_sequence_has_payout_change_before_withdrawal():
-    df = fraudlab.make("ato_payout_change", seed=7, n_events=60_000)
+    df = fraudkernel.make("ato_payout_change", seed=7, n_events=60_000)
     a = df[df["typology"] == "ato_takeover"]
     pc = a[a["event_type"] == "payout_change"].set_index("case_id")["event_time"]
     wd = a[a["event_type"] == "withdrawal"].groupby("case_id")["event_time"].min()
@@ -182,7 +182,7 @@ def test_ato_sequence_has_payout_change_before_withdrawal():
 
 
 def test_card_testing_bursts_are_small_and_fast():
-    df = fraudlab.make("cnp_card_testing", seed=8, n_events=60_000)
+    df = fraudkernel.make("cnp_card_testing", seed=8, n_events=60_000)
     ct = df[df["typology"] == "card_testing"]
     assert ct["amount"].max() <= 5.0
     span = ct.groupby("case_id")["event_time"].agg(lambda s: (s.max() - s.min()).total_seconds())
@@ -190,7 +190,7 @@ def test_card_testing_bursts_are_small_and_fast():
 
 
 def test_cost_model():
-    df = fraudlab.make("cnp_card_testing", seed=9, n_events=20_000)
+    df = fraudkernel.make("cnp_card_testing", seed=9, n_events=20_000)
     cm = CostModel()
     assert cm.capacity(len(df)) == 200
     nothing = cm.evaluate(df, np.zeros(len(df), bool))
@@ -203,8 +203,8 @@ def test_cost_model():
 
 
 def test_export_roundtrip(tmp_path):
-    df = fraudlab.make("promo_abuse", seed=10, n_events=5_000)
-    paths = fraudlab.sim.export(df, tmp_path)
+    df = fraudkernel.make("promo_abuse", seed=10, n_events=5_000)
+    paths = fraudkernel.sim.export(df, tmp_path)
     assert {p.suffix for p in paths} == {".parquet", ".csv", ".json"}
     back = pd.read_parquet(tmp_path / "promo_abuse_seed10.parquet")
     assert len(back) == len(df) and back["observed_label"].isna().sum() == df["observed_label"].isna().sum()
@@ -215,18 +215,18 @@ def test_export_roundtrip(tmp_path):
 
 def test_errors():
     with pytest.raises(ValueError, match="unknown scenario"):
-        fraudlab.make("nope")
+        fraudkernel.make("nope")
     with pytest.raises(ValueError, match="at least 1000"):
-        fraudlab.make("cnp_card_testing", n_events=10)
+        fraudkernel.make("cnp_card_testing", n_events=10)
     with pytest.raises(TypeError, match="unknown option"):
-        fraudlab.make("cnp_card_testing", n_events=5000, bogus=1)
+        fraudkernel.make("cnp_card_testing", n_events=5000, bogus=1)
     with pytest.raises(ValueError, match="unknown format"):
-        fraudlab.sim.export(fraudlab.make("promo_abuse", n_events=2000), ".", formats=("xml",))
+        fraudkernel.sim.export(fraudkernel.make("promo_abuse", n_events=2000), ".", formats=("xml",))
 
 
 @pytest.mark.parametrize("name", SCENARIOS)
 def test_small_sizes_work(name):
-    df = fraudlab.make(name, seed=0, n_events=1000)
+    df = fraudkernel.make(name, seed=0, n_events=1000)
     assert len(df) == 1000 and df["is_fraud"].sum() > 0
 
 
@@ -236,7 +236,7 @@ def test_one_million_events_under_sixty_seconds(name):
     import time
 
     t0 = time.perf_counter()
-    df = fraudlab.make(name, seed=0, n_events=1_000_000)
+    df = fraudkernel.make(name, seed=0, n_events=1_000_000)
     elapsed = time.perf_counter() - t0
     assert len(df) == 1_000_000
     assert elapsed < 60.0, f"{name}: {elapsed:.1f}s"
@@ -246,10 +246,10 @@ def test_case_reports_never_precede_late_events_even_with_tiny_delays():
     from dataclasses import replace
 
     specs = {k: replace(v, median_days=0.001, min_days=0.0005, max_days=0.002, trace_lag_hours=0.0)
-             for k, v in fraudlab.sim.DEFAULT_LABEL_SPECS.items() if v.by_case}  # fmt: skip
+             for k, v in fraudkernel.sim.DEFAULT_LABEL_SPECS.items() if v.by_case}  # fmt: skip
     for name in ("ato_payout_change", "app_scam_mules", "promo_abuse"):
-        df = fraudlab.make(name, seed=11, n_events=40_000, audit_rate=0.0, review_rate=0.0,
-                           label_specs=fraudlab.sim.DEFAULT_LABEL_SPECS | specs)  # fmt: skip
+        df = fraudkernel.make(name, seed=11, n_events=40_000, audit_rate=0.0, review_rate=0.0,
+                           label_specs=fraudkernel.sim.DEFAULT_LABEL_SPECS | specs)  # fmt: skip
         got = df[df["label_time"].notna()]
         assert len(got) > 50
         assert (got["label_time"] > got["event_time"]).all(), name
@@ -262,7 +262,7 @@ SINGLE_COLUMN_AUC_CEILING = 0.95
 
 @pytest.fixture(scope="module", params=SCENARIOS)
 def name_df(request):
-    return request.param, fraudlab.make(request.param, seed=0, n_events=100_000)
+    return request.param, fraudkernel.make(request.param, seed=0, n_events=100_000)
 
 
 def test_no_single_raw_signal_separates_fraud(name_df):
@@ -284,11 +284,11 @@ def test_app_scam_mules_not_near_perfectly_separable():
     """Guard for the mule-reuse leak: point-in-time 'known fraud' counterparty/device reputation
     used to give honest AUC 1.000. Mules now have finite lives and honest traffic reaches the same
     kinds of payees and devices. The 0.99 ceiling is illustrative, not tuned (docs/design.md 3.6)."""
-    from fraudlab.baselines import GradientBoosting
-    from fraudlab.eval import honest_split, run_split
-    from fraudlab.features import build_features
+    from fraudkernel.baselines import GradientBoosting
+    from fraudkernel.eval import honest_split, run_split
+    from fraudkernel.features import build_features
 
-    df = fraudlab.make("app_scam_mules", seed=0, n_events=100_000)
+    df = fraudkernel.make("app_scam_mules", seed=0, n_events=100_000)
     X = build_features(df)
     row = run_split(df, X, honest_split(df), GradientBoosting())
     assert row["auc"] < 0.99, row["auc"]

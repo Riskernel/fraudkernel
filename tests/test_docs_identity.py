@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 BRAND = DOCS / "assets" / "brand"
 
-pytest.importorskip("matplotlib", reason="fraudlab.viz needs the viz extra; the identity script imports its palette")
+pytest.importorskip("matplotlib", reason="fraudkernel.viz needs the viz extra; the identity script imports its palette")
 
 
 def _identity():
@@ -88,7 +88,7 @@ def test_every_recipe_section_says_what_it_does_not_prove():
 
 
 def test_every_scenario_has_a_diagram():
-    from fraudlab.sim import list_scenarios
+    from fraudkernel.sim import list_scenarios
 
     text = (DOCS / "scenarios.md").read_text()
     for name in list_scenarios():
@@ -118,12 +118,12 @@ def test_docs_brand_wording():
 def test_docs_links_to_riskernel_carry_the_referral_token():
     for p in _doc_files():
         for url in re.findall(r"https://riskernel\.com[^\s)>\"]*", p.read_text()):
-            assert "?r=gh-fraudlab" in url, f"{p.name}: {url}"
+            assert "?r=gh-fraudkernel" in url, f"{p.name}: {url}"
 
 
 @pytest.mark.skipif(
     importlib.util.find_spec("mkdocstrings") is None or importlib.util.find_spec("mkdocs_jupyter") is None,
-    reason="needs the docs extra (pip install 'fraudlab[docs]'); CI's docs job builds the site",
+    reason="needs the docs extra (pip install 'fraudkernel[docs]'); CI's docs job builds the site",
 )
 def test_mkdocs_build_strict(tmp_path):
     exe = Path(sys.executable).parent / "mkdocs"
@@ -135,7 +135,7 @@ def test_mkdocs_build_strict(tmp_path):
     # The footer carries the byline link, so every generated page has the referral token (repo hard rule).
     pages = [p for p in site.rglob("*.html") if p.name != "404.html"]
     assert len(pages) >= 20, f"only {len(pages)} pages built"
-    missing = sorted(str(p.relative_to(site)) for p in pages if "riskernel.com/?r=gh-fraudlab" not in p.read_text())
+    missing = sorted(str(p.relative_to(site)) for p in pages if "riskernel.com/?r=gh-fraudkernel" not in p.read_text())
     assert not missing, f"pages without the Riskernel referral link: {missing}"
 
 
@@ -148,7 +148,7 @@ def test_site_footer_carries_the_riskernel_byline_link():
 
     _Loader.add_multi_constructor("tag:yaml.org,2002:python/", lambda loader, suffix, node: None)
     copyright_ = yaml.load((ROOT / "mkdocs.yml").read_text(), Loader=_Loader)["copyright"]
-    assert 'href="https://riskernel.com/?r=gh-fraudlab"' in copyright_
+    assert 'href="https://riskernel.com/?r=gh-fraudkernel"' in copyright_
     assert "founder of" in copyright_ and "from Riskernel" not in copyright_
     assert "patent" not in copyright_.lower()
 
@@ -157,21 +157,21 @@ def test_audit_report_uses_only_palette_colours():
     """The audit report charts and page must take every colour from the one palette (no private hex codes)."""
     import re
 
-    from fraudlab._palette import PALETTE
+    from fraudkernel._palette import PALETTE
 
     allowed = {v.lower() for v in PALETTE.values()}
-    audit = ROOT / "src" / "fraudlab" / "audit"
+    audit = ROOT / "src" / "fraudkernel" / "audit"
     stray = {}
     for f in [*audit.glob("*.py"), audit / "template.html"]:
         text = f.read_text()
         found = {h.lower() for h in re.findall(r"(?<!&)#[0-9a-fA-F]{6}\b|(?<!&)#[0-9a-fA-F]{3}\b", text)} - allowed
         if found:
             stray[f.name] = sorted(found)
-    assert not stray, f"hex colours outside fraudlab PALETTE: {stray}"
+    assert not stray, f"hex colours outside fraudkernel PALETTE: {stray}"
 
 
 def test_audit_report_embeds_palette_and_plex_stack():
-    from fraudlab._palette import PALETTE
-    from fraudlab.audit import report
+    from fraudkernel._palette import PALETTE
+    from fraudkernel.audit import report
 
     assert PALETTE["red"] in report._ROOT_VARS and "IBM Plex Sans" in report._ROOT_VARS

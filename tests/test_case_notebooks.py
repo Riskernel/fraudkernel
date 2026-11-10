@@ -47,10 +47,10 @@ def test_committed_notebooks_carry_outputs_and_the_footer():
         code = [c for c in nb.cells if c.cell_type == "code"]
         assert all(c.execution_count for c in code) and any(c.get("outputs") for c in code), p.name
         text = "\n".join(c.source for c in nb.cells if c.cell_type == "markdown")
-        assert "https://riskernel.com/?r=gh-fraudlab" in text, p.name
+        assert "https://riskernel.com/?r=gh-fraudkernel" in text, p.name
         assert "named inventor on 12 patent filings" in text, p.name
         assert "illustrative" in text.lower(), p.name
-        assert "from fraudlab import viz" in "\n".join(c.source for c in code), p.name
+        assert "from fraudkernel import viz" in "\n".join(c.source for c in code), p.name
 
 
 def test_copy_rules_in_case_notebooks():

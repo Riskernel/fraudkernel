@@ -24,8 +24,8 @@ Three things hold for every recipe:
    keeps a response cache and enforces a hard dollar cap. The cassettes were recorded once through a subscription gateway.
    Their metadata notes the gateway's own preamble, which counts toward the prompt.
 
-`fraudlab recipes` lists the recipes that ship in your installed version. The install needs the `llm` extra only for live
-calls: `pip install "fraudlab[llm]"`.
+`fraudkernel recipes` lists the recipes that ship in your installed version. The install needs the `llm` extra only for live
+calls: `pip install "fraudkernel[llm]"`.
 
 ## R1. Rule proposer and an honest backtest gate
 
@@ -36,7 +36,7 @@ Fraud teams ask a language model for rules all the time. The risk is not the pro
 | **The proposer suggests** | fraud rules in a closed, typed grammar |
 | **Code decides** | a forbidden-field screen (late labels, ground truth), a time split with label maturity, and a precision floor you choose once, tested under Holm and Benjamini-Hochberg correction with Wilson bounds |
 | **Shown, never decisive** | dollar cost, as a descriptive column |
-| **Start here** | `fraudlab.algogen.run_gate`, [notebook R1](notebooks/algogen_r1_rule_proposer.ipynb) |
+| **Start here** | `fraudkernel.algogen.run_gate`, [notebook R1](notebooks/algogen_r1_rule_proposer.ipynb) |
 
 !!! limit "What this does not prove"
     One simulated world and one recording of one model. It says nothing about how any model would do on your data, and the
@@ -52,7 +52,7 @@ wonderful while production disappoints.
 |---|---|
 | **The proposer suggests** | point-in-time aggregate features as typed specs |
 | **Code decides** | validate against a closed grammar; compile using only strictly earlier events; prove it by rewriting the future and shuffling every label; keep the feature only if its honest-split lift has a confidence interval above zero |
-| **Start here** | `fraudlab.algogen.run_feature_guard`, [notebook R2](notebooks/algogen_r2_feature_proposer.ipynb) |
+| **Start here** | `fraudkernel.algogen.run_feature_guard`, [notebook R2](notebooks/algogen_r2_feature_proposer.ipynb) |
 
 !!! limit "What this does not prove"
     The point-in-time proof is empirical: it catches reads that the tested cut points expose. One simulated world, one
@@ -67,7 +67,7 @@ the model.
 |---|---|
 | **The proposer suggests** | a scenario config from a case write-up |
 | **Code decides** | the scenario exists, every option is known and inside a documented range, and the rendered world passes realism guards (no single signal separates fraud from honest events with an AUC of 0.95 or more) |
-| **Start here** | `fraudlab.algogen.render_case`, [notebook R3](notebooks/algogen_r3_case_to_scenario.ipynb) |
+| **Start here** | `fraudkernel.algogen.render_case`, [notebook R3](notebooks/algogen_r3_case_to_scenario.ipynb) |
 
 !!! limit "What this does not prove"
     That the proposed option values match any real case. When a text gives only a qualitative hint, the model picks a rough
@@ -80,7 +80,7 @@ substitute for calibration to a particular business, and nothing here depends on
 
 ## Algogen™ and Riskernel
 
-Algogen™ is a trademark; see [TRADEMARKS.md](https://github.com/ashachar/fraudlab/blob/main/TRADEMARKS.md). fraudlab is by Amir
-Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudlab). The recipes above are the open version of the
+Algogen™ is a trademark; see [TRADEMARKS.md](https://github.com/ashachar/fraudkernel/blob/main/TRADEMARKS.md). fraudkernel is by Amir
+Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel). The recipes above are the open version of the
 Algogen™ pattern for fraud data science; Riskernel works on the Algogen engine for production fraud decisions. Amir is
-a named inventor on 12 patent filings. fraudlab is MIT licensed and has no dependency on Riskernel.
+a named inventor on 12 patent filings. fraudkernel is MIT licensed and has no dependency on Riskernel.

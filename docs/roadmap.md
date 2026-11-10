@@ -8,7 +8,7 @@ up by a contributor; see [Contributing](contributing.md).
 - More scenarios: the six in [Scenarios](scenarios.md) are the base. Next candidates are check deposit fraud, synthetic
   identity onboarding and gift card draining.
 - More cases: each new case follows [the case notebook shape](cases.md#add-a-case).
-- Better audit report: more panels for `fraudlab audit`, driven by what people ask for.
+- Better audit report: more panels for `fraudkernel audit`, driven by what people ask for.
 
 ## Next
 
@@ -26,7 +26,7 @@ up by a contributor; see [Contributing](contributing.md).
 
 ## Not planned
 
-- A hosted service. fraudlab stays a library and a set of notebooks you run yourself.
+- A hosted service. fraudkernel stays a library and a set of notebooks you run yourself.
 - Real customer data in the repository.
 - Guidance on committing fraud.
 

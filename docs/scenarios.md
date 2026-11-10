@@ -1,7 +1,7 @@
 # Scenarios
 
-`fraudlab.make(scenario, seed=0, n_events=100_000, **options)` returns one `pandas.DataFrame`, sorted by time, with
-exactly `n_events` rows. The same arguments give the identical frame. `fraudlab.list_scenarios()` lists the scenarios
+`fraudkernel.make(scenario, seed=0, n_events=100_000, **options)` returns one `pandas.DataFrame`, sorted by time, with
+exactly `n_events` rows. The same arguments give the identical frame. `fraudkernel.list_scenarios()` lists the scenarios
 below. All six share one column layout, one entity graph, one label process and one cost model; a column that does not
 apply holds `-1`, `0` or `none`. Every default is cited or labelled illustrative in the
 [design notes](design.md).
@@ -104,7 +104,7 @@ The tell in `refund_service` is the account's refund history, not any single eve
 
 ## Realism rules
 
-The scenario generators draw each fraud type separately, so after drawing, `fraudlab.sim.realism.blend` mixes the
+The scenario generators draw each fraud type separately, so after drawing, `fraudkernel.sim.realism.blend` mixes the
 populations so that no single raw signal is a label. A test requires a single-column AUC below 0.95 for `geo_km`,
 `session_sec`, `amount` and `category`. Parameters are fixed in the design notes before any headline notebook runs; if a
 result is weaker than hoped, the text changes, not the data.

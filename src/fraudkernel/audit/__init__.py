@@ -1,4 +1,4 @@
-"""``fraudlab audit``: grade your own fraud scores and write a local HTML report."""
+"""``fraudkernel audit``: grade your own fraud scores and write a local HTML report."""
 
 from __future__ import annotations
 

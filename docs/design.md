@@ -1,6 +1,6 @@
-# Design note: the fraudlab simulator
+# Design note: the fraudkernel simulator
 
-This note says what `fraudlab.sim` models, why, and where every default comes from. It is written
+This note says what `fraudkernel.sim` models, why, and where every default comes from. It is written
 to be checked: every default is either cited or labelled **illustrative**, meaning a plausible
 setting chosen by the author, not a measured fact. The simulator is written from scratch with
 numpy and uses only standard published building blocks (lognormal delays, Zipf popularity,
@@ -21,18 +21,18 @@ train/test split. Real fraud teams face things a random split hides:
 5. Money moves on several payment rails with different reversibility.
 6. Teams have an alert budget (analyst capacity) and care about dollars, not only counts.
 
-`fraudlab.sim` builds a world with all six, with a seed, so a result can be reproduced.
+`fraudkernel.sim` builds a world with all six, with a seed, so a result can be reproduced.
 
 ## 2. What you get
 
 ```python
-import fraudlab
-df = fraudlab.make("cnp_card_testing", seed=0, n_events=100_000)
+import fraudkernel
+df = fraudkernel.make("cnp_card_testing", seed=0, n_events=100_000)
 ```
 
-`fraudlab.make(scenario, seed=0, n_events=100_000, **options)` returns one `pandas.DataFrame`,
+`fraudkernel.make(scenario, seed=0, n_events=100_000, **options)` returns one `pandas.DataFrame`,
 sorted by time, with exactly `n_events` rows. Same arguments give the identical frame.
-`fraudlab.list_scenarios()` lists the six scenarios:
+`fraudkernel.list_scenarios()` lists the six scenarios:
 
 | name | what it models |
 |---|---|
@@ -60,7 +60,7 @@ Columns (the same in every scenario; a column that does not apply holds `-1`, `0
 | `loss_usd` | dollars lost if this fraud event is not stopped |
 
 `is_fraud` and `typology` are the simulator's truth and exist for scoring. A model trained
-honestly uses only `observed_label` as of the training date; `fraudlab.sim.labels_as_of(df, t)`
+honestly uses only `observed_label` as of the training date; `fraudkernel.sim.labels_as_of(df, t)`
 builds exactly that (section 4).
 
 ## 3. Scenarios
@@ -129,14 +129,14 @@ model (section 5). All sizes, rates and amounts below are illustrative.
   also a super-node, and is also used by legitimate users in the roaming share of events.
 - **Attackers:** rings control device blocks and reuse payout or cash-out destinations, so
   fraud events are linked by devices and destinations, while legitimate events mostly are not.
-- `fraudlab.sim.degree(df, "device")` and `entity_edges` expose the graph; `mule_chains` gives chain
+- `fraudkernel.sim.degree(df, "device")` and `entity_edges` expose the graph; `mule_chains` gives chain
   lengths.
 
 ### 3.6 Legit/fraud overlap (realism blend)
 
 Scenario generators draw each typology separately, which leaves single signals that are almost labels
 (an early build had raw `geo_km` at AUC 1.000 in `promo_abuse`, and every `cashout` was fraud). After
-drawing, `fraudlab.sim.realism.blend` mixes the two populations. All rates are **illustrative** and are `SimConfig` options. History: the blend was added after a first score table
+drawing, `fraudkernel.sim.realism.blend` mixes the two populations. All rates are **illustrative** and are `SimConfig` options. History: the blend was added after a first score table
 (commit 9179e7c), and the `app_scam_mules` mule parameters were changed after notebook 01 showed that scenario
 perfectly separable (commit 1e05787). Each change made the data harder, not the headline bigger; a test keeps its honest
 AUC below 0.99 at seed 0. Defaults are frozen for v0.1:

@@ -186,7 +186,7 @@ def _calibration_section(r: dict[str, Any]) -> str:
 
 
 def render_report(result: dict[str, Any], *, source: str = "your file", generated: _dt.datetime | None = None) -> str:
-    """Return the full HTML document for an :func:`~fraudlab.audit.run_audit` result."""
+    """Return the full HTML document for an :func:`~fraudkernel.audit.run_audit` result."""
     s = result["summary"]
     h = result["headline"]
     tiles = [
@@ -216,7 +216,7 @@ def render_report(result: dict[str, Any], *, source: str = "your file", generate
         f"{s['rows']:,} events, {s['fraud']:,} fraud ({s['fraud_rate']:.2%}), {s['start']} to {s['end']} "
         f"({s['days']:.0f} days). Source: {html.escape(source)}."
     )
-    tpl = resources.files("fraudlab.audit").joinpath("template.html").read_text(encoding="utf-8")
+    tpl = resources.files("fraudkernel.audit").joinpath("template.html").read_text(encoding="utf-8")
     return Template(tpl).substitute(root_vars=_ROOT_VARS, title="How honest is this fraud score?", lede=lede, body=body, generated=f"Generated {when}.")
 
 

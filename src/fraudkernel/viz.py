@@ -1,6 +1,6 @@
-"""fraudlab.viz: one chart style for every notebook and figure.
+"""fraudkernel.viz: one chart style for every notebook and figure.
 
-Needs the ``viz`` extra (``pip install "fraudlab[viz]"``). Not imported by ``import fraudlab``.
+Needs the ``viz`` extra (``pip install "fraudkernel[viz]"``). Not imported by ``import fraudkernel``.
 
 The palette is a single named constant, :data:`PALETTE`, so a README image, the docs theme and a chart
 can share it. The four categorical hues passed a colour-vision-deficiency and contrast check (adjacent
@@ -20,7 +20,7 @@ try:
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
 except ImportError as err:  # pragma: no cover - exercised only without the extra
-    raise ImportError('fraudlab.viz needs matplotlib: pip install "fraudlab[viz]"') from err
+    raise ImportError('fraudkernel.viz needs matplotlib: pip install "fraudkernel[viz]"') from err
 
 import numpy as np
 from matplotlib.ticker import FuncFormatter
@@ -33,7 +33,7 @@ __all__ = [
 ]  # fmt: skip
 
 SERIES: list[str] = [PALETTE[k] for k in ("blue", "red", "teal", "amber")]  # fixed order, never cycled
-FOOTER = "fraudlab: illustrative simulation, not measured data"
+FOOTER = "fraudkernel: illustrative simulation, not measured data"
 
 _RC: dict[str, Any] = {
     "figure.facecolor": PALETTE["surface"], "axes.facecolor": PALETTE["surface"], "savefig.facecolor": PALETTE["surface"],
@@ -52,13 +52,13 @@ def _thousands(v: float, _pos: int) -> str:
 
 
 def use_style() -> None:
-    """Apply the fraudlab style to every figure made from now on."""
+    """Apply the fraudkernel style to every figure made from now on."""
     matplotlib.rcParams.update(_RC)
 
 
 @contextmanager
 def style() -> Iterator[None]:
-    """Apply the fraudlab style inside a ``with`` block only."""
+    """Apply the fraudkernel style inside a ``with`` block only."""
     with matplotlib.rc_context(_RC):
         yield
 

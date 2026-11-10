@@ -1,4 +1,4 @@
-"""fraudlab.viz: the shared chart style is applied, charts draw, and bad input does not crash."""
+"""fraudkernel.viz: the shared chart style is applied, charts draw, and bad input does not crash."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ matplotlib = pytest.importorskip("matplotlib")
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-from fraudlab import viz  # noqa: E402
+from fraudkernel import viz  # noqa: E402
 
 
 @pytest.fixture(autouse=True)

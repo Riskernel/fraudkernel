@@ -1,7 +1,7 @@
 # Honest evaluation
 
 The naive protocol shuffles all events and splits at random. A production model is trained on the past and scored on the
-future, with labels that have not matured yet. This page says what fraudlab measures instead, and why each choice is
+future, with labels that have not matured yet. This page says what fraudkernel measures instead, and why each choice is
 there. Headline numbers are not typed on this page: they come from the results file that also feeds the README, so there
 is one source.
 
@@ -19,10 +19,10 @@ flowchart TB
 
 ## The two protocols
 
-- `fraudlab.eval.random_split` is the usual recipe: shuffle, train, score. It trains on final labels, including
+- `fraudkernel.eval.random_split` is the usual recipe: shuffle, train, score. It trains on final labels, including
   chargebacks that had not arrived at the time.
-- `fraudlab.eval.honest_split` splits by time and respects label maturity: no training label arrives after the cutoff.
-- `fraudlab.eval.compare_protocols` runs both on the same data so the gap is visible.
+- `fraudkernel.eval.honest_split` splits by time and respects label maturity: no training label arrives after the cutoff.
+- `fraudkernel.eval.compare_protocols` runs both on the same data so the gap is visible.
 
 Both score against ground truth (`is_fraud`), never against the delayed labels, so a model is not rewarded for matching a
 late or noisy label.
@@ -41,25 +41,25 @@ late or noisy label.
 | recall by fraud type | `recall_by_typology` | one pooled number hides a type the model misses |
 | AUC | `auc` | reported, but never alone: it averages over thresholds nobody can afford |
 | scoring time per event | `per_event_scoring_time` | measured with `time.perf_counter` |
-| cost at a threshold | `fraudlab.sim.CostModel` | missed fraud, review cost and friction in dollars |
+| cost at a threshold | `fraudkernel.sim.CostModel` | missed fraud, review cost and friction in dollars |
 
 ## Label maturity
 
 A label that is missing is not a legitimate event. At a given age after an event, some fraud has been reported and some
 has not. The label-maturity curve plots the share of eventual labels that had arrived against event age, so you can see
-how long a backtest window must wait before its recent weeks mean anything. It is one of the panels of `fraudlab audit`.
+how long a backtest window must wait before its recent weeks mean anything. It is one of the panels of `fraudkernel audit`.
 
 ## Audit your own scores
 
-`fraudlab audit` takes a Parquet or CSV of your own scores, labels, event times and label times, and writes a local HTML
+`fraudkernel audit` takes a Parquet or CSV of your own scores, labels, event times and label times, and writes a local HTML
 report. Nothing leaves your machine. The report covers the random-versus-time split gap, recall at a daily analyst queue,
 the label-maturity curve, dollar recall, bootstrap confidence intervals and a cost-optimal threshold from `CostModel`.
 
 ```bash
-fraudlab audit scores.parquet -o report.html
+fraudkernel audit scores.parquet -o report.html
 ```
 
-Rolling-window and expanding-window backtests, PR-AUC and calibration live in `fraudlab.eval`.
+Rolling-window and expanding-window backtests, PR-AUC and calibration live in `fraudkernel.eval`.
 
 !!! limit "What this does not prove"
     - A good honest-split result on simulated data does not transfer to your production data. It makes the traps visible; it

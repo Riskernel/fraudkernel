@@ -9,11 +9,11 @@ from pathlib import Path
 import nbformat
 import pytest
 
-from fraudlab.algogen import CASSETTE_DIR, list_recipes
-from fraudlab.algogen.demo import CASSETTES
+from fraudkernel.algogen import CASSETTE_DIR, list_recipes
+from fraudkernel.algogen.demo import CASSETTES
 
 ROOT = Path(__file__).resolve().parents[2]
-PKG = ROOT / "src" / "fraudlab" / "algogen"
+PKG = ROOT / "src" / "fraudkernel" / "algogen"
 NOTEBOOKS = sorted((ROOT / "notebooks").glob("algogen_r*.ipynb"))
 SCANNED = [*PKG.glob("*.py"), *CASSETTE_DIR.glob("*.json"), *NOTEBOOKS, ROOT / "scripts" / "record_algogen_cassettes.py",
            ROOT / "scripts" / "build_algogen_notebooks.py"]  # fmt: skip

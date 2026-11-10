@@ -31,7 +31,7 @@ def export(df: pd.DataFrame, directory: str | Path, formats: Sequence[str] = ("p
     if unknown:
         raise ValueError(f"unknown format(s) {sorted(unknown)}; use 'parquet' and/or 'csv'")
     d = Path(directory)
-    stem = f"{df.attrs.get('scenario', 'fraudlab')}_seed{df.attrs.get('seed', 0)}"
+    stem = f"{df.attrs.get('scenario', 'fraudkernel')}_seed{df.attrs.get('seed', 0)}"
     out = []
     if "parquet" in formats:
         out.append(to_parquet(df, d / f"{stem}.parquet"))

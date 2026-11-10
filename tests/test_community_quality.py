@@ -22,6 +22,10 @@ def test_every_workflow_declares_least_privilege_permissions():
         assert doc.get("permissions") == {"contents": "read"}, f"{wf.name}: top-level permissions must be contents: read"
         for name, job in doc["jobs"].items():
             perms = job.get("permissions", doc["permissions"])
+            if (wf.name, name) == ("release.yml", "publish"):
+                # trusted publishing: the only grant is the OIDC token, no repository write access
+                assert perms == {"id-token": "write"}, "release.yml:publish may grant only id-token: write"
+                continue
             assert all(v in ("read", "none") for v in perms.values()), f"{wf.name}:{name} grants write access"
 
 
@@ -60,7 +64,7 @@ def test_issue_forms_are_valid():
 def test_codeowners_security_changelog_exist():
     assert re.search(r"^\*\s+@\S+", (GH / "CODEOWNERS").read_text(), re.M)
     sec = (ROOT / "SECURITY.md").read_text()
-    assert "Reporting a vulnerability" in sec and "fraudlab audit" in sec
+    assert "Reporting a vulnerability" in sec and "fraudkernel audit" in sec
     log = (ROOT / "CHANGELOG.md").read_text()
     assert "## [Unreleased]" in log and "## [0.1.0]" in log
 
@@ -81,3 +85,11 @@ def test_community_copy_obeys_brand_rules():
         t = f.read_text()
         assert not re.search(r"\ban algogen\b|\balgogens\b|patent", t, re.I), f"{f.name} breaks a brand rule"
         assert not re.search(r"Algogen(?!™)", t), f"{f.name}: Algogen without the trademark sign"
+
+
+def test_release_workflow_uses_oidc_trusted_publishing():
+    text = (GH / "workflows" / "release.yml").read_text()
+    doc = _load(GH / "workflows" / "release.yml")
+    assert doc["jobs"]["publish"]["environment"] == "pypi"
+    assert "pypa/gh-action-pypi-publish@release/v1" in text
+    assert "password" not in text and "secrets." not in text

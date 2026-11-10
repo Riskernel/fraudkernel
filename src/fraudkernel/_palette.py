@@ -1,4 +1,4 @@
-"""The one colour palette, importable without matplotlib (the audit report and fraudlab.viz share it)."""
+"""The one colour palette, importable without matplotlib (the audit report and fraudkernel.viz share it)."""
 
 from __future__ import annotations
 

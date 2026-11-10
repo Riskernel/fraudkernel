@@ -6,7 +6,7 @@ import types
 
 import pytest
 
-from fraudlab.algogen import (
+from fraudkernel.algogen import (
     BudgetExceeded,
     Cassette,
     CassetteMiss,
@@ -15,7 +15,7 @@ from fraudlab.algogen import (
     MissingCredentials,
     extract_json,
 )
-from fraudlab.algogen.llm import request_key
+from fraudkernel.algogen.llm import request_key
 
 
 class FakeTransport:

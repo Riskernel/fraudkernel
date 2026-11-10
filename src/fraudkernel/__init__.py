@@ -1,4 +1,4 @@
-"""fraudlab: the open-source lab for production fraud data science."""
+"""fraudkernel: the open-source lab for production fraud data science."""
 
 from __future__ import annotations
 

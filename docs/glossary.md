@@ -1,13 +1,13 @@
 # Glossary
 
-Terms as fraudlab uses them.
+Terms as fraudkernel uses them.
 
 Alert budget
 :   The number of alerts a team can review in a period, usually a share of events or a daily count. Recall at a budget asks
     how much fraud falls inside the top-ranked alerts that fit it.
 
 Algogen™ recipe
-:   A fraudlab recipe that follows the Algogen™ pattern: a proposer suggests, deterministic code decides. See
+:   A fraudkernel recipe that follows the Algogen™ pattern: a proposer suggests, deterministic code decides. See
     [Algogen™ recipes](algogen.md).
 
 APP scam

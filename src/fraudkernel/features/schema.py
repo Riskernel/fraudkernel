@@ -1,6 +1,6 @@
 """Column-name contract between the simulator and the ML modules.
 
-``fraudlab.features``, ``fraudlab.eval`` and ``fraudlab.baselines`` read an event
+``fraudkernel.features``, ``fraudkernel.eval`` and ``fraudkernel.baselines`` read an event
 table through a :class:`Schema`, so a renamed simulator column is a one-line change.
 Entity columns (account, device, IP, beneficiary, merchant, ...) are auto-detected
 as every column ending in ``_id`` except the event id and ground-truth columns

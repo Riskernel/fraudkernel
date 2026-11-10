@@ -1,10 +1,10 @@
 # The fraud data science landscape
 
 A map of what already exists for people who want to learn, benchmark or build fraud detection in the open, with an
-honest note on what each thing is good for and where it falls short. It exists so that fraudlab does not pretend the
+honest note on what each thing is good for and where it falls short. It exists so that fraudkernel does not pretend the
 field started with it, and so that you can find the right tool without reading ten READMEs.
 
-**Disclosure.** fraudlab is written by Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudlab), a
+**Disclosure.** fraudkernel is written by Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel), a
 commercial fraud-scoring company. Riskernel appears once, in the vendor map, and is marked as the author's company.
 Amir is a former Head of Fraud Data Science at NICE Actimize, which also appears in the vendor map, so read that entry
 with that in mind. Vendor descriptions below are the vendors' own words; nothing here is a ranking or a product test.
@@ -17,7 +17,7 @@ Internet Archive) next to the official source. Nothing here is legal advice.
 
 Contents: [Public datasets](#1-public-datasets) | [Open-source tools](#2-open-source-tools-and-simulators) |
 [Paper lists](#3-paper-lists-we-link-to-and-do-not-copy) | [Regulation](#4-regulation-that-shapes-the-problem) |
-[Vendor map](#5-neutral-vendor-map-by-category) | [Where fraudlab fits](#6-where-fraudlab-fits)
+[Vendor map](#5-neutral-vendor-map-by-category) | [Where fraudkernel fits](#6-where-fraudkernel-fits)
 
 ---
 
@@ -38,7 +38,7 @@ friendly-fraud noise, labels only on reviewed alerts, shared devices, several pa
   no seasonality, no drift and no label delay. PCA features hide what a feature means, so you cannot reason about
   point-in-time correctness, entity history or velocity. There is no account, device, merchant or beneficiary id, so
   graph and behavioural ideas cannot be tried. The usual notebook shuffles rows into a random train/test split, which
-  lets a model see the future; that is the trap fraudlab's first notebook measures.
+  lets a model see the future; that is the trap fraudkernel's first notebook measures.
 - Useful for: a first look at class imbalance and metric choice. Not for: judging whether a model will work live.
 
 ### IEEE-CIS Fraud Detection (Kaggle competition)
@@ -116,7 +116,7 @@ friendly-fraud noise, labels only on reviewed alerts, shared devices, several pa
 - What it is: the open book "Reproducible Machine Learning for Credit Card Fraud Detection" with a small card-fraud
   simulator and chapters on model validation. 751 stars; last push 2024-02-07; code licence not declared in the
   API.
-- Honest critique: the best practitioner handbook in the open and the closest ancestor of fraudlab's approach to honest
+- Honest critique: the best practitioner handbook in the open and the closest ancestor of fraudkernel's approach to honest
   evaluation. Its simulator is cards only, with terminals and customers but no devices, mule chains, other rails or
   alert-only labels, and it has not been updated since early 2024. The Kaggle `creditcard.csv` page itself links to it.
 
@@ -140,7 +140,7 @@ friendly-fraud noise, labels only on reviewed alerts, shared devices, several pa
 | **Sparkov** | <https://github.com/namebrandon/Sparkov_Data_Generation> | Profile-driven card-transaction generator behind the Kaggle Sparkov set. | See above. |
 
 What nearly all of them have in common: they supply data or detectors. Few supply a protocol that tells you whether the
-number you got will survive production, which is the gap fraudlab aims at.
+number you got will survive production, which is the gap fraudkernel aims at.
 
 ---
 
@@ -187,7 +187,7 @@ describe public texts as read on 2026-11-02; they are a map, not legal advice.
   1005.11 sets error-resolution timing (determination within 10 business days, extendable to 45 days under conditions).
 - Why it matters for modelling: the "unauthorized" boundary decides whether a loss is the bank's. Scams where the
   customer is tricked into sending money sit in a contested grey area, which drives chargeback-like label behaviour and
-  the friendly-fraud noise fraudlab simulates.
+  the friendly-fraud noise fraudkernel simulates.
 
 ### EU: PSD3 and the Payment Services Regulation (PSR)
 
@@ -223,7 +223,7 @@ describe public texts as read on 2026-11-02; they are a map, not legal advice.
 
 Fraud is bought as much as built. The map below lists commercial products by what they mainly do, in alphabetical
 order inside each category, using each vendor's own homepage description (opened 2026-11-02). It is a starting
-point for buyers, not a ranking, and a vendor can sit in more than one category. fraudlab is independent of every
+point for buyers, not a ranking, and a vendor can sit in more than one category. fraudkernel is independent of every
 vendor listed.
 
 **Payments and enterprise fraud platforms (banks and large processors)**
@@ -232,7 +232,7 @@ vendor listed.
 - [Featurespace](https://www.featurespace.com): "real-time machine learning solutions to prevent fraud and financial crime".
 - [NICE Actimize](https://www.niceactimize.com/fraud-management): enterprise fraud management for regulated institutions.
   *Disclosure: the author is a former employee.*
-- [Riskernel](https://riskernel.com/?r=gh-fraudlab): real-time fraud-scoring API; its
+- [Riskernel](https://riskernel.com/?r=gh-fraudkernel): real-time fraud-scoring API; its
   site states a 47 ms median (under 50 ms) decision time. *Disclosure: Riskernel is the author's company and the sole
   reason this page lists a vendor by that name; the claim is the vendor's own and is not tested here.*
 
@@ -265,9 +265,9 @@ CONTRIBUTING). If you spot a vendor description that is out of date, please open
 
 ---
 
-## 6. Where fraudlab fits
+## 6. Where fraudkernel fits
 
-| Need | Best existing option | What fraudlab adds |
+| Need | Best existing option | What fraudkernel adds |
 |---|---|---|
 | A real tabular fraud set to practise on | IEEE-CIS, BAF | Not a replacement for real data: a world where you know the truth. |
 | Time-aware, drift and fairness evaluation | BAF, Fraud-Detection-Handbook | Label-maturity-aware splits, alert-only labels, friendly-fraud noise, dollar and queue-capacity metrics in one protocol. |

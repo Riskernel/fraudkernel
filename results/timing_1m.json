@@ -16,5 +16,5 @@
     "load_avg_1m_at_start": 14.2,
     "system": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39"
   },
-  "note": "wall-clock, machine dependent; one run, fraudlab.make only (no features or model)"
+  "note": "wall-clock, machine dependent; one run, fraudkernel.make only (no features or model)"
 }

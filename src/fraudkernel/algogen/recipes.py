@@ -1,4 +1,4 @@
-"""Registry of the Algogen™ recipes that ship in fraudlab (used by ``fraudlab recipes``)."""
+"""Registry of the Algogen™ recipes that ship in fraudkernel (used by ``fraudkernel recipes``)."""
 
 from __future__ import annotations
 
@@ -22,19 +22,19 @@ RECIPES: tuple[Recipe, ...] = (
         "R1", "Rule proposer + honest backtest gate",
         "fraud rules in a closed typed grammar",
         "forbidden-field screen, time split with label maturity, fixed precision floor under Holm/BH with Wilson bounds",
-        "fraudlab.algogen.run_gate", "notebooks/algogen_r1_rule_proposer.ipynb",
+        "fraudkernel.algogen.run_gate", "notebooks/algogen_r1_rule_proposer.ipynb",
     ),
     Recipe(
         "R2", "Feature proposer + leakage guard",
         "point-in-time aggregate features as typed specs",
         "point-in-time proof by rewriting the future and the labels, then a lift interval above zero",
-        "fraudlab.algogen.run_feature_guard", "notebooks/algogen_r2_feature_proposer.ipynb",
+        "fraudkernel.algogen.run_feature_guard", "notebooks/algogen_r2_feature_proposer.ipynb",
     ),
     Recipe(
         "R3", "News case to scenario",
         "a scenario config from a public case write-up",
         "scenario exists, parameters inside documented ranges, realism guards on the rendered world",
-        "fraudlab.algogen.render_case", "notebooks/algogen_r3_case_to_scenario.ipynb",
+        "fraudkernel.algogen.render_case", "notebooks/algogen_r3_case_to_scenario.ipynb",
     ),
 )  # fmt: skip
 

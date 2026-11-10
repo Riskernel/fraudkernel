@@ -1,4 +1,4 @@
-"""fraudlab.sim: a synthetic fraud world with late, noisy, biased labels."""
+"""fraudkernel.sim: a synthetic fraud world with late, noisy, biased labels."""
 
 from __future__ import annotations
 

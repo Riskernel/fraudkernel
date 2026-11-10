@@ -1,4 +1,4 @@
-"""New fraudlab.eval pieces: PR-AUC, calibration, bootstrap, daily queue, label maturity, threshold, windows."""
+"""New fraudkernel.eval pieces: PR-AUC, calibration, bootstrap, daily queue, label maturity, threshold, windows."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from fraudlab import eval as E
-from fraudlab.baselines import GradientBoosting
-from fraudlab.eval import metrics as M
-from fraudlab.features import build_features
-from fraudlab.sim import CostModel, make
+from fraudkernel import eval as E
+from fraudkernel.baselines import GradientBoosting
+from fraudkernel.eval import metrics as M
+from fraudkernel.features import build_features
+from fraudkernel.sim import CostModel, make
 
 DAY = 86_400.0
 

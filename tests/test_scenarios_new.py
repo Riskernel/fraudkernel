@@ -12,20 +12,20 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import fraudlab
-from fraudlab.sim import DEFAULT_LABEL_SPECS
+import fraudkernel
+from fraudkernel.sim import DEFAULT_LABEL_SPECS
 
 N = 60_000
 
 
 @pytest.fixture(scope="module")
 def bust() -> pd.DataFrame:
-    return fraudlab.make("credit_bust_out", seed=2, n_events=N, horizon_days=540)
+    return fraudkernel.make("credit_bust_out", seed=2, n_events=N, horizon_days=540)
 
 
 @pytest.fixture(scope="module")
 def refund() -> pd.DataFrame:
-    return fraudlab.make("refund_abuse", seed=2, n_events=N)
+    return fraudkernel.make("refund_abuse", seed=2, n_events=N)
 
 
 # ---- existing scenarios must not move --------------------------------------------------------
@@ -39,7 +39,7 @@ GOLDEN = {  # (fraud events, sum of amount, labelled events, sum of loss_usd) at
 
 @pytest.mark.parametrize("name", sorted(GOLDEN))
 def test_existing_scenarios_are_unchanged_by_the_new_typologies(name):
-    d = fraudlab.make(name, seed=0, n_events=20_000)
+    d = fraudkernel.make(name, seed=0, n_events=20_000)
     got = (int(d.is_fraud.sum()), round(float(d.amount.sum()), 2), int(d.observed_label.notna().sum()),
            round(float(d.loss_usd.sum()), 2))  # fmt: skip
     assert got == GOLDEN[name]
@@ -90,7 +90,7 @@ def test_anchor_end_is_what_delays_the_report():
     """Break the exact thing: with anchor_end off, reports can precede the identity's last run-up charge."""
     specs = dict(DEFAULT_LABEL_SPECS)
     specs["bust_out"] = replace(specs["bust_out"], anchor_end=False)
-    d = fraudlab.make("credit_bust_out", seed=2, n_events=N, horizon_days=540, label_specs=specs)
+    d = fraudkernel.make("credit_bust_out", seed=2, n_events=N, horizon_days=540, label_specs=specs)
     f = d[(d.typology == "bust_out") & (d.label_source == "report")]
     last_run = d[(d.typology == "bust_out") & (d.hop == 2)].groupby("case_id").event_time.max()
     first = f.groupby("case_id").label_time.min()
@@ -112,11 +112,11 @@ def test_honest_customers_overlap_the_bust_out_story(bust):
 
 
 def test_bust_out_zero_fraud_and_tiny_inputs():
-    d = fraudlab.make("credit_bust_out", seed=0, n_events=2000, fraud_rate=0.0)
+    d = fraudkernel.make("credit_bust_out", seed=0, n_events=2000, fraud_rate=0.0)
     assert len(d) == 2000 and d.is_fraud.sum() == 0 and d.loss_usd.sum() == 0
     with pytest.raises(ValueError, match="at least 1000"):
-        fraudlab.make("credit_bust_out", seed=0, n_events=999)
-    crowded = fraudlab.make("credit_bust_out", seed=0, n_events=1000, fraud_rate=0.99)  # fraud crowds out honest traffic
+        fraudkernel.make("credit_bust_out", seed=0, n_events=999)
+    crowded = fraudkernel.make("credit_bust_out", seed=0, n_events=1000, fraud_rate=0.99)  # fraud crowds out honest traffic
     assert len(crowded) == 1000 and (crowded.typology == "legit").sum() > 0
 
 
@@ -187,16 +187,16 @@ def test_honest_refunds_have_a_serial_returner_tail(refund):
 
 
 def test_refund_abuse_edge_cases():
-    d = fraudlab.make("refund_abuse", seed=0, n_events=2000, fraud_rate=0.0)
+    d = fraudkernel.make("refund_abuse", seed=0, n_events=2000, fraud_rate=0.0)
     assert len(d) == 2000 and d.is_fraud.sum() == 0
-    small = fraudlab.make("refund_abuse", seed=1, n_events=1000)  # too small for order_reset loops: skipped
+    small = fraudkernel.make("refund_abuse", seed=1, n_events=1000)  # too small for order_reset loops: skipped
     assert len(small) == 1000 and set(small.typology.unique()) <= {"legit", "refund_service", "order_reset"}
     with pytest.raises(ValueError):
-        fraudlab.make("refund_abuse", seed=0, n_events=999)
+        fraudkernel.make("refund_abuse", seed=0, n_events=999)
 
 
 @pytest.mark.parametrize("name", ["credit_bust_out", "refund_abuse"])
 def test_friendly_fraud_option_is_accepted_and_inert(name):
-    d = fraudlab.make(name, seed=0, n_events=5000, friendly_fraud_rate=0.05)
+    d = fraudkernel.make(name, seed=0, n_events=5000, friendly_fraud_rate=0.05)
     assert not d.friendly_fraud.any()  # no eligible honest events in these scenarios
     assert np.isfinite(d.amount).all()

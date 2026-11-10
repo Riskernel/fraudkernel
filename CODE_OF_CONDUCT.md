@@ -2,7 +2,7 @@
 
 ## Our pledge
 
-We want fraudlab to be a welcoming, harassment-free space for everyone, regardless of age, background,
+We want fraudkernel to be a welcoming, harassment-free space for everyone, regardless of age, background,
 disability, ethnicity, gender identity, experience level, nationality, appearance, race, religion or
 sexual identity.
 

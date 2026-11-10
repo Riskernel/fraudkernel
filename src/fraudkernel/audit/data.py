@@ -1,4 +1,4 @@
-"""Load and validate the table a user hands to ``fraudlab audit``."""
+"""Load and validate the table a user hands to ``fraudkernel audit``."""
 
 from __future__ import annotations
 

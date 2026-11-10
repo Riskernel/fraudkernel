@@ -5,13 +5,17 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Renamed from fraudlab to fraudkernel.
+
 ### Added
 
 - Community files: issue forms (bug, scenario request, case request), `SECURITY.md`, `CODEOWNERS`, a pull request
   template, and drafts of five larger "help wanted" issues in `docs/help_wanted_issues.md`.
 - CI on Python 3.10 to 3.13, a wheel-install job, a type check (pyright), a coverage floor of 90% on the core,
   and least-privilege `permissions:` on every workflow.
-- `scripts/wheel_smoke.sh`: builds the wheel and runs the quickstart and `fraudlab audit` from it in a fresh venv.
+- `scripts/wheel_smoke.sh`: builds the wheel and runs the quickstart and `fraudkernel audit` from it in a fresh venv.
 
 ## [0.1.0]
 

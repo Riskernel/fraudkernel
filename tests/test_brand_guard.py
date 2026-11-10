@@ -33,7 +33,7 @@ BANNED = {
     "closed math": r"semi-discrete",
     "detachment": r"\bdetachment\b",
     "from Riskernel": r"\bfrom riskernel\b",
-    "Riskernel owns a patent": r"\b(?:riskernel|fraudlab)\b[^.\n]{0,40}\b(?:owns|uses|implements|holds)\b[^.\n]{0,30}\bpatent",
+    "Riskernel owns a patent": r"\b(?:riskernel|fraudkernel)\b[^.\n]{0,40}\b(?:owns|uses|implements|holds)\b[^.\n]{0,30}\bpatent",
 }  # fmt: skip
 
 
@@ -89,7 +89,7 @@ def test_first_brand_use_carries_the_trademark_sign():
         if path.suffix not in {".md", ".ipynb"}:
             continue
         t = text_of(path)
-        # a file may name the lowercase module path first (fraudlab.algogen); the prose brand still needs the sign
+        # a file may name the lowercase module path first (fraudkernel.algogen); the prose brand still needs the sign
         brand = re.search(r"Algogen", t)
         if brand:
             assert t[brand.start() : brand.start() + 8] == "Algogen™", f"{path.relative_to(ROOT)}: first brand use unmarked"
@@ -97,11 +97,11 @@ def test_first_brand_use_carries_the_trademark_sign():
 
 def test_readme_carries_the_required_brand_lines():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "by Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudlab)" in readme
+    assert "by Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel)" in readme
     assert INVENTOR_LINE in readme
     assert "## Algogen™ and Riskernel" in readme
     links = re.findall(r"https://riskernel\.com[^\s)]*", readme)
-    assert links and all("?r=gh-fraudlab" in link for link in links), links
+    assert links and all("?r=gh-fraudkernel" in link for link in links), links
 
 
 def test_trademarks_file_names_an_owner_or_the_tbd_marker():
@@ -136,7 +136,7 @@ def test_guard_is_not_vacuous(bad):
         "Algogen™ recipes propose; code decides.",
         "the Algogen engine",
         f"Amir is a {INVENTOR_LINE}.",
-        "import fraudlab.algogen",
+        "import fraudkernel.algogen",
         "notebooks/algogen_r1_rule_proposer.ipynb",
     ],
 )

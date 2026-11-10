@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest released version of fraudlab gets security fixes.
+Only the latest released version of fraudkernel gets security fixes.
 
 ## Reporting a vulnerability
 
@@ -17,12 +17,12 @@ Reporters are credited in the changelog unless they prefer not to be.
 
 ## Scope
 
-In scope: the `fraudlab` package and its command line (`simulate`, `audit`, `recipes`), the workflows in
+In scope: the `fraudkernel` package and its command line (`simulate`, `audit`, `recipes`), the workflows in
 `.github/`, and anything that could leak a secret or execute untrusted input.
 
 Specific areas worth a look:
 
-- `fraudlab audit` reads files you give it (Parquet or CSV) and writes a local HTML report. Report any way a crafted
+- `fraudkernel audit` reads files you give it (Parquet or CSV) and writes a local HTML report. Report any way a crafted
   input file can run code, write outside the output path, or inject script into the report.
 - The optional `llm` extra talks to a model provider. API keys are read from the environment and must never be
   written to a cassette, cache file or report. Report any path where one is.
@@ -30,4 +30,4 @@ Specific areas worth a look:
 Out of scope: findings that need a modified local install, and the realism of the synthetic data (open a normal
 issue for that).
 
-fraudlab handles only synthetic or open-licensed data. Do not attach real customer data to a report.
+fraudkernel handles only synthetic or open-licensed data. Do not attach real customer data to a report.

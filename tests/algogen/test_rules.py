@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from fraudlab.algogen import (
+from fraudkernel.algogen import (
     LLMClient,
     ProposerContext,
     RuleError,
@@ -14,8 +14,8 @@ from fraudlab.algogen import (
     run_gate,
     scripted_bad_proposer,
 )
-from fraudlab.algogen.rules import FORBIDDEN_FIELDS, rule_prompt
-from fraudlab.algogen.stats import adjust, benjamini_hochberg, holm, precision_pvalue, wilson_interval
+from fraudkernel.algogen.rules import FORBIDDEN_FIELDS, rule_prompt
+from fraudkernel.algogen.stats import adjust, benjamini_hochberg, holm, precision_pvalue, wilson_interval
 
 FIELDS = ["amount", "device_id_cnt_24h", "account_id_n_prior"]
 
@@ -217,7 +217,7 @@ def test_scripted_bad_proposer_without_fraud_rows_does_not_crash():
 
 # ---------------------------------------------------------------- the LLM proposer from the shipped cassette
 def test_llm_proposer_replays_shipped_cassette_and_gate_judges_it():
-    from fraudlab.algogen.demo import CASSETTES, RULE_PRECISION_FLOOR, demo_frame
+    from fraudkernel.algogen.demo import CASSETTES, RULE_PRECISION_FLOOR, demo_frame
 
     df = demo_frame()
     client = LLMClient.replay(CASSETTES["r1"])
@@ -227,7 +227,7 @@ def test_llm_proposer_replays_shipped_cassette_and_gate_judges_it():
 
 
 def test_llm_proposer_accepts_wrapped_object_answers():
-    from fraudlab.algogen.llm import LLMResponse
+    from fraudkernel.algogen.llm import LLMResponse
 
     class Stub:
         def complete(self, *a, **k):

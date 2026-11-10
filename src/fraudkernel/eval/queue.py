@@ -10,8 +10,8 @@ import numpy as np
 import pandas as pd
 from numpy.typing import ArrayLike
 
-from fraudlab.features.schema import to_seconds
-from fraudlab.sim.costs import CostModel
+from fraudkernel.features.schema import to_seconds
+from fraudkernel.sim.costs import CostModel
 
 from .metrics import alert_mask
 
@@ -127,7 +127,7 @@ def cost_optimal_threshold(
 
     Net benefit = fraud dollars stopped (``amount * loss_rate`` on alerted fraud) minus
     ``cost.review_cost_usd`` per alert minus ``cost.friction_cost_usd`` per false alert. The
-    :class:`~fraudlab.sim.costs.CostModel` defaults are illustrative; pass your own. Alerting on
+    :class:`~fraudkernel.sim.costs.CostModel` defaults are illustrative; pass your own. Alerting on
     nothing is allowed, so a score that costs more than it saves returns ``alerts == 0`` and
     ``threshold == inf``.
     """

@@ -1,11 +1,11 @@
 # API reference
 
-Generated from the docstrings of the installed package. Importing `fraudlab` needs only the core install (numpy, pandas,
+Generated from the docstrings of the installed package. Importing `fraudkernel` needs only the core install (numpy, pandas,
 pyarrow, scikit-learn); the `viz`, `ml` and `llm` extras add charts, gradient boosting and live model calls.
 
 ## Top level
 
-::: fraudlab
+::: fraudkernel
     options:
       members:
         - make
@@ -14,7 +14,7 @@ pyarrow, scikit-learn); the `viz`, `ml` and `llm` extras add charts, gradient bo
 
 ## Simulator
 
-::: fraudlab.sim
+::: fraudkernel.sim
     options:
       members:
         - make
@@ -33,20 +33,20 @@ pyarrow, scikit-learn); the `viz`, `ml` and `llm` extras add charts, gradient bo
 
 ## Evaluation
 
-::: fraudlab.eval
+::: fraudkernel.eval
 
 ## Features
 
-::: fraudlab.features
+::: fraudkernel.features
 
 ## Baselines
 
-::: fraudlab.baselines
+::: fraudkernel.baselines
 
 ## Algogen™ recipes
 
-::: fraudlab.algogen
+::: fraudkernel.algogen
 
 ## Chart style
 
-::: fraudlab.viz
+::: fraudkernel.viz

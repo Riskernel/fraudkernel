@@ -1,4 +1,4 @@
-"""Command line: ``fraudlab simulate``, ``fraudlab audit``, ``fraudlab recipes``."""
+"""Command line: ``fraudkernel simulate``, ``fraudkernel audit``, ``fraudkernel recipes``."""
 
 from __future__ import annotations
 
@@ -35,10 +35,10 @@ RECIPES: tuple[tuple[str, str, str], ...] = (
 
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="fraudlab",
-        description="fraudlab: a realistic synthetic fraud world and an honest backtest.",
+        prog="fraudkernel",
+        description="fraudkernel: a realistic synthetic fraud world and an honest backtest.",
     )
-    p.add_argument("--version", action="version", version=f"fraudlab {__version__}")
+    p.add_argument("--version", action="version", version=f"fraudkernel {__version__}")
     sub = p.add_subparsers(dest="command", metavar="{simulate,audit,recipes}")
 
     s = sub.add_parser(
@@ -50,7 +50,7 @@ def _build_parser() -> argparse.ArgumentParser:
     s.add_argument("--list", action="store_true", dest="list_scenarios", help="list scenarios and exit")
     s.add_argument("-n", "--events", type=int, default=100_000, help="number of events (default 100000)")
     s.add_argument("--seed", type=int, default=0, help="random seed (default 0)")
-    s.add_argument("-o", "--out", default="fraudlab_out", help="output directory (default fraudlab_out)")
+    s.add_argument("-o", "--out", default="fraudkernel_out", help="output directory (default fraudkernel_out)")
     s.add_argument(
         "--format", nargs="+", choices=["parquet", "csv"], default=["parquet"], help="output format(s) (default parquet)"
     )
@@ -61,7 +61,7 @@ def _build_parser() -> argparse.ArgumentParser:
         description="Grade a Parquet/CSV of scores, labels and times; write a local HTML report. Nothing is uploaded.",
     )
     a.add_argument("file", help="Parquet or CSV file")
-    a.add_argument("-o", "--out", default="fraudlab_audit.html", help="HTML report path (default fraudlab_audit.html)")
+    a.add_argument("-o", "--out", default="fraudkernel_audit.html", help="HTML report path (default fraudkernel_audit.html)")
     a.add_argument("--json", dest="json_out", help="also write the numbers as JSON to this path")
     a.add_argument("--score", default="score", help="score column, higher = riskier (default score)")
     a.add_argument("--label", default="is_fraud", help="0/1 label column (default is_fraud)")
@@ -89,15 +89,15 @@ def _simulate(args: argparse.Namespace) -> int:
             print(f"{name}\t{desc}")
         return 0
     if not args.scenario:
-        print("fraudlab simulate: give a scenario name, or --list to see them", file=sys.stderr)
+        print("fraudkernel simulate: give a scenario name, or --list to see them", file=sys.stderr)
         return 2
     if args.scenario not in list_scenarios():
         print(
-            f"fraudlab simulate: unknown scenario '{args.scenario}'. Choose from: {', '.join(list_scenarios())}", file=sys.stderr
+            f"fraudkernel simulate: unknown scenario '{args.scenario}'. Choose from: {', '.join(list_scenarios())}", file=sys.stderr
         )
         return 2
     if args.events < 1000:
-        print("fraudlab simulate: --events must be at least 1000", file=sys.stderr)
+        print("fraudkernel simulate: --events must be at least 1000", file=sys.stderr)
         return 2
     df = make(args.scenario, seed=args.seed, n_events=args.events)
     for path in export(df, args.out, formats=tuple(args.format)):
@@ -125,7 +125,7 @@ def _audit(args: argparse.Namespace) -> int:
         result = run_audit(prepare(read_table(args.file), cols), opts)
         out = write_report(result, args.out, source=Path(args.file).name)
     except AuditInputError as exc:
-        print(f"fraudlab audit: {exc}", file=sys.stderr)
+        print(f"fraudkernel audit: {exc}", file=sys.stderr)
         return 2
     if args.json_out:
         Path(args.json_out).write_text(json.dumps(result, indent=2))
@@ -134,18 +134,18 @@ def _audit(args: argparse.Namespace) -> int:
 
 
 def _recipes(_: argparse.Namespace) -> int:
-    installed = importlib.util.find_spec("fraudlab.algogen") is not None
+    installed = importlib.util.find_spec("fraudkernel.algogen") is not None
     print("Algogen™ recipes (a generative model proposes, deterministic code decides)")
     for rid, name, blurb in RECIPES:
         print(f"  {rid}  {name}\n      {blurb}")
     print("\nRun any recipe's notebook with no API key: it replays recorded responses.")
     if not installed:
-        print("The fraudlab.algogen package is not installed in this build.")
+        print("The fraudkernel.algogen package is not installed in this build.")
     return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Entry point for the ``fraudlab`` command. Returns the process exit code."""
+    """Entry point for the ``fraudkernel`` command. Returns the process exit code."""
     parser = _build_parser()
     args = parser.parse_args(argv)
     if args.command is None:

@@ -6,7 +6,7 @@ from typing import Any
 
 import pandas as pd
 
-from fraudlab.features.schema import DEFAULT_SCHEMA, Schema, to_seconds
+from fraudkernel.features.schema import DEFAULT_SCHEMA, Schema, to_seconds
 
 from .backtest import run_split
 from .splits import honest_split

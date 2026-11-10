@@ -1,4 +1,4 @@
-"""fraudlab.algogen: Algogen™ recipes for fraud. A model proposes; deterministic code decides.
+"""fraudkernel.algogen: Algogen™ recipes for fraud. A model proposes; deterministic code decides.
 
 Needs the optional ``llm`` extra only for live model calls; replaying the shipped cassettes works
 with the core install and no API key.

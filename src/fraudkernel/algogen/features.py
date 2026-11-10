@@ -19,9 +19,9 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import average_precision_score
 from threadpoolctl import threadpool_limits
 
-from fraudlab.eval.splits import honest_split
-from fraudlab.features.pit import _codes, _distinct_other, build_features
-from fraudlab.features.schema import DEFAULT_SCHEMA, Schema, to_seconds
+from fraudkernel.eval.splits import honest_split
+from fraudkernel.features.pit import _codes, _distinct_other, build_features
+from fraudkernel.features.schema import DEFAULT_SCHEMA, Schema, to_seconds
 
 from .llm import LLMClient, extract_json
 from .rules import FORBIDDEN_FIELDS, RuleError

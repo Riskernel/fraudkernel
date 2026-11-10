@@ -12,7 +12,7 @@ import platform
 import time
 from pathlib import Path
 
-import fraudlab
+import fraudkernel
 
 
 def main() -> None:
@@ -22,12 +22,12 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--json", default=None, help="also write the timings to this JSON file (e.g. results/timing_1m.json)")
     a = ap.parse_args()
-    names = [a.scenario] if a.scenario else list(fraudlab.list_scenarios())
+    names = [a.scenario] if a.scenario else list(fraudkernel.list_scenarios())
     worst = 0.0
     seconds: dict[str, float] = {}
     for name in names:
         t0 = time.perf_counter()
-        df = fraudlab.make(name, seed=a.seed, n_events=a.n)
+        df = fraudkernel.make(name, seed=a.seed, n_events=a.n)
         dt = time.perf_counter() - t0
         worst = max(worst, dt)
         seconds[name] = round(dt, 2)
@@ -45,7 +45,7 @@ def main() -> None:
                 "load_avg_1m_at_start": round(os.getloadavg()[0], 1),
                 "system": platform.platform(),
             },
-            "note": "wall-clock, machine dependent; one run, fraudlab.make only (no features or model)",
+            "note": "wall-clock, machine dependent; one run, fraudkernel.make only (no features or model)",
         }
         Path(a.json).write_text(json.dumps(record, indent=2) + "\n")
 

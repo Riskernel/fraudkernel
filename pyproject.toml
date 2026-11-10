@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "fraudlab"
+name = "fraudkernel"
 version = "0.1.0"
 description = "Open-source lab for production fraud data science: a realistic synthetic fraud world and an honest backtest."
 requires-python = ">=3.10"
@@ -29,10 +29,10 @@ dev = [
 ]
 
 [project.scripts]
-fraudlab = "fraudlab.cli:main"
+fraudkernel = "fraudkernel.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/fraudlab"]
+packages = ["src/fraudkernel"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -40,7 +40,7 @@ addopts = "-q"
 markers = ["slow: performance tests that generate large frames"]
 
 [tool.coverage.run]
-source = ["fraudlab"]
+source = ["fraudkernel"]
 branch = true
 
 [tool.coverage.report]
@@ -71,6 +71,6 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
 # notebooks favour short compact cells: long lines, semicolons, lambdas, import order
-"src/fraudlab/audit/*.py" = ["E501"]  # HTML and SVG templates are long string literals
-"src/fraudlab/cli.py" = ["E501"]  # argparse help strings
+"src/fraudkernel/audit/*.py" = ["E501"]  # HTML and SVG templates are long string literals
+"src/fraudkernel/cli.py" = ["E501"]  # argparse help strings
 "*.ipynb" = ["E501", "E701", "E702", "E731", "I001", "B905"]

@@ -67,6 +67,13 @@ def test_permutation_keeps_equalities_and_minus_one():
     assert all(np.array_equal(d[k], e[k]) for k in d)  # seeded
 
 
+# measured AUC at the test world's seed 0 (scripts/guard in handoff log) plus 0.03 headroom; ceilings per scenario
+GUARD_MEASURED = {
+    "cnp_card_testing": 0.8184, "app_scam_mules": 0.7569, "ato_payout_change": 0.835,
+    "promo_abuse": 0.9047, "credit_bust_out": 0.8949, "refund_abuse": 0.9322,
+}  # fmt: skip
+
+
 def test_shallow_model_on_raw_columns_stays_below_ceiling(worlds):
     """Multivariate realism guard: a depth-3 tree on raw observable columns only (no ids) must not near-perfectly separate."""
     for sc, df in worlds.items():
@@ -76,7 +83,7 @@ def test_shallow_model_on_raw_columns_stays_below_ceiling(worlds):
         cut = int(len(df) * 0.6)
         m = DecisionTreeClassifier(max_depth=3, random_state=0).fit(X.iloc[:cut].fillna(-1), df.is_fraud.iloc[:cut])
         auc = roc_auc_score(df.is_fraud.iloc[cut:], m.predict_proba(X.iloc[cut:].fillna(-1))[:, 1])
-        assert auc < 0.985, (sc, auc)
+        assert auc < GUARD_MEASURED.get(sc, 0.955) + 0.03, (sc, auc)
 
 
 def test_roles_and_observable_view(tmp_path):

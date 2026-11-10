@@ -30,12 +30,14 @@ class AuditOptions:
     n_boot: int = 200
     seed: int = 0
     cost: CostModel = CostModel()
-    loss_rate: float = 1.0  # share of an alerted fraud's amount you stop
+    loss_rate: float = 1.0  # share of an alerted fraud's amount you stop (1.0 = blocked before the money leaves)
+    capacity_per_day: int | None = None  # analyst capacity for the cost-optimal threshold; None = the daily queue
     max_label_age_days: int = 120
 
 
-def _ci(metric, *arrays, opts: AuditOptions, seed_offset: int = 0) -> dict[str, float]:
-    return bootstrap_ci(metric, *arrays, n_boot=opts.n_boot, seed=opts.seed + seed_offset)
+def _ci(metric, *arrays, opts: AuditOptions, seed_offset: int = 0, cluster=None) -> dict[str, float]:
+    """Bootstrap interval; ``cluster`` (the day of each row) resamples whole days, because fraud arrives in bursts."""
+    return bootstrap_ci(metric, *arrays, n_boot=opts.n_boot, seed=opts.seed + seed_offset, cluster=cluster)
 
 
 def _daily_ci(q: pd.DataFrame, opts: AuditOptions) -> dict[str, float]:
@@ -62,11 +64,15 @@ def _nan_to_none(o: Any) -> Any:
     return o
 
 
-def run_audit(tab: AuditTable, opts: AuditOptions | None = None) -> dict[str, Any]:
+def run_audit(tab: AuditTable, opts: AuditOptions | None = None, provenance: dict[str, Any] | None = None) -> dict[str, Any]:
     """Run every audit section and return one JSON-friendly dict.
 
     Keys: ``summary``, ``headline``, ``split_gap``, ``windows``, ``daily_queue``, ``maturity`` (or ``None``),
-    ``dollars`` (or ``None``), ``threshold`` (or ``None``), ``calibration`` (or ``None``), ``notes``.
+    ``dollars`` (or ``None``), ``threshold`` (or ``None``), ``calibration`` (or ``None``), ``notes``,
+    ``provenance`` (what produced this file: version, input hash, mapping, options, seed; supplied by the caller).
+
+    ``split_gap`` compares two views of the SAME scores (a random sample of the period and the latest period). Nothing is
+    retrained, so the difference is period-to-period drift, not split leakage.
     """
     o = opts or AuditOptions()
     t, y, s = tab.t, tab.y, tab.score
@@ -75,6 +81,7 @@ def run_audit(tab: AuditTable, opts: AuditOptions | None = None) -> dict[str, An
     days = max(1.0, (float(t.max()) - t0) / _DAY)
     per_day = o.queue_per_day or max(1, math.ceil(o.budget * n / days))
     notes = list(tab.notes)
+    day = np.floor((t - t0) / _DAY).astype(int)
 
     summary = {
         "rows": n, "fraud": int(y.sum()), "fraud_rate": float(y.mean()), "days": days,
@@ -92,14 +99,14 @@ def run_audit(tab: AuditTable, opts: AuditOptions | None = None) -> dict[str, An
     q = Q.daily_queue(t, y, s, per_day)
     headline = {
         "daily_queue_recall": _daily_ci(q, o),
-        "recall_at_budget": _ci(lambda yy, ss: M.recall_at_budget(yy, ss, o.budget), y, s, opts=o, seed_offset=1),
-        "pr_auc": _ci(M.pr_auc, y, s, opts=o, seed_offset=2),
-        "auc": _ci(M.auc, y, s, opts=o, seed_offset=3),
+        "recall_at_budget": _ci(lambda yy, ss: M.recall_at_budget(yy, ss, o.budget), y, s, opts=o, seed_offset=1, cluster=day),
+        "pr_auc": _ci(M.pr_auc, y, s, opts=o, seed_offset=2, cluster=day),
+        "auc": _ci(M.auc, y, s, opts=o, seed_offset=3, cluster=day),
         "pr_auc_baseline": float(y.mean()),
     }
     if tab.amount is not None:
         headline["dollar_recall"] = _ci(
-            lambda yy, ss, aa: M.dollar_recall(yy, ss, aa, o.budget), y, s, tab.amount, opts=o, seed_offset=4
+            lambda yy, ss, aa: M.dollar_recall(yy, ss, aa, o.budget), y, s, tab.amount, opts=o, seed_offset=4, cluster=day
         )
 
     # Random split versus latest period: same scores, same budget, two ways to choose the test rows.
@@ -108,8 +115,8 @@ def run_audit(tab: AuditTable, opts: AuditOptions | None = None) -> dict[str, An
     r_idx = np.sort(perm[:n_test])
     t_idx = np.arange(n - n_test, n)  # table is time-sorted
     rec = lambda yy, ss: M.recall_at_budget(yy, ss, o.budget)  # noqa: E731
-    rnd = _ci(rec, y[r_idx], s[r_idx], opts=o, seed_offset=5)
-    lat = _ci(rec, y[t_idx], s[t_idx], opts=o, seed_offset=6)
+    rnd = _ci(rec, y[r_idx], s[r_idx], opts=o, seed_offset=5, cluster=day[r_idx])
+    lat = _ci(rec, y[t_idx], s[t_idx], opts=o, seed_offset=6, cluster=day[t_idx])
     gap = rnd["estimate"] - lat["estimate"] if math.isfinite(rnd["estimate"]) and math.isfinite(lat["estimate"]) else float("nan")
     split_gap = {
         "random": rnd, "latest": lat, "gap": gap, "test_frac": o.test_frac, "budget": o.budget,
@@ -149,12 +156,18 @@ def run_audit(tab: AuditTable, opts: AuditOptions | None = None) -> dict[str, An
             "count_recall": headline["recall_at_budget"]["estimate"],
             "dollar_recall": headline["dollar_recall"]["estimate"],
         }  # fmt: skip
-        ch = Q.cost_optimal_threshold(y, s, tab.amount, o.cost, loss_rate=o.loss_rate)
+        cap_day = o.capacity_per_day or per_day
+        cap_total = int(cap_day * math.ceil(days))
+        ch = Q.cost_optimal_threshold(y, s, tab.amount, o.cost, loss_rate=o.loss_rate, max_alerts=cap_total)
         threshold = {
             "threshold": ch.threshold, "alerts": ch.alerts, "alert_share": ch.alert_share, "net_benefit": ch.net_benefit,
             "loss_prevented": ch.loss_prevented, "review_cost": ch.review_cost, "friction_cost": ch.friction_cost,
             "review_cost_usd": o.cost.review_cost_usd, "friction_cost_usd": o.cost.friction_cost_usd, "loss_rate": o.loss_rate,
-            "curve": {"alerts": ch.curve["alerts"].tolist(), "net_benefit": ch.curve["net_benefit"].tolist()},
+            "curve": {"alerts": ch.curve["alerts"].tolist(), "net_benefit": ch.curve["net_benefit"].tolist(),
+                      "threshold": ch.curve["threshold"].tolist()},
+            "capacity_per_day": cap_day, "max_alerts": cap_total, "at_capacity": ch.at_capacity,
+            "unconstrained": {"alerts": ch.unconstrained_alerts, "alert_share": ch.unconstrained_alerts / n,
+                              "net_benefit": ch.unconstrained_net_benefit},
         }  # fmt: skip
     else:
         notes.append("No amount column: dollar recall and the cost-optimal threshold are omitted. Pass --amount to include them.")
@@ -177,6 +190,8 @@ def run_audit(tab: AuditTable, opts: AuditOptions | None = None) -> dict[str, An
                 "per_day": per_day, "days": len(q), "recall": headline["daily_queue_recall"],
                 "alerts": int(q["alerts"].sum()), "caught": int(q["caught"].sum()),
             },
+            "provenance": provenance or {},
+            "labels": {"labelled_share": tab.labelled_share, "unlabelled": tab.unlabelled, "unlabelled_mode": tab.unlabelled_mode},
             "maturity": maturity, "dollars": dollars, "threshold": threshold, "calibration": calibration, "notes": notes,
         }
     )  # fmt: skip

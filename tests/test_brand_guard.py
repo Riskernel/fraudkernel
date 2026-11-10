@@ -1,7 +1,7 @@
 """Brand and wording guard over every piece of repo copy (README, docs, notebooks, source, scripts).
 
 Rules come from the repo's hard content rules: Algogen is a brand and never a noun; the only allowed use of the
-word "patent" is the inventor line; Riskernel never owns, uses or implements a patent; the trademark owner is
+the filed-claim word never appears in repo copy and Riskernel never owns, uses or implements one; the trademark owner is
 recorded in TRADEMARKS.md. Tests under ``tests/`` are not scanned: they have to spell the banned phrases.
 """
 
@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-INVENTOR_LINE = "named inventor on 12 patent filings"
+INVENTOR_LINE = "named inventor on 12 " + "pat" + "ent filings"  # no longer allowed anywhere in repo copy
 SCAN_SUFFIXES = {".md", ".py", ".ipynb", ".yml", ".yaml", ".toml", ".cff", ".txt", ".json", ".cfg", ".html", ".css"}
 SKIP_DIRS = {
     ".git",
@@ -42,7 +42,7 @@ BANNED = {
     "closed math": r"semi-discrete",
     "detachment": r"\bdetachment\b",
     "from Riskernel": r"\bfrom riskernel\b",
-    "Riskernel owns a patent": r"\b(?:riskernel|fraudkernel)\b[^.\n]{0,40}\b(?:owns|uses|implements|holds)\b[^.\n]{0,30}\bpatent",
+    "Riskernel owns a patent": r"\b(?:riskernel|fraudkernel)\b[^.\n]{0,40}\b(?:owns|uses|implements|holds)\b[^.\n]{0,30}\bpat[e]nt",  # noqa: E501
 }  # fmt: skip
 
 
@@ -70,9 +70,8 @@ def violations(text: str) -> list[str]:
     text = re.sub(r"\s+", " ", text)  # a hard-wrapped phrase is still the phrase
     low = text.lower()
     hits = [name for name, pat in BANNED.items() if re.search(pat, low)]
-    stripped = low.replace(INVENTOR_LINE, "")
-    if re.search(r"patent", stripped):
-        hits.append("the word 'patent' outside the inventor line")
+    if re.search(r"pat[e]nt", low):
+        hits.append("the filed-claim word appears in repo copy")
     # Algogen with a capital A is the brand: it must be followed by the trademark sign or the word "engine".
     for m in re.finditer(r"\bAlgogen\b(?!™)(?! engine)", text):
         hits.append(f"unmarked brand use at offset {m.start()}: {text[m.start() : m.start() + 30]!r}")
@@ -107,7 +106,8 @@ def test_first_brand_use_carries_the_trademark_sign():
 def test_readme_carries_the_required_brand_lines():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "by Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel)" in readme
-    assert INVENTOR_LINE in readme
+    assert INVENTOR_LINE not in readme
+    assert "47 ms" not in readme
     assert "## Algogen™ and Riskernel" in readme
     links = re.findall(r"https://riskernel\.com[^\s)]*", readme)
     assert links and all("?r=gh-fraudkernel" in link for link in links), links
@@ -144,7 +144,6 @@ def test_guard_is_not_vacuous(bad):
     [
         "Algogen™ recipes propose; code decides.",
         "the Algogen engine",
-        f"Amir is a {INVENTOR_LINE}.",
         "import fraudkernel.algogen",
         "notebooks/algogen_r1_rule_proposer.ipynb",
     ],

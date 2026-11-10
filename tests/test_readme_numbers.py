@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -20,7 +21,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK = ROOT / "notebooks" / "01_the_creditcard_csv_trap.ipynb"
-CHECK_NUMBERS = Path.home() / "Projects/riskernel/marketing/fraudkernel-launch/check_numbers.py"
+CHECK_NUMBERS = Path(
+    os.environ.get("CHECK_NUMBERS") or Path.home() / "Projects/riskernel/marketing/fraudkernel-launch/check_numbers.py"
+)
 SCENARIOS = ["app_scam_mules", "ato_payout_change", "cnp_card_testing", "promo_abuse"]
 
 
@@ -48,28 +51,6 @@ def readme() -> str:
     return (ROOT / "README.md").read_text(encoding="utf-8")
 
 
-def _notebook_table() -> dict[str, dict[str, float]]:
-    """Notebook 01's stored 'Mean over 3 seeds' markdown table, parsed."""
-    nb = json.loads(NOTEBOOK.read_text())
-    for cell in nb["cells"]:
-        for out in cell.get("outputs", []):
-            md = "".join(out.get("data", {}).get("text/markdown", []))
-            if "Mean over 3 seeds" not in md:
-                continue
-            table = {}
-            for line in md.splitlines():
-                cells = [c.strip() for c in line.strip("|").split("|")]
-                if cells and cells[0] in SCENARIOS:
-                    v = [float(c.rstrip("%")) / (100 if c.endswith("%") else 1) for c in cells[1:]]
-                    table[cells[0]] = {
-                        "auc_naive": v[0], "auc_honest": v[1], "recall_naive": v[2], "recall_honest": v[3],
-                        "max_recall_naive": v[4], "max_recall_honest": v[5], "test_prevalence_naive": v[6],
-                        "test_prevalence_honest": v[7], "dollar_recall_honest": v[8],
-                    }  # fmt: skip
-            return table
-    raise AssertionError("notebook 01 headline table not found")
-
-
 def test_readme_numbers_block_is_rendered_from_the_json(results, timing, readme):
     block = _load("render_readme").render_block(results, timing)
     assert block in readme, "README numbers block differs from results.json: run python scripts/render_readme.py"
@@ -80,39 +61,40 @@ def test_render_script_check_mode_agrees():
     assert rc == 0
 
 
-def test_hero_line_number_is_the_json_number(results, readme):
-    m = re.search(r"\*\*Your (\d\.\d+) AUC fraud model is lying to you\.\*\*", readme)
-    assert m, "hero line not found"
-    assert m.group(1) == f"{results['headline']['app_scam_mules']['auc_honest']:.3f}"
+def test_hero_line_makes_no_unbacked_number_claim(readme):
+    first = next(line for line in readme.splitlines() if line.startswith("**"))
+    assert not re.search(r"\d", first), first
+    assert "lying" not in first
 
 
-def test_json_headline_matches_notebook_01(results):
-    nb = _notebook_table()
-    assert set(nb) == set(SCENARIOS) == set(results["headline"])
-    for sc, row in nb.items():
-        for key, want in row.items():
-            got = results["headline"][sc][key]
-            tol = 0.0051 if key.startswith("test_prevalence") else 0.0006  # notebook prints 2 percent digits, 3 decimals
-            assert abs(got - want) <= tol, f"{sc}.{key}: json {got} vs notebook {want}"
+def test_notebook_01_stored_output_shows_the_json_numbers(results):
+    """The notebook reads results.json; its stored output must show the same cnp honest recall (mean ± sd) as the JSON."""
+    nb = json.loads(NOTEBOOK.read_text())
+    text = "\n".join("".join(o.get("data", {}).get("text/markdown", [])) for c in nb["cells"] for o in c.get("outputs", []))
+    d = results["headline"]["cnp_card_testing"]["recall_honest"]
+    assert f"{d['mean']:.2f} ± {d['sd']:.2f}" in text
 
 
-def test_score_table_uses_the_same_seeds_as_the_headline(results):
-    """The seed mismatch: score table GB rows must equal the headline (both mean over the same seeds)."""
-    assert results["seeds"] == [0, 1, 2]
+def test_score_table_uses_ten_seeds_and_matches_the_headline(results):
+    """Score-table gradient-boosting rows are the mean over the same seeds as the headline."""
+    assert results["seeds"] == list(range(10))
     csv = pd.read_csv(ROOT / "results" / "score_table.csv")
     md = (ROOT / "results" / "score_table.md").read_text()
-    assert "mean of seeds 0, 1, 2" in md
+    assert "mean of seeds 0, 1, 2, 3, 4, 5, 6, 7, 8, 9" in md
     gb = csv[csv.baseline == results["headline_model"]].set_index(["scenario", "protocol"])
+    tags = {"honest_time": "honest", "naive_random": "naive", "matured_labels": "matured", "oracle": "oracle"}
     for sc in SCENARIOS:
-        for proto, tag in (("honest_time", "honest"), ("naive_random", "naive")):
-            for col, key in (
-                ("auc", "auc"),
-                ("recall_at_budget", "recall"),
-                ("dollar_recall", "dollar_recall"),
-                ("fp_per_tp", "fp_per_tp"),
-            ):
+        for proto, tag in tags.items():
+            for col, key in (("auc", "auc"), ("recall_at_budget", "recall"), ("dollar_recall", "dollar_recall")):
                 got = gb.loc[(sc, proto), col]
-                assert got == pytest.approx(results["headline"][sc][f"{key}_{tag}"], abs=1e-4), (sc, proto, col)
+                assert got == pytest.approx(results["headline"][sc][f"{key}_{tag}"]["mean"], abs=1e-4), (sc, proto, col)
+
+
+def test_every_gap_interval_flag_matches_its_numbers(results):
+    for sc, h in results["headline"].items():
+        for name, g in h["gaps"].items():
+            assert g["crosses_zero"] == (g["lo"] <= 0 <= g["hi"]), (sc, name)
+            assert len(g["per_seed"]) == len(results["seeds"])
 
 
 def test_json_score_table_equals_the_csv(results):

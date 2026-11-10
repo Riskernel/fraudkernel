@@ -60,6 +60,10 @@ Columns (the same in every scenario; a column that does not apply holds `-1`, `0
 | `observed_label`, `label_source`, `label_time` | what the team learns: label (missing if never learned), where it came from (`review`, `report`, `none`) and when it arrives |
 | `loss_usd` | dollars lost if this fraud event is not stopped |
 
+Column roles (also in the data card as `roles`, and as `fraudkernel.FEATURE_COLUMNS`, `LABEL_PROCESS_COLUMNS`, `TRUTH_COLUMNS`): **truth** is `is_fraud`, `typology`, `case_id`, `hop`, `friendly_fraud`, `loss_usd` (`loss_usd > 0` and `case_id >= 0` hold only on fraud, so each is a perfect label); the **label process** is `observed_label`, `label_source`, `label_time`, `reviewed`, `review_time`; everything else is a feature. `fraudkernel.make(..., view="observable")` returns features plus the two label columns `labels_as_of` needs. Truth exists for scoring; never train on it.
+
+Column roles (also in the data card as `roles`, and as `fraudkernel.FEATURE_COLUMNS`, `LABEL_PROCESS_COLUMNS`, `TRUTH_COLUMNS`): **truth** is `is_fraud`, `typology`, `case_id`, `hop`, `friendly_fraud`, `loss_usd` (`loss_usd > 0` and `case_id >= 0` hold only on fraud, so each is a perfect label); the **label process** is `observed_label`, `label_source`, `label_time`, `reviewed`, `review_time`; everything else is a feature. `fraudkernel.make(..., view="observable")` returns features plus the two label columns `labels_as_of` needs. Truth exists for scoring; never train on it.
+
 `is_fraud` and `typology` are the simulator's truth and exist for scoring. A model trained
 honestly uses only `observed_label` as of the training date; `fraudkernel.sim.labels_as_of(df, t)`
 builds exactly that (section 4).
@@ -167,8 +171,13 @@ time and usable for `mule_life_days` 10; operators' devices are shared across ra
 `legit_new_payee_rate` 0.25 (honest one-off or long-tail payees, some of them later-recruited mules),
 `legit_external_rate` 0.04 (exchanges, cards), `legit_new_device_rate` 0.05 (new phone, first login).
 Guard: `test_app_scam_mules_not_near_perfectly_separable` requires honest AUC below 0.99 at seed 0
-(an illustrative ceiling). Result: 3-seed mean honest AUC 0.989 and recall@1% 0.754. The scenario
-is still the easiest of the four on AUC; it is reported as measured.
+(an illustrative ceiling).
+
+**Disclosure.** That ceiling was set after the re-parameterisation, not before: the scenario was first perfectly separable, its mule and payee parameters were changed, and the guard was written to keep it from regressing. It is a regression fence, not a pre-registered claim of realism, so no number that sits on it is a headline here. A second, multivariate guard (`test_shallow_model_on_raw_columns_stays_below_ceiling`) fits a depth-3 tree on the raw observable columns only and requires its AUC to stay below a stated ceiling in every scenario; the single-column guards cannot see combinations.
+
+### 3.6b Entity ids carry no label (realism fix, wave 2)
+
+The scenario builders allocated ids in blocks (legit accounts first, then attacker accounts; attacker devices from a low dense range), so the raw `account_id` alone had AUC 1.000 in two scenarios. After generation every entity id (`account_id`, `device_id`, `ip_id`, `counterparty_id`, `referrer_id`) now goes through one seeded random bijection that preserves equality across columns (a mule hop that pays an account still points at that account) and drops order. `tests` assert that no id range separates fraud from legit. This changed every world, so every number in the README, docs and notebooks was regenerated; it is a bug fix, not tuning for a headline.
 
 ### 3.7 `credit_bust_out` and `refund_abuse`
 

@@ -4,9 +4,9 @@
 
 Owner: OWNER-TBD
 
-The owner of the Algogen™ mark has not been decided in the project's trademark research, so this file carries the
-`OWNER-TBD` marker. Replace it with the owner's legal name once the decision is made. Until then, nothing here transfers,
-licenses or asserts ownership.
+Pending: the owner of the Algogen™ mark is a decision the project's founder has not yet made, so the line above is a deliberate
+placeholder (`OWNER-TBD`), not a template slot. It will carry the owner's legal name once decided. Until then, nothing here
+transfers, licenses or asserts ownership.
 
 ## How to write the name
 

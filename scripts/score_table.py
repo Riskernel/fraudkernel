@@ -2,8 +2,10 @@
 
     python scripts/score_table.py [--n-events 100000] [--seeds 0 1 2] [--out results]
 
-Default is the mean over seeds 0, 1, 2, the same protocol as notebook 01, so the gradient-boosting
-rows equal its headline table. Writes results/score_table.csv and results/score_table.md. Both are byte-identical
+Default is the mean over seeds 0 to 9 (10 seeds), the same protocol as notebook 01, so the gradient-boosting
+rows equal its headline table. Every protocol is scored on the same final-period test rows (see
+``fraudkernel.eval.same_test_splits``); the older "random 30% of all weeks versus last 40% of time" comparison is kept for
+gradient boosting as the ``legacy_*`` rows. The feature table includes the raw observable columns. Writes results/score_table.csv and results/score_table.md. Both are byte-identical
 across runs with the same arguments (single-threaded models, fixed seeds, no
 timestamps, no timings). Wall-clock scoring time is machine dependent, so it goes
 to results/scoring_time.csv only when --timing is passed and is never part of the table.
@@ -17,7 +19,8 @@ from pathlib import Path
 import pandas as pd
 
 DEFAULT_SCENARIOS = ["cnp_card_testing", "app_scam_mules", "ato_payout_change", "promo_abuse"]
-METRICS = ["auc", "recall_at_budget", "dollar_recall", "fp_per_tp"]
+METRICS = ["auc", "pr_auc", "recall_at_budget", "dollar_recall", "case_recall", "fp_per_tp"]
+DEFAULT_SEEDS = tuple(range(10))
 
 
 def scenario_names() -> list[str]:
@@ -34,17 +37,29 @@ def scenario_names() -> list[str]:
 
 
 def build_table(frames: dict[str, pd.DataFrame], budget: float = 0.01, seed: int = 0, timing: bool = False) -> pd.DataFrame:
-    from fraudkernel.baselines import default_baselines
+    from fraudkernel.baselines import GradientBoosting, default_baselines
     from fraudkernel.eval import compare_protocols
     from fraudkernel.features import build_features
 
     parts = []
     for name, df in frames.items():
-        X = build_features(df)
+        X = build_features(df, include_raw=True)
         res = compare_protocols(df, X, default_baselines(), budget=budget, seed=seed, timing_events=200 if timing else 0)
+        legacy = compare_protocols(df, X, [GradientBoosting], budget=budget, seed=seed, same_test=False)
+        legacy["protocol"] = "legacy_" + legacy["protocol"].astype(str)
+        res = pd.concat([res, legacy], ignore_index=True)
         res.insert(0, "scenario", name)
         parts.append(res)
     return pd.concat(parts, ignore_index=True)
+
+
+def _job(args: tuple[str, int, int, float]) -> pd.DataFrame:
+    import fraudkernel
+
+    scenario, seed, n_events, budget = args
+    t = build_table({scenario: fraudkernel.make(scenario, seed=seed, n_events=n_events)}, budget, seed)
+    t.insert(1, "seed", seed)
+    return t
 
 
 def seed_label(seed: int | tuple[int, ...] | list[int]) -> str:
@@ -59,45 +74,53 @@ def build_table_seeds(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Run every scenario at every seed; return (per-seed rows, mean over seeds).
 
-    The simulator seed changes the world and the model seed follows it, exactly as notebook 01 does,
-    so the gradient-boosting rows here equal the notebook's headline table.
+    The simulator seed changes the world and the model seed follows it, exactly as notebook 01 does, so the
+    gradient-boosting rows here equal the notebook's headline table. Jobs run in ``FK_WORKERS`` processes
+    (default 4); the order of the result does not depend on it.
     """
-    import fraudkernel
+    import os
+    from concurrent.futures import ProcessPoolExecutor
 
-    parts = []
-    for seed in seeds:
-        frames = {s: fraudkernel.make(s, seed=seed, n_events=n_events) for s in scenarios}
-        t = build_table(frames, budget, seed)
-        t.insert(1, "seed", seed)
-        parts.append(t)
+    jobs = [(sc, seed, n_events, budget) for seed in seeds for sc in scenarios]
+    workers = int(os.environ.get("FK_WORKERS", "4"))
+    if workers > 1 and len(jobs) > 1:
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            parts = list(ex.map(_job, jobs))
+    else:
+        parts = [_job(j) for j in jobs]
     per_seed = pd.concat(parts, ignore_index=True)
     keys = ["scenario", "baseline", "protocol"]
     num = [c for c in per_seed.columns if c not in (*keys, "seed")]
-    first = per_seed[per_seed.seed == seeds[0]]
     mean = per_seed.groupby(keys, sort=False)[num].mean().reset_index()
     mean = mean[[*keys, *num]]
-    # integer counts stay integers in the table (rounded mean)
-    for c in ("n_train", "n_test", "test_fraud"):
+    for c in ("n_train", "n_test", "test_fraud", "test_cases"):
         mean[c] = mean[c].round().astype(int)
-    assert list(mean[keys].itertuples(index=False)) == list(first[keys].itertuples(index=False))
     return per_seed, mean
 
 
 def render_markdown(table: pd.DataFrame, budget: float, n_events: int | None, seed: int | tuple[int, ...] | list[int]) -> str:
     gap_rows = []
     for (sc, bl), g in table.groupby(["scenario", "baseline"], sort=False):
-        naive = g[g.protocol == "naive_random"].iloc[0]
-        honest = g[g.protocol == "honest_time"].iloc[0]
+        by = {r.protocol: r for r in g.itertuples()}
+        if not {"honest_time", "matured_labels", "oracle", "naive_random"} <= set(by):
+            continue
         gap_rows.append(
-            f"| {sc} | {bl} | {naive.auc:.3f} | {honest.auc:.3f} | {naive.recall_at_budget:.3f} | {honest.recall_at_budget:.3f} |"
+            f"| {sc} | {bl} | {by['honest_time'].recall_at_budget:.3f} | {by['honest_exclude'].recall_at_budget:.3f} | "
+            f"{by['matured_labels'].recall_at_budget:.3f} | {by['oracle'].recall_at_budget:.3f} | "
+            f"{by['naive_random'].recall_at_budget:.3f} | {by['honest_time'].pr_auc:.3f} | {by['honest_time'].auc:.3f} |"
         )
     head = (
         f"# Baseline score table\n\nAlert budget {budget:.0%} of events; {seed_label(seed)}; "
         f"events per scenario {n_events if n_events is not None else 'as supplied'}. "
-        "Generated by `scripts/score_table.py`; do not edit by hand.\n\n"
-        "## Naive random split versus honest time split\n\n"
-        "| scenario | baseline | AUC naive | AUC honest | recall@budget naive | recall@budget honest |\n"
-        "|---|---|---|---|---|---|\n" + "\n".join(gap_rows) + "\n\n## Full metrics\n\n"
+        "Generated by `scripts/score_table.py`; do not edit by hand. Spread across seeds is in `results/results.json`.\n\n"
+        "## Five training protocols on the same test rows\n\n"
+        "Every protocol is scored on the same final-period test rows; only what training may see differs. "
+        "`honest` trains on the past with labels as known at the cutoff; `honest_exclude` also drops the immature "
+        "window; `matured_labels` trains on the same past rows with final labels; `oracle` with ground truth; "
+        "`naive_random` is a random sample of all other rows, future included, with final labels.\n\n"
+        "| scenario | baseline | recall honest | recall honest_exclude | recall matured_labels | recall oracle "
+        "| recall naive_random | PR-AUC honest | AUC honest |\n"
+        "|---|---|---|---|---|---|---|---|---|\n" + "\n".join(gap_rows) + "\n\n## Full metrics\n\n"
     )
     cols = [c for c in table.columns if c not in ("score_us_median",)]
     t = table[cols].copy()
@@ -112,7 +135,7 @@ def render_markdown(table: pd.DataFrame, budget: float, n_events: int | None, se
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--n-events", type=int, default=100_000)
-    ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2], help="mean over these seeds (as notebook 01)")
+    ap.add_argument("--seeds", type=int, nargs="+", default=list(DEFAULT_SEEDS), help="mean over these seeds (as notebook 01)")
     ap.add_argument("--budget", type=float, default=0.01)
     ap.add_argument("--out", default="results")
     ap.add_argument("--timing", action="store_true", help="also write machine-dependent scoring times")

@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from fraudkernel.columns import ROLES
+
 
 def to_parquet(df: pd.DataFrame, path: str | Path) -> Path:
     """Write ``df`` to a Parquet file (parent folders are created) and return the path."""
@@ -38,6 +40,11 @@ def export(df: pd.DataFrame, directory: str | Path, formats: Sequence[str] = ("p
     if "csv" in formats:
         out.append(to_csv(df, d / f"{stem}.csv"))
     card = dict(df.attrs) | {"rows": len(df), "columns": {c: str(t) for c, t in df.dtypes.items()}}
+    card["roles"] = {role: [c for c in cols if c in df.columns] for role, cols in ROLES.items()}
+    card["roles_note"] = (
+        "truth columns are known only because this is a simulation and leak the label; label_process columns are "
+        "usable only through fraudkernel.sim.labels_as_of; train on feature columns only."
+    )
     p = d / f"{stem}.json"
     p.write_text(json.dumps(card, indent=2, default=str))
     return [*out, p]

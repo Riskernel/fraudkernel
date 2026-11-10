@@ -86,6 +86,7 @@ def build_features(
     schema: Schema = DEFAULT_SCHEMA,
     use_labels: bool = True,
     pair_features: bool = True,
+    include_raw: bool = False,
 ) -> pd.DataFrame:
     """Return a point-in-time feature table aligned to ``df.index``.
 
@@ -94,6 +95,10 @@ def build_features(
     dollars in each trailing window), ``E_n_prior``, ``E_secs_since_prev``, ``E_amt_ratio``
     (amount over the entity's prior mean), ``E_known_fraud`` (fraud labels that have
     *arrived* by now) and ``E_distinct_<O>`` (distinct other entities seen with ``E`` so far).
+
+    ``include_raw=True`` also passes through the observable raw columns when present (``geo_km``, ``session_sec``,
+    ``category``, ``legacy_score`` and the categorical ``event_type`` and ``counterparty_type`` as integer codes), never
+    ground truth. A practitioner would feed these to the model; the default leaves them out.
     """
     if len(df) == 0:
         raise ValueError("cannot build features for an empty frame")
@@ -125,6 +130,13 @@ def build_features(
             stats["known_fraud"] = _known_fraud(c, t, t0, np.where(code >= 0, obs, np.nan), ltime)  # pyright: ignore[reportArgumentType]
         for name, v in stats.items():
             cols[f"{e}_{name}"] = np.where(code >= 0, v, np.nan)
+    if include_raw:
+        for c in ("geo_km", "session_sec", "category", "legacy_score"):
+            if c in df.columns:
+                cols[c] = df[c].to_numpy("float64")
+        for c in ("event_type", "counterparty_type"):
+            if c in df.columns:
+                cols[f"{c}_code"] = pd.Categorical(df[c]).codes.astype("float64")
     if pair_features:
         for e, o in itertools.permutations(entities, 2):
             v = _distinct_other(codes[e], codes[o], t, t0, span)

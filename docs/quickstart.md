@@ -21,6 +21,12 @@ print(events.shape)
 
 Scenario names are listed on the [Scenarios](scenarios.md) page. The same seed always returns the same data.
 
+!!! warning "Columns you must not train on"
+    The simulated table carries ground truth next to the features: `is_fraud`, `typology`, `case_id`, `hop`, `friendly_fraud`, `loss_usd`. Training on them gives AUC 1.0. `fraudkernel.make(..., view="observable")` drops them; the data card written by `fraudkernel simulate` lists every column's role.
+
+!!! warning "Columns you must not train on"
+    The simulated table carries ground truth next to the features: `is_fraud`, `typology`, `case_id`, `hop`, `friendly_fraud`, `loss_usd`. Training on them gives AUC 1.0. `fraudkernel.make(..., view="observable")` drops them; the data card written by `fraudkernel simulate` lists every column's role.
+
 ## Compare an honest backtest with a random split
 
 ```python

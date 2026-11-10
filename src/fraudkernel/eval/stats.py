@@ -14,12 +14,17 @@ def bootstrap_ci(
     n_boot: int = 200,
     alpha: float = 0.05,
     seed: int = 0,
+    cluster: ArrayLike | None = None,
 ) -> dict[str, float]:
     """Percentile bootstrap of ``metric(*arrays)`` over events (resampled with replacement).
 
     ``arrays`` must share their first axis. Resamples where the metric is NaN (for example
     no fraud drawn) are dropped and counted in ``n_valid``. Returns ``estimate`` (on the
     full data), ``lo``, ``hi`` and ``n_valid``. Seeded, so the same call gives the same interval.
+
+    ``cluster`` (one label per row, for example ``case_id`` with legit rows labelled by account, or the day) makes
+    the bootstrap resample whole clusters instead of single events. Fraud arrives in bursts, so an event-level
+    interval overstates the effective sample size; use ``cluster`` whenever events share a case or a day.
     """
     if not arrays:
         raise ValueError("need at least one array")
@@ -32,8 +37,19 @@ def bootstrap_ci(
     est = float(metric(*arrs))
     rng = np.random.default_rng(seed)
     vals = []
+    groups = None
+    if cluster is not None:
+        cl = np.asarray(cluster)
+        if cl.shape[0] != n:
+            raise ValueError("cluster must have one label per row")
+        order = np.argsort(cl, kind="stable")
+        _, starts = np.unique(cl[order], return_index=True)
+        groups = np.split(order, starts[1:])
     for _ in range(n_boot):
-        idx = rng.integers(0, n, n)
+        if groups is None:
+            idx = rng.integers(0, n, n)
+        else:
+            idx = np.concatenate([groups[g] for g in rng.integers(0, len(groups), len(groups))])
         v = metric(*[a[idx] for a in arrs])
         if np.isfinite(v):
             vals.append(float(v))

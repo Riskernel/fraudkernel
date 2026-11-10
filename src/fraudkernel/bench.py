@@ -1,0 +1,148 @@
+"""``fk-bench-v0``: a frozen benchmark task, so two people can report the same number for the same model.
+
+The spec is fixed: scenarios, seeds, event count, split, alert budget, label view and metrics. Change any of it and the
+version string changes, so a score is always tied to a spec. There is no leaderboard; this is a yardstick.
+
+    task = bench.load("cnp_card_testing", seed=0)        # task.train (labels as of the cutoff), task.test (no truth)
+    scores = my_model(task.train, task.test)             # one score per test row, higher = riskier
+    bench.score("cnp_card_testing", 0, scores)           # recall@1%, dollar recall (loss_usd), PR-AUC, case recall, CIs
+
+``train`` and ``test`` hold only observable columns (:data:`fraudkernel.FEATURE_COLUMNS` plus ``event_id``). ``train`` has a
+``label_as_of`` column: the label a team could see at the cutoff, with unarrived labels counted as legitimate (the
+``honest_time`` protocol). ``test`` has no label and no truth column. Scoring regenerates the world from the seed and
+compares your scores to ground truth, so the answer key never ships with the task.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from .columns import FEATURE_COLUMNS
+from .eval import metrics as M
+from .eval.cases import case_recall, dollars_prevented_before_exit
+from .eval.splits import same_test_splits
+from .eval.stats import bootstrap_ci
+from .sim import make
+
+VERSION = "fk-bench-v0"
+SPEC: dict[str, Any] = {
+    "version": VERSION,
+    "scenarios": ("cnp_card_testing", "app_scam_mules", "ato_payout_change", "promo_abuse"),
+    "seeds": (0, 1, 2, 3, 4),
+    "n_events": 100_000,
+    "train_frac": 0.6,  # cutoff = this quantile of event time; train = the past, test = a random half of the rest
+    "test_share": 0.5,
+    "budget": 0.01,  # share of test rows the queue can review
+    "label_view": "labels as known at the cutoff; unarrived labels look legitimate (honest_time)",
+    "metrics": ("recall_at_budget", "dollar_recall", "pr_auc", "case_recall"),
+    "dollar_weight": "loss_usd",
+    "ci": "95% percentile bootstrap, 200 resamples, whole fraud cases and whole accounts resampled",
+}
+
+
+@dataclass(frozen=True)
+class BenchTask:
+    """One scenario and seed of the benchmark: observable training and test frames."""
+
+    scenario: str
+    seed: int
+    train: pd.DataFrame  # observable columns + label_as_of (0/1)
+    test: pd.DataFrame  # observable columns only; row order is the order scores must come back in
+    cutoff: float
+
+
+def _world(scenario: str, seed: int, n_events: int | None) -> tuple[pd.DataFrame, Any]:
+    if scenario not in SPEC["scenarios"]:
+        raise ValueError(f"unknown benchmark scenario {scenario!r}; choose from {list(SPEC['scenarios'])}")
+    df = make(scenario, seed=seed, n_events=n_events or SPEC["n_events"])
+    sp = same_test_splits(df, train_frac=SPEC["train_frac"], test_share=SPEC["test_share"], seed=seed)["honest_time"]
+    return df, sp
+
+
+def load(scenario: str, seed: int = 0, *, n_events: int | None = None) -> BenchTask:
+    """Build the task. ``n_events`` is for tests and smoke runs only: scores on a changed size are not comparable."""
+    df, sp = _world(scenario, seed, n_events)
+    cols = ["event_id", *FEATURE_COLUMNS]
+    train = df.iloc[sp.train_idx][cols].copy()
+    train["label_as_of"] = sp.y_train
+    test = df.iloc[sp.test_idx][cols].copy()
+    return BenchTask(scenario, seed, train.reset_index(drop=True), test.reset_index(drop=True), float(sp.cutoff or 0.0))
+
+
+def score(
+    scenario: str, seed: int, scores: Sequence[float] | pd.Series | pd.DataFrame, *, n_events: int | None = None
+) -> dict[str, Any]:
+    """Score a model on one task. ``scores`` is one value per ``task.test`` row, or a frame with ``event_id`` and ``score``.
+
+    Returns each metric with a bootstrap interval that resamples whole fraud cases and accounts, plus ``test_fraud`` and
+    ``test_cases`` so you can see how little data the interval rests on.
+    """
+    df, sp = _world(scenario, seed, n_events)
+    d_te = df.iloc[sp.test_idx]
+    if isinstance(scores, pd.DataFrame):
+        if not {"event_id", "score"} <= set(scores.columns):
+            raise ValueError("a score frame needs 'event_id' and 'score' columns")
+        s = pd.Series(scores["score"].to_numpy("float64"), index=scores["event_id"].to_numpy())
+        if not set(d_te["event_id"]) <= set(s.index):
+            raise ValueError("score frame is missing test event_ids")
+        arr = s.loc[d_te["event_id"].to_numpy()].to_numpy()
+    else:
+        arr = np.asarray(scores, dtype="float64")
+    if arr.shape[0] != len(d_te):
+        raise ValueError(f"expected {len(d_te)} scores (one per test row), got {arr.shape[0]}")
+    if not np.isfinite(arr).all():
+        raise ValueError("scores must be finite")
+    y = sp.y_test
+    b = float(SPEC["budget"])
+    loss = d_te["loss_usd"].to_numpy("float64")
+    cluster = np.where(d_te["case_id"].to_numpy() >= 0, d_te["case_id"].to_numpy(), 10**9 + d_te["account_id"].to_numpy())
+    case = d_te["case_id"].to_numpy()
+
+    def cr(yy, ss, cc):
+        m = M.alert_mask(ss, b)
+        sub = pd.DataFrame({"case_id": cc, "event_time": np.arange(len(cc)), "loss_usd": 1.0, "amount": 1.0})
+        return case_recall(sub[cc >= 0].reset_index(drop=True), m[cc >= 0]) if (cc >= 0).any() else float("nan")
+
+    out: dict[str, Any] = {"version": VERSION, "scenario": scenario, "seed": seed, "test_rows": len(y), "test_fraud": int(y.sum()),  # noqa: E501
+                           "test_cases": int(len(set(case[case >= 0].tolist())))}  # fmt: skip
+    kw = {"n_boot": 200, "seed": seed, "cluster": cluster}
+    out["recall_at_budget"] = bootstrap_ci(lambda yy, ss: M.recall_at_budget(yy, ss, b), y, arr, **kw)
+    out["dollar_recall"] = bootstrap_ci(lambda yy, ss, ll: M.dollar_recall(yy, ss, ll, b), y, arr, loss, **kw)
+    out["pr_auc"] = bootstrap_ci(M.pr_auc, y, arr, **kw)
+    out["case_recall"] = bootstrap_ci(cr, y, arr, case, **kw)
+    alerts = M.alert_mask(arr, b)
+    out["dollars_stoppable"] = dollars_prevented_before_exit(d_te, alerts)
+    return out
+
+
+def evaluate(
+    fit_score: Callable[[pd.DataFrame, pd.DataFrame], Sequence[float]],
+    scenarios: Sequence[str] | None = None,
+    seeds: Sequence[int] | None = None,
+) -> pd.DataFrame:
+    """Run ``fit_score(train, test) -> scores`` over the spec's scenarios and seeds; one row per task with the point estimates."""
+    rows = []
+    for sc in scenarios or SPEC["scenarios"]:
+        for sd in seeds or SPEC["seeds"]:
+            task = load(sc, sd)
+            r = score(sc, sd, fit_score(task.train, task.test))
+            rows.append(
+                {
+                    "scenario": sc,
+                    "seed": sd,
+                    **{k: r[k]["estimate"] for k in SPEC["metrics"]},
+                    "test_fraud": r["test_fraud"],
+                    "test_cases": r["test_cases"],
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def spec() -> Mapping[str, Any]:
+    """The frozen task definition."""
+    return SPEC

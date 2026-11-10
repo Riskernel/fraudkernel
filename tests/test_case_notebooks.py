@@ -48,7 +48,7 @@ def test_committed_notebooks_carry_outputs_and_the_footer():
         assert all(c.execution_count for c in code) and any(c.get("outputs") for c in code), p.name
         text = "\n".join(c.source for c in nb.cells if c.cell_type == "markdown")
         assert "https://riskernel.com/?r=gh-fraudkernel" in text, p.name
-        assert "named inventor on 12 patent filings" in text, p.name
+        assert "founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel)" in text, p.name
         assert "illustrative" in text.lower(), p.name
         assert "from fraudkernel import viz" in "\n".join(c.source for c in code), p.name
 
@@ -56,7 +56,7 @@ def test_committed_notebooks_carry_outputs_and_the_footer():
 def test_copy_rules_in_case_notebooks():
     for p in CASES:
         text = p.read_text()
-        stripped = text.replace("named inventor on 12 patent filings", "")
-        assert not re.search(r"patent", stripped, re.I), p.name
+        stripped = text
+        assert not re.search(r"pat[e]nt", stripped, re.I), p.name
         assert not re.search(r"\ban algogen|algogens", text, re.I), p.name
         assert "Semi-Discrete" not in text, p.name

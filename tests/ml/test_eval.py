@@ -120,6 +120,6 @@ def test_compare_protocols_runs_both_and_reports_typology():
     df = toy_world()
     X = build_features(df)
     res = compare_protocols(df, X, [HandRules], timing_events=20)
-    assert set(res["protocol"]) == {"naive_random", "honest_time"}
+    assert set(res["protocol"]) == {"naive_random", "honest_time", "honest_exclude", "matured_labels", "oracle"}
     assert {"recall[card_testing]", "recall[ato_payout]", "score_us_median"} <= set(res.columns)
     assert res["score_us_median"].gt(0).all()

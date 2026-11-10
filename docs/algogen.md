@@ -16,7 +16,7 @@ flowchart LR
 
 Three things hold for every recipe:
 
-1. **Every proposer gets the same information.** The report compares them head to head, including where the model loses.
+1. **Proposers are compared head to head, but they do not see the same thing.** In R1 the enumerator reads the labelled training rows and ranks candidates by training precision; the model sees only a summary (quantiles and medians) and no labels per row. So an R1 win for the enumerator reflects its access as much as its method. The report shows both and states where the model's proposals all failed the gate.
 2. **Code decides.** A proposal is data until a judge admits it. A rule is never executed as code; a feature is compiled
    from a typed spec.
 3. **No API key needed.** Each notebook replays recorded responses (cassettes) shipped in the package. The LLM client
@@ -82,5 +82,4 @@ substitute for calibration to a particular business, and nothing here depends on
 
 Algogen™ is a trademark; see [TRADEMARKS.md](https://github.com/ashachar/fraudkernel/blob/main/TRADEMARKS.md). fraudkernel is by Amir
 Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel). The recipes above are the open version of the
-Algogen™ pattern for fraud data science; Riskernel works on the Algogen engine for production fraud decisions. Amir is
-a named inventor on 12 patent filings. fraudkernel is MIT licensed and has no dependency on Riskernel.
+Algogen™ pattern for fraud data science; Riskernel works on the Algogen engine for production fraud decisions. fraudkernel is MIT licensed and has no dependency on Riskernel.

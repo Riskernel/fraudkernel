@@ -89,7 +89,7 @@ class GradientBoosting:
             # Columns that are all-NaN in the training rows carry no signal, and some
             # scikit-learn/numpy combinations fail while binning them; drop them here
             # and in score() so the fallback matches LightGBM, which ignores them.
-            self._keep = [c for c in X.columns if X[c].notna().any()] or list(X.columns[:1])
+            self._keep = [c for c in X.columns if bool(X[c].notna().any())] or list(X.columns[:1])
             self.model = HistGradientBoostingClassifier(max_iter=self.n_estimators, learning_rate=0.05, random_state=self.seed)
             self.model.fit(X[self._keep].to_numpy("float64"), y)
         self._constant = None if len(np.unique(y)) > 1 else float(y[0]) if len(y) else 0.0

@@ -73,4 +73,8 @@ select = ["E", "F", "I", "B", "UP"]
 # notebooks favour short compact cells: long lines, semicolons, lambdas, import order
 "src/fraudkernel/audit/*.py" = ["E501"]  # HTML and SVG templates are long string literals
 "src/fraudkernel/cli.py" = ["E501"]  # argparse help strings
+"scripts/build_*.py" = ["E501"]  # notebook prose strings
+"scripts/render_readme.py" = ["E501"]  # README prose templates
+"scripts/make_results.py" = ["E501"]
+"scripts/score_table.py" = ["E501"]
 "*.ipynb" = ["E501", "E701", "E702", "E731", "I001", "B905"]

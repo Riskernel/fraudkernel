@@ -383,7 +383,7 @@ def run_feature_guard(
     cutoff_frac: float = 0.5,
     maturity_days: float = 30.0,
     k: int = 6,
-    n_boot: int = 200,
+    n_boot: int = 2000,
     seed: int = 0,
     schema: Schema = DEFAULT_SCHEMA,
 ) -> FeatureReport:

@@ -25,6 +25,9 @@ class Schema:
     observed: str = "observed_label"  # what the fraud team eventually sees (NaN = no label)
     label_time: str = "label_time"  # when that label arrives (NaN = never)
     typology: str = "typology"
+    loss: str = "loss_usd"  # money actually lost per fraud event (victim payment once, not every mule hop)
+    case: str = "case_id"
+    hop: str = "hop"
     event_id: str = "event_id"
     exclude: tuple[str, ...] = ("event_id", "case_id")  # ground truth, never features
 

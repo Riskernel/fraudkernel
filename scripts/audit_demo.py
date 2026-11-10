@@ -27,7 +27,7 @@ def main() -> None:
     args = ap.parse_args()
 
     df = make(args.scenario, seed=args.seed, n_events=args.n_events)
-    X = build_features(df)
+    X = build_features(df, include_raw=True)
     split = honest_split(df, train_frac=0.6)
     model = GradientBoosting(seed=args.seed).fit(X.iloc[split.train_idx], split.y_train)
     out = df.iloc[split.test_idx][["event_time", "amount", "is_fraud", "observed_label", "label_time"]].copy()

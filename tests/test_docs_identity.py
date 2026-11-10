@@ -108,8 +108,8 @@ def test_docs_brand_wording():
         assert not re.search(r"\balgogens\b", text, re.I), p
         assert "algorithm + generator" not in text.lower(), p
         assert not re.search(r"semi-discrete|detachment", text, re.I), p
-        stripped = text.replace("named inventor on 12 patent filings", "")
-        assert not re.search(r"patent", stripped, re.I), f"{p.name}: 'patent' outside the inventor phrase"
+        stripped = text
+        assert not re.search(r"pat[e]nt", stripped, re.I), f"{p.name}: the filed-claim word in repo copy"
         for m in re.finditer(r"Algogen(?!™)", text):
             ctx = text[max(0, m.start() - 4) : m.end() + 14]
             assert "Algogen engine" in ctx, f"{p.name}: Algogen without the trademark sign: {ctx!r}"
@@ -126,8 +126,7 @@ def test_docs_links_to_riskernel_carry_the_referral_token():
     reason="needs the docs extra (pip install 'fraudkernel[docs]'); CI's docs job builds the site",
 )
 def test_mkdocs_build_strict(tmp_path):
-    exe = Path(sys.executable).parent / "mkdocs"
-    cmd = [str(exe) if exe.exists() else "mkdocs", "build", "--strict", "-d", str(tmp_path / "site")]
+    cmd = [sys.executable, "-m", "mkdocs", "build", "--strict", "-d", str(tmp_path / "site")]
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stdout[-1500:] + r.stderr[-1500:]
     site = tmp_path / "site"

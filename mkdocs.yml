@@ -1,25 +1,103 @@
 site_name: fraudlab
-site_description: Open-source lab for production fraud data science
+site_description: Open-source lab for production fraud data science, by Amir Shachar, founder of Riskernel
 site_url: https://ashachar.github.io/fraudlab/
 repo_url: https://github.com/ashachar/fraudlab
 repo_name: ashachar/fraudlab
+copyright: Code MIT, docs and notebook prose CC BY 4.0. Algogen™ is a trademark.
 theme:
   name: material
+  logo: assets/brand/favicon.svg
+  favicon: assets/brand/favicon.svg
+  font: false  # IBM Plex is loaded by stylesheets/extra.css, the one place the type system lives
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
   features:
     - navigation.sections
+    - navigation.top
+    - navigation.footer
     - content.code.copy
+    - content.tabs.link
+    - search.highlight
+extra_css:
+  - stylesheets/extra.css
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/ashachar/fraudlab
 markdown_extensions:
   - admonition
+  - attr_list
+  - md_in_html
   - tables
+  - def_list
   - toc:
       permalink: true
+  - pymdownx.details
   - pymdownx.highlight
-  - pymdownx.superfences
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            show_source: false
+            show_root_heading: true
+            show_symbol_type_heading: true
+            members_order: source
+            docstring_style: google
+            merge_init_into_class: true
+  - mkdocs-jupyter:
+      execute: false
+      include_source: true
+      ignore_h1_titles: true
+      include: ["notebooks/*.ipynb", "notebooks/cases/*.ipynb"]
 nav:
   - Home: index.md
   - Quickstart: quickstart.md
-  - Scenarios: scenarios.md
-  - Honest evaluation: evaluation.md
-  - Design notes: design.md
-  - Contributing: contributing.md
-  - Good first issues: good_first_issues.md
+  - Learn:
+      - Concepts, the six traps: concepts.md
+      - Scenarios: scenarios.md
+      - Honest evaluation: evaluation.md
+      - Simulator design notes: design.md
+  - Algogen™ recipes:
+      - Overview: algogen.md
+      - "R1 rule proposer": notebooks/algogen_r1_rule_proposer.ipynb
+      - "R2 feature proposer": notebooks/algogen_r2_feature_proposer.ipynb
+      - "R3 case to scenario": notebooks/algogen_r3_case_to_scenario.ipynb
+  - Case library:
+      - Overview: cases.md
+      - "The creditcard.csv trap": notebooks/01_the_creditcard_csv_trap.ipynb
+      - "001 Infinite money glitch": notebooks/02_the_infinite_money_glitch.ipynb
+      - "010 New payout method": notebooks/03_new_payout_method_added.ipynb
+      - "015 Card testing on donation forms": notebooks/04_card_testing_on_donation_forms.ipynb
+      - "004 The ledger gap": notebooks/cases/004_the_ledger_gap.ipynb
+      - "008/009 Refunds and resets": notebooks/cases/008_009_refunds_and_resets.ipynb
+      - "016 Good customer, then gone": notebooks/cases/016_good_customer_then_gone.ipynb
+      - "018 Welcome-bonus farm": notebooks/cases/018_welcome_bonus_farm.ipynb
+      - "020 Mules for hire": notebooks/cases/020_mules_for_hire.ipynb
+  - Reference:
+      - API reference: api.md
+      - Glossary: glossary.md
+      - FAQ: faq.md
+      - Roadmap: roadmap.md
+  - Contributing:
+      - Contributing: contributing.md
+      - Good first issues: good_first_issues.md

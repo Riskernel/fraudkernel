@@ -1,5 +1,17 @@
 # Quickstart
 
+## Install
+
+```bash
+pip install fraudlab                 # core: numpy, pandas, pyarrow, scikit-learn
+pip install "fraudlab[ml,viz]"       # gradient boosting and charts
+pip install "fraudlab[llm]"          # live model calls for the Algogen™ recipes (replaying cassettes needs no extra)
+```
+
+Python 3.10 or newer.
+
+## Make a fraud world
+
 ```python
 import fraudlab
 
@@ -9,6 +21,33 @@ print(events.shape)
 
 Scenario names are listed on the [Scenarios](scenarios.md) page. The same seed always returns the same data.
 
+## Compare an honest backtest with a random split
+
+```python
+from fraudlab.baselines import GradientBoosting
+from fraudlab.eval import compare_protocols
+from fraudlab.features import build_features
+
+result = compare_protocols(events, build_features(events), [GradientBoosting], budget=0.01)
+print(result)
+```
+
+See [Honest evaluation](evaluation.md) for what each column means and the [notebook](notebooks/01_the_creditcard_csv_trap.ipynb)
+for the full run.
+
+## From the command line
+
+```bash
+fraudlab simulate cnp_card_testing --seed 0 -o events.parquet
+fraudlab audit scores.parquet -o report.html      # your own scores, labels and times; runs locally
+fraudlab recipes                                  # list the Algogen™ recipes that ship in this version
+```
+
+## Run a recipe with no API key
+
+Open the [R1 notebook](notebooks/algogen_r1_rule_proposer.ipynb) or run it locally. Recorded model responses ship in the
+package, so nothing calls a model.
+
 ## Install for development
 
 ```bash
@@ -16,4 +55,5 @@ pip install -e '.[dev,ml,viz]'
 pytest
 ```
 
-Optional extras: `ml` (xgboost or lightgbm), `viz` (matplotlib), `dev` (pytest, ruff, mkdocs-material, notebook tools).
+Extras: `ml` (gradient boosting), `viz` (matplotlib), `llm` (Anthropic and OpenAI-compatible clients), `dev` (tests, lint, docs
+tools). See [Contributing](contributing.md).

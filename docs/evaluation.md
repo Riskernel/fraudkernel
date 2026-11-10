@@ -1,39 +1,71 @@
 # Honest evaluation
 
-The naive protocol shuffles all events and splits at random. A production model is trained on the past and
-scored on the future, with labels that have not matured yet. fraudlab's evaluation module:
+The naive protocol shuffles all events and splits at random. A production model is trained on the past and scored on the
+future, with labels that have not matured yet. This page says what fraudlab measures instead, and why each choice is
+there. Headline numbers are not typed on this page: they come from the results file that also feeds the README, so there
+is one source.
 
-- splits by time and respects label maturity (no training label arrives after the cutoff);
-- reports recall at a fixed alert budget (for example 1%), dollar-weighted recall, false positives per
-  true positive, and recall per typology;
-- measures per-event scoring time with `time.perf_counter`;
-- can also run the naive random-split protocol on the same data, so the gap is visible.
+```mermaid
+flowchart TB
+    subgraph naive["random split"]
+      direction LR
+      N1["shuffle all events"] --> N2["train on final, matured labels"] --> N3["score on rows from the same weeks"]
+    end
+    subgraph honest["honest split"]
+      direction LR
+      H1["pick a cutoff time"] --> H2["train on events before it,<br/>with labels that had arrived by it"] --> H3["score on the events after it"]
+    end
+```
 
-Numbers on this site come from run outputs in this repository. See the notebook
-`notebooks/01_the_creditcard_csv_trap.ipynb`.
+## The two protocols
 
-## Headline numbers (notebook 01)
+- `fraudlab.eval.random_split` is the usual recipe: shuffle, train, score. It trains on final labels, including
+  chargebacks that had not arrived at the time.
+- `fraudlab.eval.honest_split` splits by time and respects label maturity: no training label arrives after the cutoff.
+- `fraudlab.eval.compare_protocols` runs both on the same data so the gap is visible.
 
-Gradient boosting, mean of 3 seeds, 100,000 simulated events per scenario, alert budget 1% of events.
-"Naive" is `random_split` (shuffle, train on final matured labels); "honest" is `honest_split`. Both score
-against ground truth. Copied from the executed notebook `notebooks/01_the_creditcard_csv_trap.ipynb`.
+Both score against ground truth (`is_fraud`), never against the delayed labels, so a model is not rewarded for matching a
+late or noisy label.
 
-| scenario | AUC naive | AUC honest | recall@1% naive | recall@1% honest | dollar recall honest |
-|---|---|---|---|---|---|
-| app_scam_mules | 0.983 | 0.989 | 0.699 | 0.754 | 0.900 |
-| ato_payout_change | 0.940 | 0.945 | 0.619 | 0.777 | 0.999 |
-| cnp_card_testing | 0.989 | 0.936 | 0.770 | 0.620 | 0.716 |
-| promo_abuse | 0.985 | 0.978 | 0.337 | 0.536 | 0.571 |
+!!! warning "What the random split is, and is not"
+    `random_split` is not a reproduction of how anyone scores `creditcard.csv`. It is the same recipe applied to a world
+    where time and label delay exist. The point is the size of the gap, which depends on the scenario.
 
-A high AUC does not mean a high catch rate at the alert budget a team can review. In `app_scam_mules` the
-honest AUC is 0.989 and fraud is 0.51% of the honest test window, so the 1% queue has room for all of it; recall
-is still 0.754. In `cnp_card_testing`, the `creditcard.csv` analog, the random split reports AUC 0.989 against
-0.936 on the honest split, and recall 0.770 against 0.620. The random split is not uniformly optimistic: the gap
-is mixed in the other three scenarios, so we report it as measured. The point is not that it is always too
-high; it is that it is not an estimate of production.
+## What gets reported
 
-Recall at a fixed budget has a ceiling: the queue holds 1% of events, so when the test window has more fraud
-than queue slots, no model can catch all of it. In `promo_abuse` the honest test window caps recall at 0.676 and
-the naive one at 0.338. Naive recall (0.337) sits on its cap, so the `promo_abuse` naive-versus-honest gap
-mostly measures the two caps, not the model. Notebook
-01 prints the ceiling for every scenario next to the recall.
+| metric | function | why it is there |
+|---|---|---|
+| recall at a fixed alert budget | `recall_at_budget` | a team reviews a fixed number of alerts a day |
+| dollar-weighted recall | `dollar_recall` | a large fraud is worth more than a small one |
+| false positives per true positive | `fp_per_tp` | analyst effort per catch |
+| recall by fraud type | `recall_by_typology` | one pooled number hides a type the model misses |
+| AUC | `auc` | reported, but never alone: it averages over thresholds nobody can afford |
+| scoring time per event | `per_event_scoring_time` | measured with `time.perf_counter` |
+| cost at a threshold | `fraudlab.sim.CostModel` | missed fraud, review cost and friction in dollars |
+
+## Label maturity
+
+A label that is missing is not a legitimate event. At a given age after an event, some fraud has been reported and some
+has not. The label-maturity curve plots the share of eventual labels that had arrived against event age, so you can see
+how long a backtest window must wait before its recent weeks mean anything. It is one of the panels of `fraudlab audit`.
+
+## Audit your own scores
+
+`fraudlab audit` takes a Parquet or CSV of your own scores, labels, event times and label times, and writes a local HTML
+report. Nothing leaves your machine. The report covers the random-versus-time split gap, recall at a daily analyst queue,
+the label-maturity curve, dollar recall, bootstrap confidence intervals and a cost-optimal threshold from `CostModel`.
+
+```bash
+fraudlab audit scores.parquet -o report.html
+```
+
+Rolling-window and expanding-window backtests, PR-AUC and calibration live in `fraudlab.eval`.
+
+!!! limit "What this does not prove"
+    - A good honest-split result on simulated data does not transfer to your production data. It makes the traps visible; it
+      does not measure your fraud.
+    - The audit uses the labels you give it. If your labels are biased by an old queue, the report inherits that bias.
+    - Bootstrap intervals describe sampling noise, not distribution shift.
+
+See the [Concepts](concepts.md) page for the six traps, and [notebook 01](notebooks/01_the_creditcard_csv_trap.ipynb) for the
+protocol comparison run end to end.

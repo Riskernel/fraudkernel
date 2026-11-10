@@ -1,0 +1,86 @@
+# Algogen™ recipes
+
+Algogen™ recipes follow one shape, the Algogen™ pattern: **a proposer suggests something, then deterministic code
+decides.** The proposer can be a language model, a plain enumerator or a scripted adversary. The judges are ordinary code:
+a closed grammar, a time split, a confidence interval. They do not care who proposed.
+
+```mermaid
+flowchart LR
+    P1["language model<br/>(recorded or live)"] --> G
+    P2["enumerator<br/>(no AI)"] --> G
+    P3["scripted adversary<br/>(tries every shortcut)"] --> G
+    G["same information for every proposer"] --> J["deterministic judges in code"]
+    J --> A["admitted"]
+    J --> X["rejected, with the reason"]
+```
+
+Three things hold for every recipe:
+
+1. **Every proposer gets the same information.** The report compares them head to head, including where the model loses.
+2. **Code decides.** A proposal is data until a judge admits it. A rule is never executed as code; a feature is compiled
+   from a typed spec.
+3. **No API key needed.** Each notebook replays recorded responses (cassettes) shipped in the package. The LLM client
+   behind them is provider-agnostic (the Anthropic SDK or any OpenAI-compatible endpoint), defaults to Claude Sonnet 5.5,
+   keeps a response cache and enforces a hard dollar cap. The cassettes were recorded once through a subscription gateway.
+   Their metadata notes the gateway's own preamble, which counts toward the prompt.
+
+`fraudlab recipes` lists the recipes that ship in your installed version. The install needs the `llm` extra only for live
+calls: `pip install "fraudlab[llm]"`.
+
+## R1. Rule proposer and an honest backtest gate
+
+Fraud teams ask a language model for rules all the time. The risk is not the proposal; it is how it is judged.
+
+| part | in this recipe |
+|---|---|
+| **The proposer suggests** | fraud rules in a closed, typed grammar |
+| **Code decides** | a forbidden-field screen (late labels, ground truth), a time split with label maturity, and a precision floor you choose once, tested under Holm and Benjamini-Hochberg correction with Wilson bounds |
+| **Shown, never decisive** | dollar cost, as a descriptive column |
+| **Start here** | `fraudlab.algogen.run_gate`, [notebook R1](notebooks/algogen_r1_rule_proposer.ipynb) |
+
+!!! limit "What this does not prove"
+    One simulated world and one recording of one model. It says nothing about how any model would do on your data, and the
+    simulator's numbers are illustrative. A rule that passes the gate has cleared a statistical floor on a time split; it has
+    not been shown to be worth deploying.
+
+## R2. Feature proposer and a point-in-time leakage guard
+
+Feature ideas are cheap and easy to get wrong: one accidental peek at the future or at a label and the backtest looks
+wonderful while production disappoints.
+
+| part | in this recipe |
+|---|---|
+| **The proposer suggests** | point-in-time aggregate features as typed specs |
+| **Code decides** | validate against a closed grammar; compile using only strictly earlier events; prove it by rewriting the future and shuffling every label; keep the feature only if its honest-split lift has a confidence interval above zero |
+| **Start here** | `fraudlab.algogen.run_feature_guard`, [notebook R2](notebooks/algogen_r2_feature_proposer.ipynb) |
+
+!!! limit "What this does not prove"
+    The point-in-time proof is empirical: it catches reads that the tested cut points expose. One simulated world, one
+    recording of one model, and a lift measured against a specific baseline model.
+
+## R3. News case to simulator scenario
+
+A public write-up of a fraud case describes a pattern in words. The recipe turns that into a runnable world without trusting
+the model.
+
+| part | in this recipe |
+|---|---|
+| **The proposer suggests** | a scenario config from a case write-up |
+| **Code decides** | the scenario exists, every option is known and inside a documented range, and the rendered world passes realism guards (no single signal separates fraud from honest events with an AUC of 0.95 or more) |
+| **Start here** | `fraudlab.algogen.render_case`, [notebook R3](notebooks/algogen_r3_case_to_scenario.ipynb) |
+
+!!! limit "What this does not prove"
+    That the proposed option values match any real case. When a text gives only a qualitative hint, the model picks a rough
+    value and says so; treat it as illustrative. The notebook's two write-ups are invented for the demonstration.
+
+## What is not here
+
+These recipes are the open, self-contained ones: runnable on a laptop, judged by public statistics. They are not a
+substitute for calibration to a particular business, and nothing here depends on or describes any closed system.
+
+## Algogen™ and Riskernel
+
+Algogen™ is a trademark; see [TRADEMARKS.md](https://github.com/ashachar/fraudlab/blob/main/TRADEMARKS.md). fraudlab is by Amir
+Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudlab). The recipes above are the open version of the
+Algogen™ pattern for fraud data science; Riskernel works on the Algogen engine for production fraud decisions. Amir is
+a named inventor on 12 patent filings. fraudlab is MIT licensed and has no dependency on Riskernel.

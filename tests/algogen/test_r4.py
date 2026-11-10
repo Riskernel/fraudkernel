@@ -14,6 +14,7 @@ from fraudkernel.algogen.r4 import (
     SCORER_FIELDS,
     R4Config,
     check_scoring_columns,
+    gbm,
     make_windows,
     parse_scores,
     queue_metrics,
@@ -109,6 +110,14 @@ def test_sample_is_seeded_disjoint_and_stratified(frame):
     assert len(flat) == len(set(flat)) == CFG.n_batches * CFG.batch_size
     assert set(flat) <= set(w.eval_idx)
     assert all(truth[x].sum() == CFG.fraud_per_batch and len(x) == CFG.batch_size for x in a)
+
+
+def test_gbm_fits_when_a_training_column_is_entirely_missing():
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame({"a": rng.random(200), "const": 1.0, "never_seen": np.nan})
+    y = (X["a"] > 0.5).astype(int).to_numpy()
+    p = gbm(0).fit(X, y).predict_proba(X)[:, 1]
+    assert p.shape == (200,) and p[y == 1].mean() > p[y == 0].mean()
 
 
 def test_windows_are_ordered_and_do_not_overlap(frame):

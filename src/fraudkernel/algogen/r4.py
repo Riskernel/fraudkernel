@@ -326,9 +326,31 @@ def _score_batch(client: LLMClient, prompt: str, n: int, batch: int, run: int, k
     return ScoreRun(batch, run, kind, p.scores, p.failures, r.input_tokens, r.output_tokens, r.latency_s, r.source)
 
 
-def gbm(seed: int) -> HistGradientBoostingClassifier:
-    """The plain gradient-boosting arm: scikit-learn's histogram booster, seeded, no tuning."""
-    return HistGradientBoostingClassifier(max_iter=200, learning_rate=0.1, random_state=seed, early_stopping=False)
+class GBM:
+    """The plain gradient-boosting arm: scikit-learn's histogram booster, seeded, no tuning.
+
+    Columns with no observed value in the training window (for example the features of an entity key that a
+    scenario never populates) are dropped before fitting and again before scoring. A column that is entirely
+    missing can never carry a split, so the fitted trees are the same; scikit-learn 1.9 no longer survives
+    binning such a column ("window shape cannot be larger than input array shape").
+    """
+
+    def __init__(self, seed: int):
+        self.model = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.1, random_state=seed, early_stopping=False)
+        self.columns: list[str] = []
+
+    def fit(self, X: pd.DataFrame, y: np.ndarray) -> GBM:
+        self.columns = [c for c in X.columns if X[c].notna().any()]
+        self.model.fit(X[self.columns], y)
+        return self
+
+    def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
+        return self.model.predict_proba(X[self.columns])
+
+
+def gbm(seed: int) -> GBM:
+    """A fresh seeded gradient-boosting arm (see :class:`GBM`)."""
+    return GBM(seed)
 
 
 def rule_scores(rules: Sequence[Rule], X: pd.DataFrame) -> np.ndarray:
@@ -362,9 +384,7 @@ class R4Report:
     example_prompt: str = ""
 
 
-def run_r4(
-    df: pd.DataFrame, scorer: LLMClient, rules_client: LLMClient, cfg: R4Config | None = None
-) -> R4Report:
+def run_r4(df: pd.DataFrame, scorer: LLMClient, rules_client: LLMClient, cfg: R4Config | None = None) -> R4Report:
     """Run the three arms and every diagnostic.
 
     Args:

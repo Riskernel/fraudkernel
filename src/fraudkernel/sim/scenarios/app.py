@@ -99,13 +99,21 @@ def generate(rng: np.random.Generator, cfg: SimConfig, fraud_rate: float):
     cp = np.where(is_last, ext_base + rng.integers(0, 40, nh), n_cust + nxt)
     parts.append(
         part(
-            nh, "mule_hop",
-            t=last_pay[hcase] + cum, account=n_cust + src, device=mule_dev[src],
-            ip=mule_ip[src], cp=cp, cp_type=np.where(is_last, CPT["external"], CPT["account"]),
-            etype=ETYPE["transfer"], rail=RAIL["instant"],
+            nh,
+            "mule_hop",
+            t=last_pay[hcase] + cum,
+            account=n_cust + src,
+            device=mule_dev[src],
+            ip=mule_ip[src],
+            cp=cp,
+            cp_type=np.where(is_last, CPT["external"], CPT["account"]),
+            etype=ETYPE["transfer"],
+            rail=RAIL["instant"],
             amount=total[hcase] * (0.985 ** (hpos + 1)) * rng.uniform(0.97, 1.0, nh),
-            geo=rng.lognormal(np.log(800.0), 0.8, nh), sess=rng.uniform(5, 40, nh),
-            case=hcase, hop=hpos + 1,
+            geo=rng.lognormal(np.log(800.0), 0.8, nh),
+            sess=rng.uniform(5, 40, nh),
+            case=hcase,
+            hop=hpos + 1,
         )  # fmt: skip
     )
 
@@ -130,10 +138,19 @@ def generate(rng: np.random.Generator, cfg: SimConfig, fraud_rate: float):
     geo = rng.exponential(15.0, nl)
     parts.append(
         part(
-            nl, "legit",
-            t=sample_times(rng, nl, cfg.horizon_days), account=acct, device=dev, ip=ip,
-            cp=payee, cp_type=np.where(to_ext, CPT["external"], CPT["account"]), etype=ETYPE["transfer"], rail=rail,
-            amount=np.maximum(1.0, amount), geo=geo, sess=rng.lognormal(np.log(150.0), 0.6, nl),
+            nl,
+            "legit",
+            t=sample_times(rng, nl, cfg.horizon_days),
+            account=acct,
+            device=dev,
+            ip=ip,
+            cp=payee,
+            cp_type=np.where(to_ext, CPT["external"], CPT["account"]),
+            etype=ETYPE["transfer"],
+            rail=rail,
+            amount=np.maximum(1.0, amount),
+            geo=geo,
+            sess=rng.lognormal(np.log(150.0), 0.6, nl),
         )  # fmt: skip
     )
     return parts, np.zeros(n, bool)

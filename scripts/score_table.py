@@ -33,9 +33,7 @@ def scenario_names() -> list[str]:
     return DEFAULT_SCENARIOS
 
 
-def build_table(
-    frames: dict[str, pd.DataFrame], budget: float = 0.01, seed: int = 0, timing: bool = False
-) -> pd.DataFrame:
+def build_table(frames: dict[str, pd.DataFrame], budget: float = 0.01, seed: int = 0, timing: bool = False) -> pd.DataFrame:
     from fraudkernel.baselines import default_baselines
     from fraudkernel.eval import compare_protocols
     from fraudkernel.features import build_features
@@ -43,9 +41,7 @@ def build_table(
     parts = []
     for name, df in frames.items():
         X = build_features(df)
-        res = compare_protocols(
-            df, X, default_baselines(), budget=budget, seed=seed, timing_events=200 if timing else 0
-        )
+        res = compare_protocols(df, X, default_baselines(), budget=budget, seed=seed, timing_events=200 if timing else 0)
         res.insert(0, "scenario", name)
         parts.append(res)
     return pd.concat(parts, ignore_index=True)
@@ -93,8 +89,7 @@ def render_markdown(table: pd.DataFrame, budget: float, n_events: int | None, se
         naive = g[g.protocol == "naive_random"].iloc[0]
         honest = g[g.protocol == "honest_time"].iloc[0]
         gap_rows.append(
-            f"| {sc} | {bl} | {naive.auc:.3f} | {honest.auc:.3f} | "
-            f"{naive.recall_at_budget:.3f} | {honest.recall_at_budget:.3f} |"
+            f"| {sc} | {bl} | {naive.auc:.3f} | {honest.auc:.3f} | {naive.recall_at_budget:.3f} | {honest.recall_at_budget:.3f} |"
         )
     head = (
         f"# Baseline score table\n\nAlert budget {budget:.0%} of events; {seed_label(seed)}; "
@@ -135,9 +130,7 @@ def main(argv: list[str] | None = None) -> None:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     if a.timing:
-        table[["scenario", "baseline", "protocol", "score_us_median"]].to_csv(
-            out / "scoring_time.csv", index=False
-        )
+        table[["scenario", "baseline", "protocol", "score_us_median"]].to_csv(out / "scoring_time.csv", index=False)
         table = table.drop(columns="score_us_median")
     table.to_csv(out / "score_table.csv", index=False, float_format="%.6f")
     (out / "score_table.md").write_text(render_markdown(table, a.budget, a.n_events, seed_arg))

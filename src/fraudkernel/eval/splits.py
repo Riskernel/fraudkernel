@@ -29,9 +29,7 @@ def _train_labels(df: pd.DataFrame, schema: Schema) -> np.ndarray:
     return df[schema.is_fraud].to_numpy().astype(int)
 
 
-def random_split(
-    df: pd.DataFrame, test_size: float = 0.3, seed: int = 0, *, schema: Schema = DEFAULT_SCHEMA
-) -> Split:
+def random_split(df: pd.DataFrame, test_size: float = 0.3, seed: int = 0, *, schema: Schema = DEFAULT_SCHEMA) -> Split:
     """The creditcard.csv protocol: shuffle all events, train on the final labels of everyone.
 
     Training sees events from the test period and labels that, in real time, had not

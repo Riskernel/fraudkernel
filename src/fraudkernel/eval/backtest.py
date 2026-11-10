@@ -66,9 +66,5 @@ def compare_protocols(
         random_split(df, test_size=1 - train_frac, seed=seed, schema=schema),
         honest_split(df, train_frac=train_frac, schema=schema),
     ]
-    rows = [
-        run_split(df, X, s, b, budget=budget, schema=schema, timing_events=timing_events)
-        for b in baselines
-        for s in splits
-    ]
+    rows = [run_split(df, X, s, b, budget=budget, schema=schema, timing_events=timing_events) for b in baselines for s in splits]
     return pd.DataFrame(rows)

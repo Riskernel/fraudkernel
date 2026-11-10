@@ -17,7 +17,7 @@ AMBER = PALETTE["amber"]
 RED = PALETTE["red"]
 
 _W, _H = 640, 260
-_L, _R, _T, _B = 66, 16, 30, 40
+_L, _R, _T, _B = 66, 34, 30, 40  # right margin clears the half-width of the last x tick label
 
 
 def _ok(v: object) -> bool:

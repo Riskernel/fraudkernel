@@ -10,7 +10,7 @@ theme:
   name: material
   logo: assets/brand/favicon.svg
   favicon: assets/brand/favicon.svg
-  font: false  # IBM Plex is loaded by stylesheets/extra.css, the one place the type system lives
+  font: false  # IBM Plex is self-hosted: stylesheets/fonts.css (@font-face), loaded from extra.css
   palette:
     - scheme: default
       toggle:

@@ -81,6 +81,8 @@ Case notebooks:
 [LANDSCAPE.md](LANDSCAPE.md) covers the public datasets, open-source tools, papers and regulation, with an honest
 critique of each.
 
+The audit also runs on Sparkov, a public simulated card set: see the generated table in [Evaluation](docs/evaluation.md) and the report in [results/sparkov/](results/sparkov/).
+
 ## Algogen™ and Riskernel
 
 Algogen™ recipes follow one shape: a generative model proposes something, then deterministic code decides whether it

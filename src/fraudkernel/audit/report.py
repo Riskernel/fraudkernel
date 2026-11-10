@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 import datetime as _dt
+import functools
 import html
 import math
 from importlib import resources
@@ -14,10 +16,31 @@ from .. import _palette
 from . import svg
 
 _ROOT_VARS = (
-    "".join(f"--{k}:{v};" for k, v in _palette.PALETTE.items())
-    + f"--font:{_palette.FONT_BODY};--mono:{_palette.FONT_MONO};"
+    "".join(f"--{k}:{v};" for k, v in _palette.PALETTE.items()) + f"--font:{_palette.FONT_BODY};--mono:{_palette.FONT_MONO};"
     "--rule:var(--grid);--card:var(--surface);--wash:color-mix(in srgb,var(--grid) 40%,var(--surface));--r:10px;--gap:1.5rem"
 )
+
+# IBM Plex (SIL OFL 1.1) is packaged in audit/fonts and embedded as base64, so the report is one file that renders
+# in Plex with no network call. Latin subsets, woff2 only.
+_FACES = (
+    ("IBM Plex Sans", 400, "IBMPlexSans-Regular"),
+    ("IBM Plex Sans", 600, "IBMPlexSans-SemiBold"),
+    ("IBM Plex Sans", 700, "IBMPlexSans-Bold"),
+    ("IBM Plex Mono", 600, "IBMPlexMono-SemiBold"),
+)
+
+
+@functools.lru_cache(maxsize=1)
+def _font_faces() -> str:
+    fonts = resources.files("fraudkernel.audit").joinpath("fonts")
+    rules = []
+    for family, weight, name in _FACES:
+        data = base64.b64encode(fonts.joinpath(f"{name}.woff2").read_bytes()).decode("ascii")
+        rules.append(
+            f'@font-face{{font-family:"{family}";font-weight:{weight};font-style:normal;font-display:block;'
+            f'src:url(data:font/woff2;base64,{data}) format("woff2")}}'
+        )
+    return "".join(rules)
 
 
 def _pct(v: float | None, digits: int = 1) -> str:
@@ -217,7 +240,14 @@ def render_report(result: dict[str, Any], *, source: str = "your file", generate
         f"({s['days']:.0f} days). Source: {html.escape(source)}."
     )
     tpl = resources.files("fraudkernel.audit").joinpath("template.html").read_text(encoding="utf-8")
-    return Template(tpl).substitute(root_vars=_ROOT_VARS, title="How honest is this fraud score?", lede=lede, body=body, generated=f"Generated {when}.")
+    return Template(tpl).substitute(
+        font_faces=_font_faces(),
+        root_vars=_ROOT_VARS,
+        title="How honest is this fraud score?",
+        lede=lede,
+        body=body,
+        generated=f"Generated {when}.",
+    )
 
 
 def write_report(result: dict[str, Any], path: str | Path, *, source: str = "your file") -> Path:

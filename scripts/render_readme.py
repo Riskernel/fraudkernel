@@ -30,13 +30,18 @@ def _ms(d: dict) -> str:
     return f"{d['mean']:.2f} ± {d['sd']:.2f}"
 
 
-def _gap(g: dict) -> str:
+def _backend(r: dict) -> str:
+    b = r.get("gradient_boosting_backend")
+    return f"gradient boosting ({b['name']} {b['version']})" if isinstance(b, dict) else "gradient boosting"
+
+
+def _gap(g: dict, paren: bool = False) -> str:
     """Seed-paired gap: mean, 95% interval across seeds (uncorrected, per cell) and how many seeds were positive."""
     if g.get("mean") is None:
         return "n/a"
     signs = f"{g['n_positive']} of {g['n_seeds']} seeds positive"
     core = f"{g['mean']:+.2f}" + (" (interval includes 0)" if g["crosses_zero"] else f" [{g['lo']:+.2f}, {g['hi']:+.2f}]")
-    return f"{core}; {signs}"
+    return f"{core} ({signs})" if paren else f"{core}; {signs}"
 
 
 def render_block(results: dict, timing: dict, creditcard: dict | None = None) -> str:
@@ -45,7 +50,7 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
     events = f"{results['n_events']:,}"
     pct = f"{results['budget']:.0%}"
     scs = results["headline_scenarios"]
-    backend = results.get("gradient_boosting_backend", "gradient boosting")
+    backend = _backend(results)
     alt = (
         f"Recall at a {pct} alert queue for the same model on the same test rows under four training protocols "
         f"(honest, matured labels, oracle labels, naive random), mean over {n_seeds} seeds, for {len(scs)} simulated scenarios"
@@ -60,9 +65,9 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
         f"holds at least {min_cases:.0f} fraud cases in every scenario and seed. In `cnp_card_testing` honest training gives event-level "
         f"recall {_ms(cnp['recall_honest'])}; the same rows with final labels give {_ms(cnp['recall_matured'])} and with ground truth "
         f"{_ms(cnp['recall_oracle'])} ({cnp['test_cases']['mean']:.0f} cases per window on average). The `creditcard.csv` habit "
-        f"(future neighbours in training, final labels) adds {_gap(cnp['gaps']['naive_vs_honest'])} at the event level and "
-        f"{_gap(cnp_case)} at the case level (share of fraud cases with at least one alert). "
-        f"In `promo_abuse` label delay costs {_gap(promo['gaps']['label_delay'])} at the event level. Intervals are per cell and "
+        f"(future neighbours in training, final labels) adds {_gap(cnp['gaps']['naive_vs_honest'], True)} at the event level and "
+        f"{_gap(cnp_case, True)} at the case level (share of fraud cases with at least one alert). "
+        f"In `promo_abuse` label delay costs {_gap(promo['gaps']['label_delay'], True)} at the event level. Intervals are per cell and "
         "uncorrected for the number of cells; where one includes 0 the table says so. AUC is high everywhere, so it does not tell "
         "the worlds apart. Recall at a fixed queue cannot exceed the maximum in the next column, which is below 1 where fraud "
         "events outnumber the queue.*"

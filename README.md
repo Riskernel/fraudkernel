@@ -1,6 +1,6 @@
 # fraudkernel
 
-**A fraud model's recall at your alert queue depends on what it was allowed to see in training. Measure it on the same test rows.**
+**A fraud model's recall at your alert queue depends on what it was allowed to see in training. In the simulated worlds the effect is large for events and dollars and small for whole cases. Measure it on the same test rows.**
 
 The open lab for production fraud data science, by Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel).
 
@@ -13,25 +13,27 @@ fixed alert budget and dollar losses.
 
 ![Recall at a 1% alert queue for the same model on the same test rows under four training protocols (honest, matured labels, oracle labels, naive random), mean over 10 seeds, for 4 simulated scenarios](docs/assets/headline.gif)
 
-*Source: [notebook 01](notebooks/01_the_creditcard_csv_trap.ipynb), gradient boosting, mean of 10 seeds, 100,000 simulated events per scenario, every protocol scored on the same final-period test rows. In `cnp_card_testing` honest training gives recall 0.70 ± 0.13; the same rows with final labels give 0.78 ± 0.14 and with ground truth 0.91 ± 0.04 (a test window holds about 4 fraud cases, so the spread is wide). The `creditcard.csv` habit (future neighbours in training, final labels) adds +0.17 [+0.07, +0.27]. In `promo_abuse` label delay costs +0.08 [+0.01, +0.15]; in some scenarios the interval includes 0, and the table says so. AUC is high everywhere, so it does not tell the worlds apart.*
+*Source: [notebook 01](notebooks/01_the_creditcard_csv_trap.ipynb) (a smaller documented world) and the scripted run `scripts/make_results.py`: gradient boosting (lightgbm 4.7.0) model, mean of 10 seeds, 2,000,000 simulated events per scenario, every protocol scored on the same final-period test rows (whole cases, never split between test and training). Each test window holds at least 38 fraud cases in every scenario and seed. In `cnp_card_testing` honest training gives event-level recall 0.48 ± 0.21; the same rows with final labels give 0.63 ± 0.17 and with ground truth 0.96 ± 0.02 (44 cases per window on average). The `creditcard.csv` habit (future neighbours in training, final labels) adds +0.47 [+0.32, +0.62] (10 of 10 seeds positive) at the event level and +0.06 [+0.01, +0.11] (6 of 10 seeds positive) at the case level (share of fraud cases with at least one alert). In `promo_abuse` label delay costs +0.01 (interval includes 0) (8 of 10 seeds positive) at the event level. Intervals are per cell and uncorrected for the number of cells; where one includes 0 the table says so. AUC is high everywhere, so it does not tell the worlds apart. Recall at a fixed queue cannot exceed the maximum in the next column, which is below 1 where fraud events outnumber the queue.*
 
-| scenario | recall@1% honest | matured labels | oracle labels | naive random | label delay (matured minus honest) | naive minus honest |
-|---|---|---|---|---|---|---|
-| `app_scam_mules` | 0.81 ± 0.07 | 0.81 ± 0.07 | 0.82 ± 0.05 | 0.83 ± 0.05 | +0.00 (interval includes 0) | +0.03 [+0.00, +0.05] |
-| `ato_payout_change` | 0.92 ± 0.08 | 0.91 ± 0.08 | 0.95 ± 0.07 | 0.88 ± 0.16 | -0.01 (interval includes 0) | -0.04 (interval includes 0) |
-| `cnp_card_testing` | 0.70 ± 0.13 | 0.78 ± 0.14 | 0.91 ± 0.04 | 0.87 ± 0.04 | +0.07 (interval includes 0) | +0.17 [+0.07, +0.27] |
-| `promo_abuse` | 0.41 ± 0.09 | 0.49 ± 0.16 | 0.53 ± 0.19 | 0.50 ± 0.16 | +0.08 [+0.01, +0.15] | +0.09 [+0.02, +0.16] |
+| scenario | event recall@1% honest | matured labels | oracle labels | naive random | max recall at 1% | label delay (matured minus honest) | naive minus honest |
+|---|---|---|---|---|---|---|---|
+| `app_scam_mules` | 0.87 ± 0.01 | 0.87 ± 0.01 | 0.88 ± 0.02 | 0.88 ± 0.01 | 1.00 ± 0.00 | +0.00 (interval includes 0); 6 of 10 seeds positive | +0.01 [+0.01, +0.02]; 10 of 10 seeds positive |
+| `ato_payout_change` | 0.55 ± 0.15 | 0.56 ± 0.15 | 0.95 ± 0.06 | 0.75 ± 0.12 | 1.00 ± 0.00 | +0.01 (interval includes 0); 6 of 10 seeds positive | +0.20 [+0.09, +0.30]; 10 of 10 seeds positive |
+| `cnp_card_testing` | 0.48 ± 0.21 | 0.63 ± 0.17 | 0.96 ± 0.02 | 0.95 ± 0.02 | 0.99 ± 0.02 | +0.16 (interval includes 0); 8 of 10 seeds positive | +0.47 [+0.32, +0.62]; 10 of 10 seeds positive |
+| `promo_abuse` | 0.49 ± 0.05 | 0.50 ± 0.06 | 0.51 ± 0.06 | 0.50 ± 0.06 | 0.51 ± 0.06 | +0.01 (interval includes 0); 8 of 10 seeds positive | +0.01 [+0.00, +0.02]; 8 of 10 seeds positive |
 
-| scenario | AUC honest | PR-AUC honest | dollar recall (`loss_usd`) honest | case recall honest | fraud cases per test window |
-|---|---|---|---|---|---|
-| `app_scam_mules` | 0.993 | 0.75 ± 0.07 | 0.88 ± 0.07 | 0.93 ± 0.04 | 39.3 |
-| `ato_payout_change` | 0.997 | 0.89 ± 0.08 | 0.99 ± 0.02 | 0.99 ± 0.03 | 21.9 |
-| `cnp_card_testing` | 0.975 | 0.68 ± 0.14 | 0.74 ± 0.11 | 0.99 ± 0.05 | 3.8 |
-| `promo_abuse` | 0.967 | 0.64 ± 0.12 | 0.17 ± 0.08 | 0.98 ± 0.03 | 10.0 |
+| scenario | fraud cases per test window | case recall honest | case recall, naive minus honest | cases alerted before the last fraud event, honest | dollar recall (`loss_usd`) honest | dollar recall, naive minus honest | AUC honest | PR-AUC honest |
+|---|---|---|---|---|---|---|---|---|
+| `app_scam_mules` | 380.8 (min 348) | 1.00 ± 0.00 | +0.00 (interval includes 0); 3 of 10 seeds positive | 0.99 ± 0.00 | 0.87 ± 0.02 | +0.00 (interval includes 0); 6 of 10 seeds positive | 0.991 | 0.65 ± 0.05 |
+| `ato_payout_change` | 227.9 (min 204) | 0.98 ± 0.02 | +0.02 [+0.01, +0.04]; 8 of 10 seeds positive | 0.96 ± 0.03 | 0.76 ± 0.05 | +0.13 [+0.09, +0.16]; 10 of 10 seeds positive | 0.844 | 0.34 ± 0.12 |
+| `cnp_card_testing` | 44.5 (min 38) | 0.94 ± 0.07 | +0.06 [+0.01, +0.11]; 6 of 10 seeds positive | 0.94 ± 0.07 | 0.52 ± 0.15 | +0.40 [+0.29, +0.51]; 10 of 10 seeds positive | 0.992 | 0.50 ± 0.16 |
+| `promo_abuse` | 87.1 (min 78) | 1.00 ± 0.01 | -0.00 (interval includes 0); 0 of 10 seeds positive | 1.00 ± 0.01 | 0.14 ± 0.05 | +0.28 [+0.23, +0.34]; 10 of 10 seeds positive | 0.987 | 0.80 ± 0.04 |
 
-Mean ± sd over 10 seeds, 100,000 events per scenario, gradient boosting on point-in-time plus raw observable features. "Gap" cells are seed-paired differences with a 95% interval across seeds. "Honest" trains on the past with labels as known at the cutoff; the four protocols differ only in what training may see, never in the test rows. The four scenarios were fixed at v0.1, before `credit_bust_out` and `refund_abuse` existed; all six are in [results/score_table.md](results/score_table.md). `app_scam_mules` was re-parameterised after a perfectly separable first build (see [design notes](docs/design.md)), so none of its numbers is a headline. Every number here comes from [results/results.json](results/results.json), written by `scripts/make_results.py`.
+Mean ± sd over 10 seeds, 2,000,000 events per scenario, gradient boosting (lightgbm 4.7.0) on point-in-time plus raw observable features. "Gap" cells are seed-paired differences with a 95% interval across seeds and a sign count; the intervals are per cell and uncorrected for multiple comparisons. "Honest" trains on the past with labels as known at the cutoff; the protocols differ in what training may see, never in the test rows. The four scenarios were fixed at v0.1, before `credit_bust_out` and `refund_abuse` existed; all six are in [results/score_table.md](results/score_table.md) (a smaller run). `app_scam_mules` was re-parameterised after a perfectly separable first build (see [design notes](docs/design.md)), so none of its numbers is a headline. Every number here comes from [results/results.json](results/results.json), written by `scripts/make_results.py`.
 
 Speed: the simulator makes a million events in about 2 seconds per scenario on one box CPU ([results/timing_1m.json](results/timing_1m.json), `scripts/bench_sim.py`).
+
+On the real ULB `creditcard.csv` (284,807 rows, 492 fraud, two days; downloaded at run time, never stored here) `scripts/creditcard_split.py` trains the same baseline twice: a random 70/30 split gives recall at 1% of 0.81 (mean of 10 seeds) and a time-ordered split gives 0.84. The gap is -0.04 and its interval across seeds includes 0, so on this file the effect is not detected. ([results/creditcard_split.json](results/creditcard_split.json)).
 
 <!-- numbers:end -->
 

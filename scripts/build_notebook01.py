@@ -212,7 +212,7 @@ Simulator defaults are illustrative, not measured on any institution. By Amir Sh
 
 def build() -> nbf.NotebookNode:
     old = nbf.read(NB, as_version=4)
-    keep = {i: old.cells[i] for i in (3, 4, 12)}
+    keep = {i: old.cells[i] for i in (3, 4, 13)}
     md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
     cells = [
         md(INTRO),
@@ -228,7 +228,7 @@ def build() -> nbf.NotebookNode:
         md("## 4. What AUC hides"),
         code(AUCSEC),
         md("## 5. Why label delay matters: what the model can see on retrain day"),
-        code("res0 = df\n" + "".join(keep[12].source).split("res0 = df\n", 1)[1]),
+        code("res0 = df\n" + "".join(keep[13].source).split("res0 = df\n", 1)[1]),
         md("## 6. Recall per typology at a 1% budget (honest, this world)"),
         code(TYP),
         md("## 7. The headline picture (also the README animation)"),

@@ -1,0 +1,39 @@
+name: Scenario request
+description: Propose a new fraud scenario for the simulator.
+labels: [scenario, enhancement]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Scenario name
+      description: A short snake_case name, for example `refund_abuse`.
+    validations:
+      required: true
+  - type: textarea
+    id: pattern
+    attributes:
+      label: What the pattern looks like
+      description: How the behaviour unfolds over time, who the actors are, and what a detector would see.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Public sources
+      description: Links to published papers, regulator reports or case write-ups. Every parameter needs a cited source or an "illustrative" label.
+    validations:
+      required: true
+  - type: textarea
+    id: labels
+    attributes:
+      label: Label timing
+      description: When would the true label arrive (chargeback, dispute, investigation)? Late labels matter for honest evaluation.
+  - type: checkboxes
+    id: framing
+    attributes:
+      label: Framing check
+      options:
+        - label: This is about evading a detector on synthetic data. It is not a how-to for real fraud.
+          required: true
+        - label: I did not copy material from an employer or any private source.
+          required: true

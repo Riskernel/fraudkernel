@@ -24,7 +24,7 @@ viz = ["matplotlib>=3.7", "imageio>=2.30", "pillow>=10"]
 docs = ["mkdocs-material>=9.5", "mkdocstrings[python]>=0.26", "mkdocs-jupyter>=0.25"]
 dev = [
   "pytest>=8", "ruff>=0.5", "build>=1.0", "nbclient>=0.10", "nbformat>=5.9",
-  "ipykernel>=6.25", "mkdocs-material>=9.5",
+  "ipykernel>=6.25", "mkdocs-material>=9.5", "pytest-cov>=5", "pyright>=1.1.380",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -34,6 +34,29 @@ packages = ["src/fraudlab"]
 testpaths = ["tests"]
 addopts = "-q"
 markers = ["slow: performance tests that generate large frames"]
+
+[tool.coverage.run]
+source = ["fraudlab"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "raise NotImplementedError", "if __name__ == .__main__.:"]
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.10"
+typeCheckingMode = "basic"
+reportMissingImports = true
+reportMissingModuleSource = false
+# numpy, pandas and matplotlib ship loose or partial type information, so these rules fire on correct
+# dataframe and array code. They stay visible as warnings; every other rule is an error.
+reportAttributeAccessIssue = "warning"
+reportArgumentType = "warning"
+reportCallIssue = "warning"
+reportIndexIssue = "warning"
+reportReturnType = "warning"
 
 [tool.ruff]
 line-length = 130

@@ -14,3 +14,4 @@ data/
 # internal working files (kept locally, not published)
 CLAUDE.md
 TASKS.md
+.coverage

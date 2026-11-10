@@ -21,7 +21,8 @@ SKIP_DIRS = {
     ".claude", ".forge-handoff", ".cache",
 }
 # Recorded LLM responses and generated result tables hold data, not repo prose; the algogen hygiene test scans cassettes.
-SKIP_FILES = {"results.json", "score_table.csv", "timing_1m.json"}
+# CLAUDE.md is the agent rulebook: it has to quote the banned phrases it forbids, the same reason tests/ is not scanned.
+SKIP_FILES = {"results.json", "score_table.csv", "timing_1m.json", "CLAUDE.md"}
 
 BANNED = {
     "algogen as a singular noun": r"\b(?:an|the|one|each|every|this|that) algogen\b(?![™_.\w(-])(?! engine)",

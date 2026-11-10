@@ -13,7 +13,7 @@ from . import __version__
 
 __all__ = ["RECIPES", "main"]
 
-# The Algogen(TM) recipes that ship in this package: a generative model proposes, deterministic code decides.
+# The Algogen™ recipes that ship in this package: a generative model proposes, deterministic code decides.
 RECIPES: tuple[tuple[str, str, str], ...] = (
     (
         "R1",

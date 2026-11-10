@@ -110,13 +110,13 @@ def labels_as_of(df: pd.DataFrame, t: float | pd.Timestamp, maturity_days: float
       teams label in practice, and it quietly turns late fraud into negatives;
     * younger events with no label yet: ``NaN`` (unknown, excluded from training).
     """
-    t = pd.Timestamp(t)
+    ts = pd.Timestamp(t)
     if maturity_days is None:
         maturity_days = float(df.attrs.get("label_maturity_days", 90.0))
-    arrived = df["label_time"].notna() & (df["label_time"] <= t)
-    mature = df["event_time"] <= t - pd.Timedelta(days=maturity_days)
+    arrived = df["label_time"].notna() & (df["label_time"] <= ts)
+    mature = df["event_time"] <= ts - pd.Timedelta(days=maturity_days)
     out = pd.Series(np.nan, index=df.index, name="label_as_of")
     out[mature & ~arrived] = 0.0
     out[arrived] = df.loc[arrived, "observed_label"].astype(float)
-    out[df["event_time"] > t] = np.nan
+    out[df["event_time"] > ts] = np.nan
     return out

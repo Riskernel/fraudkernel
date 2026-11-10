@@ -69,6 +69,14 @@ def test_script_scores_the_later_half_and_the_audit_reads_it(tmp_path):
     assert res["headline"]["auc"]["estimate"] > 0.8  # the fixture's fraud amounts are very different on purpose
 
 
+def test_score_holdout_refuses_a_half_without_fraud():
+    mod = load_script()
+    df = sparkov_shaped()
+    df.loc[: len(df) // 2 + 10, "is_fraud"] = 0  # the earlier half (and a little more) has no fraud
+    with pytest.raises(ValueError, match=r"train \(first\) half.*0 fraud"):
+        mod.score_holdout(df, train_frac=0.5)
+
+
 def test_loads_generator_output_folder_and_scores_it(tmp_path):
     mod = load_script()
     base = sparkov_shaped(1_200, seed=1)

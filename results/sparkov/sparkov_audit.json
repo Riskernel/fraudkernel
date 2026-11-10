@@ -9,53 +9,57 @@
     "queue_per_day": 24,
     "budget": 0.01,
     "has_amount": true,
-    "has_label_time": false
+    "has_label_time": false,
+    "rows_in_file": 200000,
+    "labelled_share": 1.0,
+    "selected_sample": false,
+    "low_label_share": false
   },
   "headline": {
     "daily_queue_recall": {
       "estimate": 0.7145877378435518,
-      "lo": 0.6827859397927876,
-      "hi": 0.7484423338007167,
-      "n_valid": 200
+      "lo": 0.6825827446173152,
+      "hi": 0.7494758064516129,
+      "n_valid": 1000
     },
     "recall_at_budget": {
       "estimate": 0.7325581395348837,
-      "lo": 0.7021508439683607,
-      "hi": 0.7715160682548214,
-      "n_valid": 200
+      "lo": 0.6963873088320447,
+      "hi": 0.7738884249941247,
+      "n_valid": 1000
     },
     "pr_auc": {
       "estimate": 0.6609315829162539,
-      "lo": 0.6302178739535901,
-      "hi": 0.6931643476200626,
-      "n_valid": 200
+      "lo": 0.6269555772905682,
+      "hi": 0.6948701863598816,
+      "n_valid": 1000
     },
     "auc": {
       "estimate": 0.9137044249957691,
-      "lo": 0.89283861073185,
-      "hi": 0.9326543841804574,
-      "n_valid": 200
+      "lo": 0.8917735047399556,
+      "hi": 0.9332214520411616,
+      "n_valid": 1000
     },
     "pr_auc_baseline": 0.00473,
     "dollar_recall": {
       "estimate": 0.7972606637999645,
-      "lo": 0.7600925693087605,
-      "hi": 0.840471811480819,
-      "n_valid": 200
+      "lo": 0.759279382434928,
+      "hi": 0.838015196161863,
+      "n_valid": 1000
     }
   },
   "split_gap": {
     "random": {
       "estimate": 0.7178571428571429,
       "lo": 0.666638795986622,
-      "hi": 0.7769628099173553,
-      "n_valid": 200
+      "hi": 0.7739138763951358,
+      "n_valid": 1000
     },
     "latest": {
       "estimate": 0.7412280701754386,
-      "lo": 0.6827686018437226,
-      "hi": 0.819644174041298,
-      "n_valid": 200
+      "lo": 0.6816169263404286,
+      "hi": 0.8205263157894737,
+      "n_valid": 1000
     },
     "gap": -0.02337092731829571,
     "test_frac": 0.3,
@@ -160,16 +164,17 @@
     "days": 87,
     "recall": {
       "estimate": 0.7145877378435518,
-      "lo": 0.6827859397927876,
-      "hi": 0.7484423338007167,
-      "n_valid": 200
+      "lo": 0.6825827446173152,
+      "hi": 0.7494758064516129,
+      "n_valid": 1000
     },
     "alerts": 2088,
     "caught": 676
   },
   "provenance": {
-    "fraudkernel_version": "0.1.0",
-    "git_sha": "9b08f835afe9aba9acea67bc2a43e41d67758901",
+    "fraudkernel_version": "0.2.0",
+    "git_sha": "7c2aacc80f34d2f1fb188bafe55e82c91d548774",
+    "git_dirty": false,
     "input_file": "sparkov_scored.parquet",
     "input_sha256": "3bd9cd81fd3ea7dd8040ccc8098f3b8561fbd09197b4cd7d4ec3901bf72d73d4",
     "input_rows": 200000,
@@ -185,7 +190,7 @@
       "queue_per_day": null,
       "test_frac": 0.3,
       "window_days": 7,
-      "n_boot": 200,
+      "n_boot": 1000,
       "seed": 0,
       "cost": {
         "review_cost_usd": 5.0,
@@ -204,7 +209,7 @@
       "max_label_age_days": 120
     },
     "seed": 0,
-    "generated_utc": "2026-11-10T12:51:20Z"
+    "generated_utc": "2026-11-10T18:25:28Z"
   },
   "labels": {
     "labelled_share": 1.0,

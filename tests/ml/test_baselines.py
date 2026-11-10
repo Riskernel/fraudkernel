@@ -2,9 +2,9 @@ import numpy as np
 import pytest
 from toy import toy_world
 
-from fraudlab.baselines import GradientBoosting, HandRules, IsolationForestBaseline, default_baselines
-from fraudlab.eval import auc
-from fraudlab.features import build_features
+from fraudkernel.baselines import GradientBoosting, HandRules, IsolationForestBaseline, default_baselines
+from fraudkernel.eval import auc
+from fraudkernel.features import build_features
 
 
 @pytest.fixture(scope="module")

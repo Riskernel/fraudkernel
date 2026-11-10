@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 from toy import DAY, toy_world
 
-from fraudlab.features import build_features
+from fraudkernel.features import build_features
 
 CUT = 15 * DAY
 
@@ -137,7 +137,7 @@ def test_negative_sentinel_ids_are_missing_not_a_global_entity():
     import numpy as np
     import pandas as pd
 
-    from fraudlab.features import build_features
+    from fraudkernel.features import build_features
 
     n = 50
     df = pd.DataFrame({

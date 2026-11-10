@@ -13,8 +13,8 @@ from nbclient import NotebookClient
 
 OUT = Path(__file__).resolve().parents[1] / "notebooks"
 FOOT = (
-    "---\n*fraudlab is by Amir Shachar, founder of "
-    "[Riskernel](https://riskernel.com/?r=gh-fraudlab). Code is MIT; this text is CC BY 4.0.*"
+    "---\n*fraudkernel is by Amir Shachar, founder of "
+    "[Riskernel](https://riskernel.com/?r=gh-fraudkernel). Code is MIT; this text is CC BY 4.0.*"
 )
 
 
@@ -43,8 +43,8 @@ model would do on your data, and the simulator's numbers are illustrative.
 """),
     code("""
 import pandas as pd
-from fraudlab.algogen import (LLMClient, enumerator_proposer, llm_proposer, run_gate, scripted_bad_proposer)
-from fraudlab.algogen.demo import CASSETTES, RULE_PRECISION_FLOOR, demo_frame
+from fraudkernel.algogen import (LLMClient, enumerator_proposer, llm_proposer, run_gate, scripted_bad_proposer)
+from fraudkernel.algogen.demo import CASSETTES, RULE_PRECISION_FLOOR, demo_frame
 
 pd.set_option("display.width", 200); pd.set_option("display.max_colwidth", 90)
 world = demo_frame()
@@ -57,7 +57,7 @@ The model sees summaries of the training window only (field quantiles, and media
 with labels that had arrived by the cutoff. Here is the exact prompt.
 """),
     code("""
-from fraudlab.algogen.rules import rule_prompt, RULE_SYSTEM
+from fraudkernel.algogen.rules import rule_prompt, RULE_SYSTEM
 print(RULE_SYSTEM, "\\n")
 # the gate builds the context; this prints the same text the recorded model answered
 captured = {}
@@ -123,8 +123,8 @@ Read it plainly. Whatever the recorded model proposed was judged by the same cod
 says which rules survived. A different recording, a different floor or a different world would change the counts; the
 point is that nothing admitted depends on trusting the proposer.
 
-**Next.** Pass your own event table to `run_gate` (it expects the columns in `fraudlab.features.schema.Schema`), set your
-own `precision_floor`, and for live proposals build `LLMClient(mode="live")` with `pip install "fraudlab[llm]"`
+**Next.** Pass your own event table to `run_gate` (it expects the columns in `fraudkernel.features.schema.Schema`), set your
+own `precision_floor`, and for live proposals build `LLMClient(mode="live")` with `pip install "fraudkernel[llm]"`
 and your own key. The client has a hard dollar cap that defaults to one dollar.
 
 """
@@ -149,9 +149,9 @@ One simulated world, one recording of one model, and a lift measured against a s
 """),
     code("""
 import pandas as pd
-from fraudlab.algogen import (LLMClient, grid_feature_proposer, llm_feature_proposer, run_feature_guard,
+from fraudkernel.algogen import (LLMClient, grid_feature_proposer, llm_feature_proposer, run_feature_guard,
                               scripted_bad_feature_proposer)
-from fraudlab.algogen.demo import CASSETTES, demo_frame
+from fraudkernel.algogen.demo import CASSETTES, demo_frame
 
 pd.set_option("display.width", 200); pd.set_option("display.max_colwidth", 80)
 world = demo_frame()
@@ -166,7 +166,7 @@ reads the future. The guard catches it.
 """),
     code("""
 import numpy as np
-from fraudlab.algogen import FeatureSpec, check_point_in_time
+from fraudkernel.algogen import FeatureSpec, check_point_in_time
 
 def centred_window_count(spec, df):
     t = df["event_time"].astype("int64").to_numpy() / 1e9
@@ -220,7 +220,7 @@ kept[["proposer", "spec", "lift", "lift_low", "lift_high"]].round(4)
         """
 **Next.** Pass your own events to `run_feature_guard`, or compile any kept spec with `compile_feature` and join it to your
 own feature table. Live proposals use `llm_feature_proposer(LLMClient(mode="live"))` after
-`pip install "fraudlab[llm]"`.
+`pip install "fraudkernel[llm]"`.
 
 """
         + FOOT
@@ -245,8 +245,8 @@ When a text gives only a qualitative hint, the model picks a rough value and say
     code("""
 import json
 import pandas as pd
-from fraudlab.algogen import LLMClient, propose_scenario, render_case, validate_scenario
-from fraudlab.algogen.demo import CASSETTES, DEMO_CASES
+from fraudkernel.algogen import LLMClient, propose_scenario, render_case, validate_scenario
+from fraudkernel.algogen.demo import CASSETTES, DEMO_CASES
 
 pd.set_option("display.width", 200); pd.set_option("display.max_colwidth", 120)
 client = LLMClient.replay(CASSETTES["r3"])           # no key, no network
@@ -296,7 +296,7 @@ a model would score well for the wrong reason. Here a made-up column is added th
 """),
     code("""
 import numpy as np
-from fraudlab.algogen.scenarios import signal_aucs
+from fraudkernel.algogen.scenarios import signal_aucs
 frame = cases["donation_testing"].frame.copy()
 print("best single signal before :", signal_aucs(frame).round(3).head(1).to_dict())
 frame["tell"] = frame.is_fraud * 5 + np.random.default_rng(0).normal(0, 0.01, len(frame))
@@ -305,7 +305,7 @@ print("best single signal with a leak:", signal_aucs(frame).round(3).head(1).to_
     md(
         """
 **Next.** Write your own case text, call `propose_scenario(LLMClient(mode="live"), text)` after
-`pip install "fraudlab[llm]"`, validate, render, and keep only accepted worlds.
+`pip install "fraudkernel[llm]"`, validate, render, and keep only accepted worlds.
 
 """
         + FOOT
@@ -331,9 +331,9 @@ at the budget, the failure counts and the cost columns as a demonstration of the
 """),
     code("""
 import pandas as pd
-from fraudlab.algogen import LLMClient
-from fraudlab.algogen.demo import CASSETTES, RULE_PRECISION_FLOOR, demo_frame
-from fraudlab.algogen.r4 import R4Config, run_r4
+from fraudkernel.algogen import LLMClient
+from fraudkernel.algogen.demo import CASSETTES, RULE_PRECISION_FLOOR, demo_frame
+from fraudkernel.algogen.r4 import R4Config, run_r4
 
 pd.set_option("display.width", 200); pd.set_option("display.max_colwidth", 80)
 world = demo_frame()
@@ -355,7 +355,7 @@ summary the rule proposer reads, and must return a fraud score for every row. He
 The model is shown only a short list of fields; the code refuses any forbidden field before the prompt is built.
 """),
     code("""
-from fraudlab.algogen.r4 import SCORE_SYSTEM
+from fraudkernel.algogen.r4 import SCORE_SYSTEM
 print(SCORE_SYSTEM, "\\n")
 print(rep.example_prompt[:2600], "...")
 """),
@@ -492,7 +492,7 @@ before any alert was raised, and the numbers above say how many proposals surviv
 world would change every figure; the structure of the comparison is what carries over.
 
 **Next.** Swap in your own event table, set your own precision floor and budget in `R4Config`, and for live calls build
-`LLMClient(mode="live")` with `pip install "fraudlab[llm]"` and your own key. The client has a hard dollar cap that
+`LLMClient(mode="live")` with `pip install "fraudkernel[llm]"` and your own key. The client has a hard dollar cap that
 defaults to one dollar.
 
 """

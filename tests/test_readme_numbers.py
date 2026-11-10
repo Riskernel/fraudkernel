@@ -1,62 +1,145 @@
-"""Guard: the README headline numbers must match notebook 01's stored output."""
+"""Guard: every number in the README comes from results/results.json, and the JSON agrees with notebook 01 and the score table.
+
+Sources of truth, in order: ``scripts/make_results.py`` writes results/results.json (headline table, score table);
+``scripts/bench_sim.py --json`` writes results/timing_1m.json; ``scripts/render_readme.py`` renders the README's
+numbers block from both. The seed mismatch this guards against: the score table once used seed 0 only while the
+headline was a mean over three seeds, so the same model showed two different numbers.
+"""
+
+from __future__ import annotations
+
+import importlib.util
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
+
+import pandas as pd
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK = ROOT / "notebooks" / "01_the_creditcard_csv_trap.ipynb"
-SCENARIOS = {"app_scam_mules", "ato_payout_change", "cnp_card_testing", "promo_abuse"}
+CHECK_NUMBERS = Path.home() / "Projects/riskernel/marketing/fraudkernel-launch/check_numbers.py"
+SCENARIOS = ["app_scam_mules", "ato_payout_change", "cnp_card_testing", "promo_abuse"]
 
 
-def _outputs_text():
+def _load(name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.fixture(scope="module")
+def results() -> dict:
+    return json.loads((ROOT / "results" / "results.json").read_text())
+
+
+@pytest.fixture(scope="module")
+def timing() -> dict:
+    return json.loads((ROOT / "results" / "timing_1m.json").read_text())
+
+
+@pytest.fixture(scope="module")
+def readme() -> str:
+    return (ROOT / "README.md").read_text(encoding="utf-8")
+
+
+def _notebook_table() -> dict[str, dict[str, float]]:
+    """Notebook 01's stored 'Mean over 3 seeds' markdown table, parsed."""
     nb = json.loads(NOTEBOOK.read_text())
-    texts = []
     for cell in nb["cells"]:
         for out in cell.get("outputs", []):
-            data = out.get("data", {})
-            texts.append(
-                "".join(out.get("text", []))
-                + "".join(data.get("text/plain", []))
-                + "".join(data.get("text/markdown", []))
-            )
-    return texts
-
-
-def _headline_table():
-    """First block of cell 6's wrapped table: {scenario: (auc honest, auc naive, recall honest, recall naive)}."""
-    for text in _outputs_text():
-        if "recall_at_budget" not in text:
-            continue
-        rows = [ln.split() for ln in text.splitlines() if ln.split()[:1] and ln.split()[0] in SCENARIOS]
-        return {r[0]: tuple(float(v) for v in r[1:5]) for r in rows[:4]}
+            md = "".join(out.get("data", {}).get("text/markdown", []))
+            if "Mean over 3 seeds" not in md:
+                continue
+            table = {}
+            for line in md.splitlines():
+                cells = [c.strip() for c in line.strip("|").split("|")]
+                if cells and cells[0] in SCENARIOS:
+                    v = [float(c.rstrip("%")) / (100 if c.endswith("%") else 1) for c in cells[1:]]
+                    table[cells[0]] = {
+                        "auc_naive": v[0], "auc_honest": v[1], "recall_naive": v[2], "recall_honest": v[3],
+                        "max_recall_naive": v[4], "max_recall_honest": v[5], "test_prevalence_naive": v[6],
+                        "test_prevalence_honest": v[7], "dollar_recall_honest": v[8],
+                    }  # fmt: skip
+            return table
     raise AssertionError("notebook 01 headline table not found")
 
 
-def _readme():
-    return (ROOT / "README.md").read_text()
+def test_readme_numbers_block_is_rendered_from_the_json(results, timing, readme):
+    block = _load("render_readme").render_block(results, timing)
+    assert block in readme, "README numbers block differs from results.json: run python scripts/render_readme.py"
 
 
-def test_readme_alt_text_matches_notebook():
-    t = _headline_table()
-    assert set(t) == SCENARIOS
-    match = re.search(r"!\[(Same model[^\]]*)\]\(docs/assets/headline\.gif\)", _readme())
-    assert match, "headline alt text not found"
-    got = re.findall(r"\d\.\d+", match.group(1))
-    app_auc_h, _, app_rec_h, _ = t["app_scam_mules"]
-    _, _, cnp_rec_h, cnp_rec_n = t["cnp_card_testing"]
-    want = [f"{v:.3f}" for v in (app_auc_h, app_rec_h, cnp_rec_h, cnp_rec_n)]
-    assert got == want
+def test_render_script_check_mode_agrees():
+    rc = subprocess.run([sys.executable, str(ROOT / "scripts" / "render_readme.py"), "--check"], cwd=ROOT).returncode
+    assert rc == 0
 
 
-def test_readme_caption_numbers_come_from_notebook():
-    readme = _readme()
-    start = readme.index("*Source: [notebook 01]")
-    caption = readme[start : readme.index("*\n", start + 1)]
-    t = _headline_table()
-    app_auc_h, _, app_rec_h, _ = t["app_scam_mules"]
-    cnp_auc_h, cnp_auc_n, cnp_rec_h, cnp_rec_n = t["cnp_card_testing"]
-    for v in (app_auc_h, app_rec_h, cnp_auc_h, cnp_auc_n, cnp_rec_h, cnp_rec_n):
-        assert f"{v:.3f}" in caption, f"{v:.3f} missing from caption"
-    stored = "\n".join(_outputs_text())
-    for num in re.findall(r"\d[\d,]*(?:\.\d+)?%?", caption):
-        assert num in stored, f"caption number {num} not in notebook 01 stored output"
+def test_hero_line_number_is_the_json_number(results, readme):
+    m = re.search(r"\*\*Your (\d\.\d+) AUC fraud model is lying to you\.\*\*", readme)
+    assert m, "hero line not found"
+    assert m.group(1) == f"{results['headline']['app_scam_mules']['auc_honest']:.3f}"
+
+
+def test_json_headline_matches_notebook_01(results):
+    nb = _notebook_table()
+    assert set(nb) == set(SCENARIOS) == set(results["headline"])
+    for sc, row in nb.items():
+        for key, want in row.items():
+            got = results["headline"][sc][key]
+            tol = 0.0051 if key.startswith("test_prevalence") else 0.0006  # notebook prints 2 percent digits, 3 decimals
+            assert abs(got - want) <= tol, f"{sc}.{key}: json {got} vs notebook {want}"
+
+
+def test_score_table_uses_the_same_seeds_as_the_headline(results):
+    """The seed mismatch: score table GB rows must equal the headline (both mean over the same seeds)."""
+    assert results["seeds"] == [0, 1, 2]
+    csv = pd.read_csv(ROOT / "results" / "score_table.csv")
+    md = (ROOT / "results" / "score_table.md").read_text()
+    assert "mean of seeds 0, 1, 2" in md
+    gb = csv[csv.baseline == results["headline_model"]].set_index(["scenario", "protocol"])
+    for sc in SCENARIOS:
+        for proto, tag in (("honest_time", "honest"), ("naive_random", "naive")):
+            for col, key in (
+                ("auc", "auc"),
+                ("recall_at_budget", "recall"),
+                ("dollar_recall", "dollar_recall"),
+                ("fp_per_tp", "fp_per_tp"),
+            ):
+                got = gb.loc[(sc, proto), col]
+                assert got == pytest.approx(results["headline"][sc][f"{key}_{tag}"], abs=1e-4), (sc, proto, col)
+
+
+def test_json_score_table_equals_the_csv(results):
+    csv = pd.read_csv(ROOT / "results" / "score_table.csv")
+    assert len(results["score_table"]) == len(csv)
+    for rec, (_, row) in zip(results["score_table"], csv.iterrows(), strict=True):
+        assert (rec["scenario"], rec["baseline"], rec["protocol"]) == (row.scenario, row.baseline, row.protocol)
+        assert rec["auc"] == pytest.approx(row.auc, abs=1e-5)
+
+
+def test_one_million_event_timing_is_recorded_and_in_the_readme(timing, readme):
+    assert timing["n_events"] == 1_000_000
+    assert set(timing["seconds_per_scenario"]) >= set(SCENARIOS)
+    worst = timing["worst_seconds"]
+    assert worst == max(timing["seconds_per_scenario"].values())
+    # the launch-claims wording is "about 2 seconds for a million events": a slower run must change the text, not the data
+    assert f"in about {round(worst)} seconds per scenario" in readme
+    assert round(worst) == 2, f"worst scenario took {worst}s; the allowed claim is about 2 seconds"
+
+
+@pytest.mark.skipif(not CHECK_NUMBERS.exists(), reason="riskernel checkout absent (CI): check_numbers.py lives there")
+def test_check_numbers_passes_on_readme():
+    r = subprocess.run([sys.executable, str(CHECK_NUMBERS), str(ROOT / "README.md")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_json_has_no_nan_and_is_stable_text():
+    text = (ROOT / "results" / "results.json").read_text()
+    assert "NaN" not in text and "Infinity" not in text
+    assert text.endswith("}\n")

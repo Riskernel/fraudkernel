@@ -3,20 +3,47 @@ on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   pytest:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.10", "3.12"]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-      - run: pip install -e '.[dev,ml]'
-      - run: pytest
+      - run: pip install -e '.[dev,ml,viz]'
+      - run: pytest --cov=fraudkernel --cov-report=term-missing --cov-fail-under=90
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e '.[dev,ml,viz,llm]'
+      - run: pyright src
+  wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install build
+      - name: Build the wheel, install it in a fresh venv, run the quickstart and fraudkernel audit
+        run: bash scripts/wheel_smoke.sh
   docs:
     runs-on: ubuntu-latest
     steps:
@@ -25,5 +52,5 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -e '.[dev]'
+      - run: pip install -e '.[dev,viz,llm,docs]'
       - run: mkdocs build --strict

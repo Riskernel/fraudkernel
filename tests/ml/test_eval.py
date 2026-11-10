@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 from toy import DAY, toy_world
 
-from fraudlab.eval import (
+from fraudkernel.eval import (
     alert_mask,
     auc,
     compare_protocols,
@@ -101,7 +101,7 @@ def test_naive_split_is_leaky_by_construction():
 
 
 def test_scoring_time_uses_perf_counter(monkeypatch):
-    import fraudlab.eval.metrics as M
+    import fraudkernel.eval.metrics as M
 
     ticks = iter(np.arange(0, 100, 0.001))
     monkeypatch.setattr(M.time, "perf_counter", lambda: next(ticks))
@@ -114,8 +114,8 @@ def test_scoring_time_uses_perf_counter(monkeypatch):
 
 
 def test_compare_protocols_runs_both_and_reports_typology():
-    from fraudlab.baselines import HandRules
-    from fraudlab.features import build_features
+    from fraudkernel.baselines import HandRules
+    from fraudkernel.features import build_features
 
     df = toy_world()
     X = build_features(df)

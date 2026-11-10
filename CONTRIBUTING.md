@@ -1,4 +1,4 @@
-# Contributing to fraudlab
+# Contributing to fraudkernel
 
 Thanks for helping. Small, well-tested changes are the easiest to merge. Look for issues labelled
 `good first issue`; drafts live in [docs/good_first_issues.md](docs/good_first_issues.md).
@@ -6,7 +6,7 @@ Thanks for helping. Small, well-tested changes are the easiest to merge. Look fo
 ## Setup
 
 ```bash
-git clone https://github.com/ashachar/fraudlab && cd fraudlab
+git clone https://github.com/ashachar/fraudkernel && cd fraudkernel
 python -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev,ml,viz]'
 ```

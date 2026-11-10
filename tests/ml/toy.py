@@ -1,6 +1,6 @@
 """Tiny hand-built event table in the simulator schema, for testing the ML modules alone.
 
-Not a realistic world (that is ``fraudlab.sim``); just enough structure to exercise
+Not a realistic world (that is ``fraudkernel.sim``); just enough structure to exercise
 velocity features, delayed labels, friendly fraud and unreviewed events.
 """
 

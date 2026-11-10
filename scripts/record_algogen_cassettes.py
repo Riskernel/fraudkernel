@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 import sys
 
-from fraudlab.algogen import (
+from fraudkernel.algogen import (
     LLMClient,
     grid_feature_proposer,
     llm_feature_proposer,
@@ -21,7 +21,7 @@ from fraudlab.algogen import (
     run_feature_guard,
     run_gate,
 )
-from fraudlab.algogen.demo import CASSETTES, DEMO_CASES, RULE_PRECISION_FLOOR, demo_frame
+from fraudkernel.algogen.demo import CASSETTES, DEMO_CASES, RULE_PRECISION_FLOOR, demo_frame
 
 NOTE = (
     "Recorded through a local subscription gateway; the gateway adds a fixed preamble of about 490 tokens "
@@ -58,7 +58,7 @@ def main(which: list[str]) -> None:
 
 def record_r4() -> None:
     """Record the R4 scoring calls. Arm (b) reads its rules from the R1 cassette in replay mode."""
-    from fraudlab.algogen.r4 import R4Config, run_r4
+    from fraudkernel.algogen.r4 import R4Config, run_r4
 
     scorer = client("r4")
     report = run_r4(demo_frame(), scorer, LLMClient.replay(CASSETTES["r1"]), R4Config(precision_floor=RULE_PRECISION_FLOOR))

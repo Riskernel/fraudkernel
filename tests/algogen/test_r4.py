@@ -8,9 +8,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from fraudlab.algogen import CASSETTE_DIR, LLMClient, RuleError, list_recipes
-from fraudlab.algogen.demo import CASSETTES, RULE_PRECISION_FLOOR, demo_frame
-from fraudlab.algogen.r4 import (
+from fraudkernel.algogen import CASSETTE_DIR, LLMClient, RuleError, list_recipes
+from fraudkernel.algogen.demo import CASSETTES, RULE_PRECISION_FLOOR, demo_frame
+from fraudkernel.algogen.r4 import (
     SCORER_FIELDS,
     R4Config,
     check_scoring_columns,
@@ -59,7 +59,7 @@ def test_parse_counts_each_failure_and_never_raises(text, category):
 
 def test_the_output_cap_is_recorded_as_a_failure():
     sc = LLMClient(mode="live", transport=lambda *_: ('{"scores": [{"id": 1, "score": 0.5}, {"', 10, 2000), max_usd=5)
-    from fraudlab.algogen.r4 import _score_batch
+    from fraudkernel.algogen.r4 import _score_batch
 
     run = _score_batch(sc, "p", 2, 0, 1, "main")
     assert run.failures["hit_output_cap"] == 1 and np.isnan(run.scores).all()  # a cut-off answer is not repaired

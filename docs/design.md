@@ -1,6 +1,6 @@
-# Design note: the fraudlab simulator
+# Design note: the fraudkernel simulator
 
-This note says what `fraudlab.sim` models, why, and where every default comes from. It is written
+This note says what `fraudkernel.sim` models, why, and where every default comes from. It is written
 to be checked: every default is either cited or labelled **illustrative**, meaning a plausible
 setting chosen by the author, not a measured fact. The simulator is written from scratch with
 numpy and uses only standard published building blocks (lognormal delays, Zipf popularity,
@@ -21,18 +21,18 @@ train/test split. Real fraud teams face things a random split hides:
 5. Money moves on several payment rails with different reversibility.
 6. Teams have an alert budget (analyst capacity) and care about dollars, not only counts.
 
-`fraudlab.sim` builds a world with all six, with a seed, so a result can be reproduced.
+`fraudkernel.sim` builds a world with all six, with a seed, so a result can be reproduced.
 
 ## 2. What you get
 
 ```python
-import fraudlab
-df = fraudlab.make("cnp_card_testing", seed=0, n_events=100_000)
+import fraudkernel
+df = fraudkernel.make("cnp_card_testing", seed=0, n_events=100_000)
 ```
 
-`fraudlab.make(scenario, seed=0, n_events=100_000, **options)` returns one `pandas.DataFrame`,
+`fraudkernel.make(scenario, seed=0, n_events=100_000, **options)` returns one `pandas.DataFrame`,
 sorted by time, with exactly `n_events` rows. Same arguments give the identical frame.
-`fraudlab.list_scenarios()` lists the four scenarios:
+`fraudkernel.list_scenarios()` lists the six scenarios:
 
 | name | what it models |
 |---|---|
@@ -40,6 +40,8 @@ sorted by time, with exactly `n_events` rows. Same arguments give the identical 
 | `app_scam_mules` | Instant payments, authorised-push-payment (APP) scams, mule chains |
 | `ato_payout_change` | Credential stuffing and account takeover with a payout-method change |
 | `promo_abuse` | Sign-up bonus abuse by device farms and referral rings |
+| `credit_bust_out` | A fabricated identity builds a clean record, raises its limit, spends it, never repays |
+| `refund_abuse` | Refund-as-a-service and order-status reset loops on a delivery marketplace |
 
 Columns (the same in every scenario; a column that does not apply holds `-1`, `0` or `none`):
 
@@ -58,12 +60,12 @@ Columns (the same in every scenario; a column that does not apply holds `-1`, `0
 | `loss_usd` | dollars lost if this fraud event is not stopped |
 
 `is_fraud` and `typology` are the simulator's truth and exist for scoring. A model trained
-honestly uses only `observed_label` as of the training date; `fraudlab.sim.labels_as_of(df, t)`
+honestly uses only `observed_label` as of the training date; `fraudkernel.sim.labels_as_of(df, t)`
 builds exactly that (section 4).
 
 ## 3. Scenarios
 
-All four share the entity graph (section 3.5), the label process (section 4) and the cost
+All six share the entity graph (section 3.5), the label process (section 4) and the cost
 model (section 5). All sizes, rates and amounts below are illustrative.
 
 ### 3.1 `cnp_card_testing`
@@ -127,14 +129,14 @@ model (section 5). All sizes, rates and amounts below are illustrative.
   also a super-node, and is also used by legitimate users in the roaming share of events.
 - **Attackers:** rings control device blocks and reuse payout or cash-out destinations, so
   fraud events are linked by devices and destinations, while legitimate events mostly are not.
-- `fraudlab.sim.degree(df, "device")` and `entity_edges` expose the graph; `mule_chains` gives chain
+- `fraudkernel.sim.degree(df, "device")` and `entity_edges` expose the graph; `mule_chains` gives chain
   lengths.
 
 ### 3.6 Legit/fraud overlap (realism blend)
 
 Scenario generators draw each typology separately, which leaves single signals that are almost labels
 (an early build had raw `geo_km` at AUC 1.000 in `promo_abuse`, and every `cashout` was fraud). After
-drawing, `fraudlab.sim.realism.blend` mixes the two populations. All rates are **illustrative** and are `SimConfig` options. History: the blend was added after a first score table
+drawing, `fraudkernel.sim.realism.blend` mixes the two populations. All rates are **illustrative** and are `SimConfig` options. History: the blend was added after a first score table
 (commit 9179e7c), and the `app_scam_mules` mule parameters were changed after notebook 01 showed that scenario
 perfectly separable (commit 1e05787). Each change made the data harder, not the headline bigger; a test keeps its honest
 AUC below 0.99 at seed 0. Defaults are frozen for v0.1:
@@ -166,6 +168,51 @@ time and usable for `mule_life_days` 10; operators' devices are shared across ra
 Guard: `test_app_scam_mules_not_near_perfectly_separable` requires honest AUC below 0.99 at seed 0
 (an illustrative ceiling). Result: 3-seed mean honest AUC 0.989 and recall@1% 0.754. The scenario
 is still the easiest of the four on AUC; it is reported as measured.
+
+### 3.7 `credit_bust_out` and `refund_abuse`
+
+Both were added in v0.2. Every value below is **illustrative**, set for plausibility and fixed before any notebook that uses
+the scenario was run; none is measured on an issuer, retailer or platform. They live in `SimConfig`, the scenario module
+constants, or `DEFAULT_LABEL_SPECS`.
+
+`credit_bust_out` (`sim/scenarios/bust_out.py`). Each fraud identity (one `case_id`) has three stages, recorded in `hop`:
+build-up (small purchases paid in full), pump (one large credit-limit increase) and run-up (large charges, mostly at the
+ring's sham merchants, adding up to about the new limit, no payment follows). Rings share a few devices, proxy IPs and sham
+merchants.
+
+| default | value | what it models |
+|---|---|---|
+| fraud rate | 0.02 of events | share of events that belong to bust-out identities |
+| identities per ring | lognormal, median 12 | ring size |
+| run-up charges at sham merchants | 0.7 | the rest are at ordinary merchants |
+| honest users with a one-week spending burst | 0.04 | a wedding, a move, a trip |
+| honest users who get a limit increase | 0.12 | good customers are raised too |
+| honest users who pay the statement in full | 0.55 | the rest carry a balance or pay in part |
+
+Labels: the identity is labelled only at charge-off, months after the last run-up charge (`LabelSpec.anchor_end`), so no
+report-sourced label exists for any event of an identity until the loss is done. The Federal Reserve describes busting out as
+"maxing out a line of credit with no intention to repay"; stage lengths, amounts and shares are not taken from it.
+
+`refund_abuse` (`sim/scenarios/refund.py`). A delivery marketplace where customers buy, drivers deliver and are paid per order,
+and retailers refund. Typologies: `refund_service` (a real customer pays a service a cut to get "item not received"
+refunds; single events look honest, the tell is refund history) and `order_reset` (an order is paid, reset to "in process" and
+reassigned to a controlled driver, many times).
+
+| default | value | what it models |
+|---|---|---|
+| fraud rate | 0.025 of events | share of events inside fraud cases |
+| refund-service share of fraud events | 0.6 | the rest are order resets |
+| purchases delivered by a driver | 0.40 | |
+| honest re-dispatches paid to a second driver | 0.05 | looks like an order reset on a single event |
+| honest refunds per purchase | 0.09 | returns |
+| serial returners | 0.03 of users, 12 times the return rate | honest accounts with heavy refund history |
+| honest refunds for the full price | 0.85 | |
+| honest refunds issued at an in-store terminal | 0.10 | |
+| refund-service refunds at one of 3 insider terminals | 0.30 | recruited insiders |
+
+Labels: found by a retailer review or an undercover test buy, weeks after the refund.
+
+Both scenarios go through the same legit/fraud overlap blend as the others (section 3.6).
 
 ## 4. Label process
 

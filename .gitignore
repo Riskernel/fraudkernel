@@ -6,6 +6,7 @@ build/
 *.egg-info/
 .ipynb_checkpoints/
 site/
+.cache/
 data/
 *.parquet
 .env
@@ -14,3 +15,11 @@ data/
 # internal working files (kept locally, not published)
 CLAUDE.md
 TASKS.md
+.coverage
+
+# Sparkov proof inputs and scored copies are downloaded or derived data, never committed
+results/sparkov_scored.parquet
+
+# Internal process notes from agent runs; never ship in the public docs
+docs/lessons/
+docs/goals_prompts/

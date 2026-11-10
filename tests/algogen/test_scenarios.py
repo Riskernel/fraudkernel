@@ -4,10 +4,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from fraudlab.algogen import LLMClient, ScenarioProposal, propose_scenario, render_case, validate_scenario
-from fraudlab.algogen.demo import CASSETTES, DEMO_CASES
-from fraudlab.algogen.scenarios import AUC_CEILING, RANGES, scenario_prompt, signal_aucs
-from fraudlab.sim import SimConfig, list_scenarios
+from fraudkernel.algogen import LLMClient, ScenarioProposal, propose_scenario, render_case, validate_scenario
+from fraudkernel.algogen.demo import CASSETTES, DEMO_CASES
+from fraudkernel.algogen.scenarios import AUC_CEILING, RANGES, scenario_prompt, signal_aucs
+from fraudkernel.sim import SimConfig, list_scenarios
 
 SCEN = {"app_scam_mules": "x", "cnp_card_testing": "y"}
 
@@ -70,7 +70,7 @@ def test_signal_auc_detects_a_leaky_column():
 def test_render_case_applies_guards_and_a_leaky_world_is_refused(monkeypatch):
     good = render_case(ScenarioProposal("cnp_card_testing", {"label_maturity_days": 45}), n_events=15_000)
     assert good.accepted and good.problems == [] and good.guards.passed.all() and len(good.frame) == 15_000
-    import fraudlab.algogen.scenarios as sc
+    import fraudkernel.algogen.scenarios as sc
 
     real = sc.make
 

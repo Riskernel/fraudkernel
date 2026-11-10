@@ -97,12 +97,12 @@ A worked example on a public dataset (Sparkov, itself simulated, so this shows t
 
 | measure | value |
 |---|---|
-| recall at a 24-a-day analyst queue | 71.5% (95% CI 68.3% to 74.8%) |
+| recall at a 24-a-day analyst queue | 71.5% (95% CI 68.3% to 74.9%) |
 | recall at a 1% alert budget, random sample of the period | 71.8% |
 | recall at a 1% alert budget, latest period (same scores) | 74.1% |
-| dollar recall | 79.7% (95% CI 76.0% to 84.0%) |
-| PR-AUC (no-skill baseline 0.005) | 0.661 (95% CI 0.630 to 0.693) |
-| ROC AUC | 0.914 (95% CI 0.893 to 0.933) |
+| dollar recall | 79.7% (95% CI 75.9% to 83.8%) |
+| PR-AUC (no-skill baseline 0.005) | 0.661 (95% CI 0.627 to 0.695) |
+| ROC AUC | 0.914 (95% CI 0.892 to 0.933) |
 | Brier score / expected calibration error | 0.0028 / 0.0024 |
 
 <!-- sparkov:end -->

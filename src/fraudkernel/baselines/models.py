@@ -64,6 +64,7 @@ class GradientBoosting:
     def __init__(self, seed: int = 0, n_estimators: int = 200):
         self.seed, self.n_estimators = seed, n_estimators
         self.model = None
+        self._keep: list | None = None
 
     def fit(self, X: pd.DataFrame, y: ArrayLike) -> GradientBoosting:
         """Fit the model on features ``X`` and 0/1 labels ``y``; returns self."""
@@ -85,10 +86,12 @@ class GradientBoosting:
         except ImportError:
             from sklearn.ensemble import HistGradientBoostingClassifier
 
-            self.model = HistGradientBoostingClassifier(
-                max_iter=self.n_estimators, learning_rate=0.05, random_state=self.seed
-            )
-            self.model.fit(X.to_numpy("float64"), y)
+            # Columns that are all-NaN in the training rows carry no signal, and some
+            # scikit-learn/numpy combinations fail while binning them; drop them here
+            # and in score() so the fallback matches LightGBM, which ignores them.
+            self._keep = [c for c in X.columns if X[c].notna().any()] or list(X.columns[:1])
+            self.model = HistGradientBoostingClassifier(max_iter=self.n_estimators, learning_rate=0.05, random_state=self.seed)
+            self.model.fit(X[self._keep].to_numpy("float64"), y)
         self._constant = None if len(np.unique(y)) > 1 else float(y[0]) if len(y) else 0.0
         return self
 
@@ -98,7 +101,8 @@ class GradientBoosting:
             raise RuntimeError("call fit first")
         if self._constant is not None:  # single-class training set: nothing learned
             return np.full(len(X), self._constant)
-        return np.asarray(self.model.predict_proba(X.to_numpy("float64")))[:, 1]
+        Xs = X if self._keep is None else X[self._keep]
+        return np.asarray(self.model.predict_proba(Xs.to_numpy("float64")))[:, 1]
 
 
 class IsolationForestBaseline:

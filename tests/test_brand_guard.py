@@ -42,7 +42,7 @@ BANNED = {
     "closed math": r"semi-discrete",
     "detachment": r"\bdetachment\b",
     "from Riskernel": r"\bfrom riskernel\b",
-    "Riskernel owns a patent": r"\b(?:riskernel|fraudkernel)\b[^.\n]{0,40}\b(?:owns|uses|implements|holds)\b[^.\n]{0,30}\bpat[e]nt",
+    "Riskernel owns a patent": r"\b(?:riskernel|fraudkernel)\b[^.\n]{0,40}\b(?:owns|uses|implements|holds)\b[^.\n]{0,30}\bpat[e]nt",  # noqa: E501
 }  # fmt: skip
 
 

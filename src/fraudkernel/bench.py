@@ -108,7 +108,7 @@ def score(
         sub = pd.DataFrame({"case_id": cc, "event_time": np.arange(len(cc)), "loss_usd": 1.0, "amount": 1.0})
         return case_recall(sub[cc >= 0].reset_index(drop=True), m[cc >= 0]) if (cc >= 0).any() else float("nan")
 
-    out: dict[str, Any] = {"version": VERSION, "scenario": scenario, "seed": seed, "test_rows": len(y), "test_fraud": int(y.sum()),
+    out: dict[str, Any] = {"version": VERSION, "scenario": scenario, "seed": seed, "test_rows": len(y), "test_fraud": int(y.sum()),  # noqa: E501
                            "test_cases": int(len(set(case[case >= 0].tolist())))}  # fmt: skip
     kw = {"n_boot": 200, "seed": seed, "cluster": cluster}
     out["recall_at_budget"] = bootstrap_ci(lambda yy, ss: M.recall_at_budget(yy, ss, b), y, arr, **kw)

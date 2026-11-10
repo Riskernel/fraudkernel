@@ -55,9 +55,16 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
         f"Recall at a {pct} alert queue for the same model on the same test rows under four training protocols "
         f"(honest, matured labels, oracle labels, naive random), mean over {n_seeds} seeds, for {len(scs)} simulated scenarios"
     )
-    cnp, promo = h["cnp_card_testing"], h["promo_abuse"]
+    cnp = h["cnp_card_testing"]
     min_cases = min(min(v for v in h[sc]["test_cases"]["per_seed"] if v is not None) for sc in scs)
     cnp_case = cnp["unit_gaps"]["case_recall"]["naive_vs_honest"]
+    big = max(scs, key=lambda sc: h[sc]["gaps"]["label_delay"]["mean"])  # call out the largest label-delay cell, not a null
+    hr = results.get("headline_raw")
+    raw_sentence = (
+        f"With the raw observable columns only the same gap in `cnp_card_testing` is {_gap(hr['cnp_card_testing']['gaps']['naive_vs_honest'], True)}. "
+        if hr
+        else ""
+    )
     caption = (
         f"*Source: [notebook 01](notebooks/01_the_creditcard_csv_trap.ipynb) (a smaller documented world) and the scripted run "
         f"`scripts/make_results.py`: {backend} model, mean of {n_seeds} seeds, {events} simulated events per scenario, every "
@@ -67,7 +74,7 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
         f"{_ms(cnp['recall_oracle'])} ({cnp['test_cases']['mean']:.0f} cases per window on average). The `creditcard.csv` habit "
         f"(future neighbours in training, final labels) adds {_gap(cnp['gaps']['naive_vs_honest'], True)} at the event level and "
         f"{_gap(cnp_case, True)} at the case level (share of fraud cases with at least one alert). "
-        f"In `promo_abuse` label delay costs {_gap(promo['gaps']['label_delay'], True)} at the event level. Intervals are per cell and "
+        f"Label delay alone costs {_gap(h[big]['gaps']['label_delay'], True)} at the event level in `{big}`, the largest of the four. {raw_sentence}Intervals are per cell and "
         "uncorrected for the number of cells; where one includes 0 the table says so. AUC is high everywhere, so it does not tell "
         "the worlds apart. Recall at a fixed queue cannot exceed the maximum in the next column, which is below 1 where fraud "
         "events outnumber the queue.*"
@@ -103,6 +110,26 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
             *rows2,
         ]
     )
+    hr = results.get("headline_raw")
+    table3 = ""
+    if hr:
+        rows3 = [
+            f"| `{sc}` | {_ms(hr[sc]['recall_honest'])} | {_ms(hr[sc]['recall_matured'])} | {_ms(hr[sc]['recall_oracle'])} | "
+            f"{_ms(hr[sc]['recall_naive'])} | {_gap(hr[sc]['gaps']['label_delay'])} | {_gap(hr[sc]['gaps']['naive_vs_honest'])} | "
+            f"{_gap(h[sc]['gaps']['naive_vs_honest'])} |"
+            for sc in scs
+        ]
+        table3 = "\n".join(
+            [
+                f"The same protocols with the raw observable columns only (no rolling windows, no label feature), so no gap rests on "
+                f"one feature set. Event recall@{pct}, mean ± sd over {n_seeds} seeds:",
+                "",
+                "| scenario | raw-only honest | matured labels | oracle labels | naive random | label delay (matured minus honest) "
+                "| naive minus honest | naive minus honest, point-in-time model (table above) |",
+                "|---|---|---|---|---|---|---|---|",
+                *rows3,
+            ]
+        )
     table_note = (
         f"Mean ± sd over {n_seeds} seeds, {events} events per scenario, {backend} on point-in-time plus raw observable "
         'features. "Gap" cells are seed-paired differences with a 95% interval across seeds and a sign count; the intervals are '
@@ -118,7 +145,16 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
         f"Speed: the simulator makes a million events in about {seconds} seconds per scenario on one box CPU "
         "([results/timing_1m.json](results/timing_1m.json), `scripts/bench_sim.py`)."
     )
-    parts = [START, f"![{alt}](docs/assets/headline.gif)", caption, table, table2, table_note, speed]
+    parts = [
+        START,
+        f"![{alt}](docs/assets/headline.gif)",
+        caption,
+        table,
+        table2,
+        *([table3] if table3 else []),
+        table_note,
+        speed,
+    ]
     if creditcard:
         parts.append(render_creditcard(creditcard))
     return "\n\n".join([*parts, END])
@@ -143,11 +179,21 @@ def render_creditcard(c: dict) -> str:
             f"The random split does not read higher: the gap is {g['mean']:+.2f} [{g['lo']:+.2f}, {g['hi']:+.2f}], "
             f"positive in {g['n_positive']} of {k} seeds."
         )
+    t_sd = t.get("sd")
+    one_model = (
+        f"the time-split model is deterministic (the same {t['mean']:.2f} in every seed), "
+        if t_sd is not None and t_sd == 0
+        else "the time split varies only with the model seed, "
+    )
+    caveat = (
+        f"What this file can and cannot test: the two splits test on different rows, {one_model}and the file has final labels "
+        "over two days, so it tests neither label delay nor drift."
+    )
     return (
         f"On the real ULB `creditcard.csv` ({c['rows']:,} rows, {c['fraud']} fraud, two days; downloaded at run time, never stored "
         f"here) `scripts/creditcard_split.py` trains the same baseline twice: a random 70/30 split gives recall at "
         f"{c['budget']:.0%} of {r['mean']:.2f} (mean of {k} seeds) and a time-ordered split gives {t['mean']:.2f}. {reading} "
-        "([results/creditcard_split.json](results/creditcard_split.json))."
+        f"{caveat} ([results/creditcard_split.json](results/creditcard_split.json))."
     )
 
 

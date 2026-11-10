@@ -65,7 +65,7 @@ Rolling-window and expanding-window backtests, PR-AUC and calibration live in `f
 
 The question is what training was allowed to see, so every protocol is scored on the **same** final-period test rows
 (`fraudkernel.eval.same_test_splits`, `compare_protocols`): `honest_time` (the past, labels as known at the cutoff),
-`honest_exclude` (also drops the immature window, `immature="exclude"`, `maturity_days=30`), `matured_labels` (same rows, final
+`honest_exclude` (also drops the whole immature window, every row younger than `maturity_days=30` before the cutoff, `immature="exclude"`; dropping only the young negatives while keeping the young confirmed frauds would make the last 30 days of training 100% fraud, a time leak, so `immature="drop_negatives"` is now only an alias of `"exclude"`), `matured_labels` (same rows, final
 labels), `oracle` (same rows, ground truth) and `naive_random` (a random sample of all other rows, future included, final
 labels). Differences isolate label delay, label noise and the `creditcard.csv` habit. The older comparison scored a random 30%
 of all weeks against the last 40% of time, which are different rows with different prevalence; it is kept as `legacy_*` in

@@ -62,7 +62,7 @@ Every notebook runs with no API key and no data download. The Algogen™ recipe 
 | Audit your own model | `fraudkernel audit` reads a Parquet or CSV file of your scores, labels, event times and label times, and writes a local HTML report: whole period versus latest period (drift), recall at a daily analyst queue, label-maturity curve, dollar recall, day-clustered bootstrap intervals, a cost-optimal threshold within analyst capacity, and a provenance block. Rows with no label are dropped (or counted as legitimate) by your choice. Your data never leaves your machine. |
 | Let a generative model propose | `fraudkernel.algogen`: Algogen™ recipes where a model proposes and deterministic code decides. See below. |
 | Learn from real cases | Case notebooks that recreate real fraud patterns in the simulator and mark the first detectable signal. Facts about each case come only from the sources the notebook cites. |
-| Benchmark | `fraudkernel.bench` (`fk-bench-v0`): a frozen task spec and one `score()` function, so two people report the same number for the same model. No leaderboard. See [docs/bench.md](docs/bench.md). |
+| Benchmark | `fraudkernel.bench` (`fk-bench-v1`): a frozen task spec and one `score()` function, so two people report the same number for the same model. No leaderboard. See [docs/bench.md](docs/bench.md) and the [reference scores](results/bench_v1.md). |
 | Compare baselines | Hand rules, gradient boosting and IsolationForest, with a [reproducible score table](results/score_table.md). |
 
 Case notebooks:

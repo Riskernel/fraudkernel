@@ -119,7 +119,15 @@ GAPS = """if R is not None:
         f"**What this says.** In {len(clear)} of {2 * len(SCENARIOS)} (scenario, gap) cells the model that sees more (matured labels, or future neighbours) beats the honest one with an interval that excludes zero; "
         f"in {len(unclear)} the interval includes zero, so the data does not support a direction. The effect is world-dependent: it is largest where fraud arrives in a few short campaigns, "
         "and the number of fraud cases in a test window is small (last column above), so a single world is a noisy witness."
-    ))"""
+    ))
+    HR = R["headline_raw"]
+    rows = ["| scenario | model | honest | matured_labels | oracle | naive_random | label delay | naive minus honest |", "|---|---|---|---|---|---|---|---|"]
+    for sc in SCENARIOS:
+        for label, HH in (("point-in-time + raw", H), ("raw columns only", HR)):
+            h = HH[sc]
+            g = lambda k: f"{h['gaps'][k]['mean']:+.2f}" + (" (interval includes 0)" if h["gaps"][k]["crosses_zero"] else f" [{h['gaps'][k]['lo']:+.2f}, {h['gaps'][k]['hi']:+.2f}]")
+            rows.append(f"| `{sc}` | {label} | {f(h['recall_honest'])} | {f(h['recall_matured'])} | {f(h['recall_oracle'])} | {f(h['recall_naive'])} | {g('label_delay')} | {g('naive_vs_honest')} |")
+    display(Markdown("**The same protocols with two feature sets**, so no gap rests on one baseline. `raw columns only` has no rolling windows and no label feature:\\n\\n" + "\\n".join(rows)))"""
 
 AUCSEC = """if R is not None:
     rows = ["| scenario | AUC honest | PR-AUC honest | recall@1% honest | dollar recall (loss_usd) | case recall | median hours to first alert |", "|---|---|---|---|---|---|---|"]

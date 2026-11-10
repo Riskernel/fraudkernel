@@ -119,6 +119,22 @@ for name in s.index:
           f"admitted {int(row.admitted)}; admitted rules together alert {int(row.union_alerts)} times "
           f"with precision {row.union_precision:.2f} and recall {row.union_recall:.2f}")
 """),
+    md("""
+## 7. Positive control: the gate can say yes
+
+A gate that admits nothing cannot be told apart from a gate with no power. So here is the same code, the same precision floor
+and the same 60,000-event size on `promo_abuse`, a world where a referral ring leaves a precise trace in the referrer's
+recent activity (illustrative simulator world, not a measured one). Nothing about the gate changes.
+"""),
+    code("""
+from fraudkernel import make
+promo = make("promo_abuse", seed=0, n_events=60_000)
+control = run_gate(promo, {"enumerator": enumerator_proposer}, precision_floor=RULE_PRECISION_FLOOR, alpha=0.05, correction="holm")
+ok = control.table[control.table.status == "admitted"]
+assert len(ok) > 0, "the positive control must admit at least one rule"
+print(f"promo_abuse: {int(control.summary().loc['enumerator'].admitted)} of {int(control.summary().loc['enumerator'].proposed)} rules admitted")
+ok[["rule", "test_alerts", "test_precision", "wilson_low", "p_adjusted"]].round(3)
+"""),
     md(
         """
 Read it plainly. Every proposer was judged by the same code on the same held-out window, and the gate's precision floor counts
@@ -129,7 +145,7 @@ the bound was computed over cases those admissions did not survive, which is the
 overfit (log_amount, precision 1.00 on 34 test alerts) fails on the adjusted p-value, and the leaks are refused by name. That 34
 alerts are mostly a few card-testing bursts is why they count for little. The result is the finding, not a hedge, and it is one
 recording in one world, so a different recording, floor or world would change the counts. What does not change is that nothing
-admitted depends on trusting the proposer.
+admitted depends on trusting the proposer. Section 7 shows the same gate admitting rules in a world where a precise rule exists.
 
 **Next.** Pass your own event table to `run_gate` (it expects the columns in `fraudkernel.features.schema.Schema`), set your
 own `precision_floor`, and for live proposals build `LLMClient(mode="live")` with `pip install "fraudkernel[llm]"`

@@ -56,12 +56,14 @@ def test_naive_pool_never_contains_a_test_row(app_world):
     assert all(np.array_equal(s.test_idx, sp["honest_time"].test_idx) for s in sp.values())
 
 
-def test_drop_negatives_keeps_confirmed_young_frauds(app_world):
+def test_drop_negatives_is_the_whole_window_drop_and_never_a_fraud_only_slab(app_world):
     ex = honest_split(app_world, immature="exclude")
     dn = honest_split(app_world, immature="drop_negatives")
     base = honest_split(app_world)
-    assert len(ex.train_idx) < len(dn.train_idx) < len(base.train_idx)
-    assert dn.y_train.sum() > ex.y_train.sum()  # the confirmed young frauds stay in training
+    assert np.array_equal(ex.train_idx, dn.train_idx) and len(ex.train_idx) < len(base.train_idx)
+    t = app_world["event_time"].astype("int64").to_numpy() / 1e9
+    young = t[dn.train_idx] >= base.cutoff - 30 * 86400
+    assert not young.any(), "no row from the immature window may stay in training"
     with pytest.raises(ValueError):
         honest_split(app_world, immature="bogus")
 

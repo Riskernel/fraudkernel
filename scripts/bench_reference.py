@@ -28,8 +28,31 @@ import numpy as np
 import pandas as pd
 
 MODELS = ("hand_rules", "isolation_forest", "gb_raw", "gb_pit")
-RAW_COLS = ("amount", "geo_km", "session_sec", "category", "legacy_score", "event_type", "counterparty_type")
+RAW_NUMERIC = ("amount", "geo_km", "session_sec", "category", "legacy_score")
+RAW_CATEGORICAL = ("event_type", "counterparty_type")  # integer codes, one code per category seen in the world
+RAW_ONE_HOT = ("rail",)  # one indicator column per rail
 METRICS = ("recall_at_budget", "dollar_recall", "pr_auc", "case_recall")
+
+
+def raw_design(task) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The raw observable columns of ``task.train`` and ``task.test``, no identifiers, no time, no engineering.
+
+    Numeric columns pass through, ``event_type`` and ``counterparty_type`` become integer codes (categories taken from the
+    whole stream so train and test share one code book) and ``rail`` is one-hot. Built from the task frames themselves, so
+    nothing is lost to a name mismatch with the point-in-time frame.
+    """
+    cats = {c: pd.Categorical(task.stream[c]).categories for c in (*RAW_CATEGORICAL, *RAW_ONE_HOT)}
+
+    def build(d: pd.DataFrame) -> pd.DataFrame:
+        out = {c: d[c].to_numpy("float64") for c in RAW_NUMERIC}
+        for c in RAW_CATEGORICAL:
+            out[f"{c}_code"] = pd.Categorical(d[c], categories=cats[c]).codes.astype("float64")
+        for c in RAW_ONE_HOT:
+            for v in cats[c]:
+                out[f"{c}_{v}"] = (d[c] == v).to_numpy("float64")
+        return pd.DataFrame(out)
+
+    return build(task.train), build(task.test)
 
 
 def _fit_score(name: str, task, Xtr: pd.DataFrame, Xte: pd.DataFrame) -> np.ndarray:
@@ -37,8 +60,7 @@ def _fit_score(name: str, task, Xtr: pd.DataFrame, Xte: pd.DataFrame) -> np.ndar
 
     y = task.train["label_as_of"].to_numpy().astype(int)
     if name == "gb_raw":
-        cols = [c for c in RAW_COLS if c in Xtr.columns]
-        Xtr, Xte = Xtr[cols], Xte[cols]
+        Xtr, Xte = raw_design(task)
     model = {
         "hand_rules": HandRules,
         "isolation_forest": IsolationForestBaseline,

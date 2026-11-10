@@ -105,6 +105,30 @@ class GradientBoosting:
         return np.asarray(self.model.predict_proba(Xs.to_numpy("float64")))[:, 1]
 
 
+class GradientBoostingRaw(GradientBoosting):
+    """The same gradient boosting on the raw observable columns only: no rolling windows, no velocity, no label feature.
+
+    Used next to :class:`GradientBoosting` so a protocol gap is never reported from one feature set alone. It keeps
+    ``amount``, ``geo_km``, ``session_sec``, ``category``, ``legacy_score``, the integer-coded ``event_type`` and
+    ``counterparty_type`` and the ``rail_*`` indicators from a ``build_features(..., include_raw=True)`` frame.
+    """
+
+    name = "gradient_boosting_raw"
+    RAW = ("amount", "geo_km", "session_sec", "category", "legacy_score", "event_type_code", "counterparty_type_code")
+
+    def _raw(self, X: pd.DataFrame) -> pd.DataFrame:
+        return X[[c for c in X.columns if c in self.RAW or c.startswith("rail_")]]
+
+    def fit(self, X: pd.DataFrame, y: ArrayLike) -> GradientBoostingRaw:
+        """Fit on the raw columns of ``X``; returns self."""
+        super().fit(self._raw(X), y)
+        return self
+
+    def score(self, X: pd.DataFrame) -> np.ndarray:
+        """Risk score per row of ``X`` from its raw columns."""
+        return super().score(self._raw(X))
+
+
 class IsolationForestBaseline:
     """Unsupervised anomaly score (Liu et al. 2008); ignores labels, so it also ignores label delay."""
 

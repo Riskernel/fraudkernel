@@ -179,6 +179,18 @@ Guard: `test_app_scam_mules_not_near_perfectly_separable` requires honest AUC be
 
 The scenario builders allocated ids in blocks (legit accounts first, then attacker accounts; attacker devices from a low dense range), so the raw `account_id` alone had AUC 1.000 in two scenarios. After generation every entity id (`account_id`, `device_id`, `ip_id`, `counterparty_id`, `referrer_id`) now goes through one seeded random bijection that preserves equality across columns (a mule hop that pays an account still points at that account) and drops order. `tests` assert that no id range separates fraud from legit. This changed every world, so every number in the README, docs and notebooks was regenerated; it is a bug fix, not tuning for a headline.
 
+### 3.6c The label feature is a trailing window (run 4)
+
+`E_known_fraud` (per entity, fraud labels that have arrived) first counted every arrived label since world start. A test
+window sits later in time than the train window, so the count had a different distribution there: on `cnp_card_testing`
+seed 3 the mean of `device_id_known_fraud` was 0.063 in train and 0.186 in test, and an external review found that dropping the
+feature lifted recall at 1% from 0.36 to 0.80. It is now the count of fraud labels whose arrival time fell in the trailing
+30 days (`KNOWN_FRAUD_WINDOW`, `[t - 30 d, t)`), which is stationary once the first window has filled. The upper bound is
+still strict: a label that arrives at or after the event time is never read (`tests/ml/test_features_leakage.py` rewrites the
+future and checks nothing moves). `tests/test_round4.py::test_known_fraud_is_stationary_between_train_and_test` compares the
+test mean with the train mean after the warm-up on a simulated world and also checks that the old cumulative count fails the
+same comparison. The window is a modelling choice made for stationarity, not tuned on any result.
+
 ### 3.7 `credit_bust_out` and `refund_abuse`
 
 Both were added in v0.2. Every value below is **illustrative**, set for plausibility and fixed before any notebook that uses

@@ -13,11 +13,15 @@ scenario's test window (``test_cases`` is reported with every score and recorded
 
 ``train`` and ``test`` hold only observable columns (:data:`fraudkernel.FEATURE_COLUMNS` plus ``event_id``). ``train`` has a
 ``label_as_of`` column: the label a team could see at the cutoff, with unarrived labels counted as legitimate (the
-``honest_time`` protocol). ``test`` has no label and no truth column. ``task.labels`` is the label stream: for every
-event whose label arrives before the end of the world, ``(event_id, label, label_time)``. Labels arriving after the cutoff
-are the ones a production system would see during the test window; a feature may use a label only for events later than
-its ``label_time`` (``build_features`` applies that rule). ``task.stream`` is every observable event of the world (a
-feature store sees the whole stream, not only the rows scored).
+``honest_time`` protocol). ``test`` has no label and no truth column. ``task.labels`` holds the labels that had
+arrived by the cutoff,
+``(event_id, label, label_time)``; none of them belongs to a test row (a test row's own label arrives after it happens), so
+a plain ``event_id`` join of ``task.labels`` onto ``task.test`` returns nothing. ``task.label_stream`` is the whole label
+feed through the end of the world, which is what a production feature store sees during the test window. It does contain
+the label of every test row that ever gets one, so never join it to the row it labels (worth about 0.87 recall@1% on
+``ato_payout_change``); use ``task.labels_before(t)`` or ``task.attach_labels(rows)``, which apply the arrival-time rule
+(a label may be used only for events later than its ``label_time``, as ``build_features`` does). ``task.stream`` is every
+observable event of the world (a feature store sees the whole stream, not only the rows scored).
 
 This is an honour-system yardstick: the simulator is open and deterministic, so ``fraudkernel.make(scenario, seed)``
 returns the truth, which is exactly what ``score()`` joins to. Do not train on it. Identifiers are fair game as identities
@@ -40,6 +44,7 @@ from .eval import metrics as M
 from .eval.cases import case_recall, dollars_prevented_before_exit
 from .eval.splits import same_test_splits
 from .eval.stats import bootstrap_ci
+from .features.schema import to_seconds
 from .sim import make
 
 VERSION = "fk-bench-v1"
@@ -69,17 +74,32 @@ class BenchTask:
     train: pd.DataFrame  # observable columns + label_as_of (0/1)
     test: pd.DataFrame  # observable columns only; row order is the order scores must come back in
     cutoff: float
-    labels: pd.DataFrame  # label stream: event_id, label (observed), label_time, for every label that ever arrives
+    labels: pd.DataFrame  # labels that had arrived by the cutoff: event_id, label (observed), label_time
+    label_stream: pd.DataFrame  # every label that ever arrives (includes test rows' own labels: join with the arrival rule)
     stream: pd.DataFrame  # every observable event of the world, in time order (what a feature store sees)
 
     @property
     def frame(self) -> pd.DataFrame:
         """The whole stream with ``observed_label`` and ``label_time`` merged in, ready for ``build_features``."""
-        lab = self.labels.set_index("event_id")
+        lab = self.label_stream.set_index("event_id")
         f = self.stream.copy()
         f["observed_label"] = f["event_id"].map(lab["label"])
         f["label_time"] = f["event_id"].map(lab["label_time"])
         return f
+
+    def labels_before(self, t: Any) -> pd.DataFrame:
+        """Labels from the stream that had arrived strictly before ``t``: the only ones a system could use at time ``t``."""
+        ts = to_seconds(self.label_stream["label_time"])
+        return self.label_stream.loc[ts < float(to_seconds(pd.Series([t]))[0])].reset_index(drop=True)
+
+    def attach_labels(self, rows: pd.DataFrame) -> pd.Series:
+        """What each row of ``rows`` (needs ``event_id`` and ``event_time``) could have known about itself: its own label if
+        it arrived strictly before the row's ``event_time``, else NaN. A label arrives after its event, so for real rows this
+        is always NaN. It is the safe way to join labels onto rows; the plain ``event_id`` join of the stream is a leak."""
+        lab = self.label_stream.set_index("event_id")
+        arrive = to_seconds(rows["event_id"].map(lab["label_time"]))
+        known = arrive < to_seconds(rows["event_time"])
+        return pd.Series(np.where(known, rows["event_id"].map(lab["label"]), np.nan), index=rows.index, name="label_known")
 
     def features(self, **kwargs: Any) -> tuple[pd.DataFrame, pd.DataFrame]:
         """Point-in-time features (``build_features`` with the label stream) for the train rows and the test rows."""
@@ -110,16 +130,25 @@ def load(scenario: str, seed: int = 0, *, n_events: int | None = None) -> BenchT
     train["label_as_of"] = sp.y_train
     test = df.iloc[sp.test_idx][cols].copy()
     arrived = df["label_time"].notna() & df["observed_label"].notna()
-    labels = pd.DataFrame(
+    label_stream = pd.DataFrame(
         {
             "event_id": df.loc[arrived, "event_id"].to_numpy(),
             "label": df.loc[arrived, "observed_label"].to_numpy().astype(int),
             "label_time": df.loc[arrived, "label_time"].to_numpy(),
         }
     )
+    known = to_seconds(label_stream["label_time"]) <= float(sp.cutoff or 0.0)
+    labels = label_stream[known].reset_index(drop=True)  # nothing here belongs to a test row: those labels arrive later
     stream = df[cols].reset_index(drop=True)
     return BenchTask(
-        scenario, seed, train.reset_index(drop=True), test.reset_index(drop=True), float(sp.cutoff or 0.0), labels, stream
+        scenario,
+        seed,
+        train.reset_index(drop=True),
+        test.reset_index(drop=True),
+        float(sp.cutoff or 0.0),
+        labels,
+        label_stream,
+        stream,
     )
 
 

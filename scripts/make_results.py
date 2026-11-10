@@ -29,6 +29,9 @@ import pandas as pd
 
 HEADLINE_SCENARIOS = ["app_scam_mules", "ato_payout_change", "cnp_card_testing", "promo_abuse"]
 HEADLINE_BASELINE = "gradient_boosting"
+RAW_BASELINE = (
+    "gradient_boosting_raw"  # the same protocols with raw observable columns only: no headline rests on one feature set
+)
 SCHEMA_VERSION = 2
 PROTOCOL_TAGS = {
     "honest_time": "honest",
@@ -111,13 +114,13 @@ def _paired(da: np.ndarray, db: np.ndarray) -> dict[str, Any]:
     return sp
 
 
-def headline(per_seed: pd.DataFrame, budget: float) -> dict[str, dict[str, Any]]:
+def headline(per_seed: pd.DataFrame, budget: float, baseline: str = HEADLINE_BASELINE) -> dict[str, dict[str, Any]]:
     """Gradient boosting on the same test rows: spread over seeds per protocol and metric, plus paired protocol gaps.
 
     ``gaps`` are seed-paired differences (a minus b) with their own 95% interval; ``crosses_zero`` is true when that
     interval includes 0, so the text must not claim a direction.
     """
-    g = per_seed[per_seed.baseline == HEADLINE_BASELINE].copy()
+    g = per_seed[per_seed.baseline == baseline].copy()
     g["max_recall"] = np.minimum(1.0, np.ceil(budget * g["n_test"]) / g["test_fraud"])
     g["test_prevalence"] = g["test_fraud"] / g["n_test"]
     out: dict[str, dict[str, Any]] = {}
@@ -210,6 +213,8 @@ def build(
         "scenarios": scenarios,
         "headline_scenarios": HEADLINE_SCENARIOS,
         "headline": headline(per_seed, budget),
+        "headline_raw_model": RAW_BASELINE,
+        "headline_raw": headline(per_seed, budget, RAW_BASELINE),
         "legacy_headline": legacy_headline(per_seed),
         "label_maturity": label_maturity(n_events),
         "score_table": [{k: _clean(v) for k, v in r.items()} for r in mean.to_dict("records")],

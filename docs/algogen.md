@@ -22,7 +22,8 @@ Three things hold for every recipe:
 3. **No API key needed.** Each notebook replays recorded responses (cassettes) shipped in the package. The LLM client
    behind them is provider-agnostic (the Anthropic SDK or any OpenAI-compatible endpoint), defaults to Claude Sonnet 5.5,
    keeps a response cache and enforces a hard dollar cap. The cassettes were recorded once through a subscription gateway.
-   Their metadata notes the gateway's own preamble, which counts toward the prompt.
+   Their metadata notes that the gateway adds a fixed preamble of about 490 tokens to every request (so recorded input token
+   counts include it); the recipe does not add it.
 
 `fraudkernel recipes` lists the recipes that ship in your installed version. The install needs the `llm` extra only for live
 calls: `pip install "fraudkernel[llm]"`.

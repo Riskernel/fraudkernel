@@ -44,7 +44,17 @@ METRIC_KEYS = {
     "dollar_recall": "dollar_recall",
     "case_recall": "case_recall",
     "time_to_first_alert_h": "time_to_first_alert_h",
+    "case_within_1h": "case_within_1h",
+    "case_within_24h": "case_within_24h",
+    "case_before_exit": "case_before_exit",
 }
+# metrics that also get seed-paired protocol gaps (the event-level recall gap is `gaps`; these are `unit_gaps`)
+UNIT_GAP_METRICS = {
+    "dollar_recall": "dollar_recall",
+    "case_recall": "case_recall",
+    "case_before_exit": "case_before_exit",
+}
+UNIT_GAPS = [("naive_vs_honest", "naive_random", "honest_time"), ("label_delay", "matured_labels", "honest_time")]
 GAPS = [
     ("label_delay", "matured_labels", "honest_time"),
     ("label_noise", "oracle", "matured_labels"),
@@ -91,6 +101,16 @@ def _spread(v: np.ndarray) -> dict[str, Any]:
             "n_seeds": n, "per_seed": [_clean(x) for x in v]}  # fmt: skip
 
 
+def _paired(da: np.ndarray, db: np.ndarray) -> dict[str, Any]:
+    """Seed-paired difference a minus b: spread, whether its interval includes 0, and how many seeds are above 0."""
+    sp = _spread(da - db)
+    sp["crosses_zero"] = bool(sp["lo"] is None or sp["lo"] <= 0 <= sp["hi"])
+    d = np.asarray(da - db, dtype="float64")
+    sp["n_positive"] = int((d > 0).sum())
+    sp["n_negative"] = int((d < 0).sum())
+    return sp
+
+
 def headline(per_seed: pd.DataFrame, budget: float) -> dict[str, dict[str, Any]]:
     """Gradient boosting on the same test rows: spread over seeds per protocol and metric, plus paired protocol gaps.
 
@@ -118,9 +138,14 @@ def headline(per_seed: pd.DataFrame, budget: float) -> dict[str, dict[str, Any]]
         for gname, a, b in GAPS:
             da = gs[gs.protocol == a].sort_values("seed")["recall_at_budget"].to_numpy()
             db = gs[gs.protocol == b].sort_values("seed")["recall_at_budget"].to_numpy()
-            sp = _spread(da - db)
-            sp["crosses_zero"] = bool(sp["lo"] is None or sp["lo"] <= 0 <= sp["hi"])
-            row["gaps"][gname] = sp
+            row["gaps"][gname] = _paired(da, db)
+        row["unit_gaps"] = {}
+        for mkey, mname in UNIT_GAP_METRICS.items():
+            row["unit_gaps"][mname] = {}
+            for gname, a, b in UNIT_GAPS:
+                da = gs[gs.protocol == a].sort_values("seed")[mkey].to_numpy()
+                db = gs[gs.protocol == b].sort_values("seed")[mkey].to_numpy()
+                row["unit_gaps"][mname][gname] = _paired(da, db)
         out[sc] = row
     return out
 
@@ -129,6 +154,8 @@ def legacy_headline(per_seed: pd.DataFrame) -> dict[str, dict[str, Any]]:
     """The older comparison (naive on a random 30% of all weeks, honest on the last 40%), kept as a secondary view."""
     g = per_seed[(per_seed.baseline == HEADLINE_BASELINE) & per_seed.protocol.str.startswith("legacy_")]
     out: dict[str, dict[str, Any]] = {}
+    if g.empty:
+        return out
     for sc in HEADLINE_SCENARIOS:
         gs = g[g.scenario == sc]
         out[sc] = {
@@ -154,10 +181,24 @@ def label_maturity(n_events: int) -> dict[str, float]:
     }
 
 
-def build(n_events: int, seeds: tuple[int, ...], budget: float = 0.01) -> tuple[dict[str, Any], pd.DataFrame]:
+def backend() -> dict[str, str]:
+    """Which gradient-boosting library produced the numbers (LightGBM when installed, else scikit-learn)."""
+    try:
+        import lightgbm
+
+        return {"name": "lightgbm", "version": lightgbm.__version__}
+    except ImportError:
+        import sklearn
+
+        return {"name": "sklearn.HistGradientBoostingClassifier", "version": sklearn.__version__}
+
+
+def build(
+    n_events: int, seeds: tuple[int, ...], budget: float = 0.01, scenarios: list[str] | None = None, legacy: bool = True
+) -> tuple[dict[str, Any], pd.DataFrame, pd.DataFrame]:
     st = _load_score_table()
-    scenarios = st.scenario_names()
-    per_seed, mean = st.build_table_seeds(scenarios, seeds, n_events, budget)
+    scenarios = scenarios or st.scenario_names()
+    per_seed, mean = st.build_table_seeds(scenarios, seeds, n_events, budget, legacy)
     results = {
         "schema_version": SCHEMA_VERSION,
         "generator": "scripts/make_results.py",
@@ -165,13 +206,15 @@ def build(n_events: int, seeds: tuple[int, ...], budget: float = 0.01) -> tuple[
         "seeds": list(seeds),
         "budget": budget,
         "headline_model": HEADLINE_BASELINE,
+        "gradient_boosting_backend": backend(),
+        "scenarios": scenarios,
         "headline_scenarios": HEADLINE_SCENARIOS,
         "headline": headline(per_seed, budget),
         "legacy_headline": legacy_headline(per_seed),
         "label_maturity": label_maturity(n_events),
         "score_table": [{k: _clean(v) for k, v in r.items()} for r in mean.to_dict("records")],
     }
-    return results, mean
+    return results, mean, per_seed
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -180,14 +223,17 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--seeds", type=int, nargs="+", default=list(range(10)))
     ap.add_argument("--budget", type=float, default=0.01)
     ap.add_argument("--out", default="results")
+    ap.add_argument("--scenarios", nargs="+", default=None, help="default: every scenario")
+    ap.add_argument("--no-legacy", action="store_true", help="skip the older random-30%%-versus-last-40%% rows")
     a = ap.parse_args(argv)
 
-    results, mean = build(a.n_events, tuple(a.seeds), a.budget)
+    results, mean, per_seed = build(a.n_events, tuple(a.seeds), a.budget, a.scenarios, not a.no_legacy)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "results.json").write_text(json.dumps(results, indent=2, allow_nan=False) + "\n")
     st = _load_score_table()
     mean.to_csv(out / "score_table.csv", index=False, float_format="%.6f")
+    per_seed.to_csv(out / "per_seed.csv", index=False, float_format="%.6f")  # every row, so rendering never needs a refit
     (out / "score_table.md").write_text(st.render_markdown(mean, a.budget, a.n_events, a.seeds))
     print(f"wrote {out / 'results.json'}, {out / 'score_table.csv'}, {out / 'score_table.md'}")
 

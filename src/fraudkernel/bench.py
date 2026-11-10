@@ -1,22 +1,35 @@
-"""``fk-bench-v0``: a frozen benchmark task, so two people can report the same number for the same model.
+"""``fk-bench-v1``: a frozen benchmark task, so two people can report the same number for the same model.
 
 The spec is fixed: scenarios, seeds, event count, split, alert budget, label view and metrics. Change any of it and the
 version string changes, so a score is always tied to a spec. There is no leaderboard; this is a yardstick.
+``fk-bench-v0`` (100,000 events, 5 seeds, no label stream) is superseded: a test window held 2 to 6 fraud cases, so
+case recall read 1.000 for every model and two models could not be told apart. v1 has at least 30 fraud cases in every
+scenario's test window (``test_cases`` is reported with every score and recorded in ``results/bench_v1.md``) and 10 seeds.
 
     task = bench.load("cnp_card_testing", seed=0)        # task.train (labels as of the cutoff), task.test (no truth)
+    X_train, X_test = task.features(include_raw=True)    # the repo's own point-in-time features, label stream included
     scores = my_model(task.train, task.test)             # one score per test row, higher = riskier
     bench.score("cnp_card_testing", 0, scores)           # recall@1%, dollar recall (loss_usd), PR-AUC, case recall, CIs
 
 ``train`` and ``test`` hold only observable columns (:data:`fraudkernel.FEATURE_COLUMNS` plus ``event_id``). ``train`` has a
 ``label_as_of`` column: the label a team could see at the cutoff, with unarrived labels counted as legitimate (the
-``honest_time`` protocol). ``test`` has no label and no truth column. Scoring regenerates the world from the seed and
-compares your scores to ground truth, so the answer key never ships with the task.
+``honest_time`` protocol). ``test`` has no label and no truth column. ``task.labels`` is the label stream: for every
+event whose label arrives before the end of the world, ``(event_id, label, label_time)``. Labels arriving after the cutoff
+are the ones a production system would see during the test window; a feature may use a label only for events later than
+its ``label_time`` (``build_features`` applies that rule). ``task.stream`` is every observable event of the world (a
+feature store sees the whole stream, not only the rows scored).
+
+This is an honour-system yardstick: the simulator is open and deterministic, so ``fraudkernel.make(scenario, seed)``
+returns the truth, which is exactly what ``score()`` joins to. Do not train on it. Identifiers are fair game as identities
+(a taken-over account or device recurs across the cutoff, as a blocklist would see it), not as ordinal values: their numbers
+carry no order by construction (a seeded permutation, ``fraudkernel.sim.core._permute_ids``).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any
 
 import numpy as np
@@ -29,18 +42,20 @@ from .eval.splits import same_test_splits
 from .eval.stats import bootstrap_ci
 from .sim import make
 
-VERSION = "fk-bench-v0"
+VERSION = "fk-bench-v1"
 SPEC: dict[str, Any] = {
     "version": VERSION,
     "scenarios": ("cnp_card_testing", "app_scam_mules", "ato_payout_change", "promo_abuse"),
-    "seeds": (0, 1, 2, 3, 4),
-    "n_events": 100_000,
+    "seeds": tuple(range(10)),
+    "n_events": 2_000_000,
+    "min_test_cases": 30,  # every scenario and seed has at least this many whole fraud cases in the test window
     "train_frac": 0.6,  # cutoff = this quantile of event time; train = the past, test = a random half of the rest
     "test_share": 0.5,
     "budget": 0.01,  # share of test rows the queue can review
     "label_view": "labels as known at the cutoff; unarrived labels look legitimate (honest_time)",
     "metrics": ("recall_at_budget", "dollar_recall", "pr_auc", "case_recall"),
     "dollar_weight": "loss_usd",
+    "test_unit": "whole fraud cases (case_id); legitimate events sampled one by one; cases that began before the cutoff are not tested",  # noqa: E501
     "ci": "95% percentile bootstrap, 200 resamples, whole fraud cases and whole accounts resampled",
 }
 
@@ -54,8 +69,31 @@ class BenchTask:
     train: pd.DataFrame  # observable columns + label_as_of (0/1)
     test: pd.DataFrame  # observable columns only; row order is the order scores must come back in
     cutoff: float
+    labels: pd.DataFrame  # label stream: event_id, label (observed), label_time, for every label that ever arrives
+    stream: pd.DataFrame  # every observable event of the world, in time order (what a feature store sees)
+
+    @property
+    def frame(self) -> pd.DataFrame:
+        """The whole stream with ``observed_label`` and ``label_time`` merged in, ready for ``build_features``."""
+        lab = self.labels.set_index("event_id")
+        f = self.stream.copy()
+        f["observed_label"] = f["event_id"].map(lab["label"])
+        f["label_time"] = f["event_id"].map(lab["label_time"])
+        return f
+
+    def features(self, **kwargs: Any) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """Point-in-time features (``build_features`` with the label stream) for the train rows and the test rows."""
+        from .features import build_features
+
+        f = self.frame
+        X = build_features(f, **kwargs)
+        X.index = pd.Index(f["event_id"].to_numpy())
+        return X.loc[self.train["event_id"].to_numpy()].reset_index(drop=True), X.loc[
+            self.test["event_id"].to_numpy()
+        ].reset_index(drop=True)
 
 
+@lru_cache(maxsize=2)
 def _world(scenario: str, seed: int, n_events: int | None) -> tuple[pd.DataFrame, Any]:
     if scenario not in SPEC["scenarios"]:
         raise ValueError(f"unknown benchmark scenario {scenario!r}; choose from {list(SPEC['scenarios'])}")
@@ -71,7 +109,18 @@ def load(scenario: str, seed: int = 0, *, n_events: int | None = None) -> BenchT
     train = df.iloc[sp.train_idx][cols].copy()
     train["label_as_of"] = sp.y_train
     test = df.iloc[sp.test_idx][cols].copy()
-    return BenchTask(scenario, seed, train.reset_index(drop=True), test.reset_index(drop=True), float(sp.cutoff or 0.0))
+    arrived = df["label_time"].notna() & df["observed_label"].notna()
+    labels = pd.DataFrame(
+        {
+            "event_id": df.loc[arrived, "event_id"].to_numpy(),
+            "label": df.loc[arrived, "observed_label"].to_numpy().astype(int),
+            "label_time": df.loc[arrived, "label_time"].to_numpy(),
+        }
+    )
+    stream = df[cols].reset_index(drop=True)
+    return BenchTask(
+        scenario, seed, train.reset_index(drop=True), test.reset_index(drop=True), float(sp.cutoff or 0.0), labels, stream
+    )
 
 
 def score(

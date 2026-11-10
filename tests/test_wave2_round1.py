@@ -67,6 +67,13 @@ def test_permutation_keeps_equalities_and_minus_one():
     assert all(np.array_equal(d[k], e[k]) for k in d)  # seeded
 
 
+# measured AUC at the test world's seed 0 (scripts/guard in handoff log) plus 0.03 headroom; ceilings per scenario
+GUARD_MEASURED = {
+    "cnp_card_testing": 0.8184, "app_scam_mules": 0.7569, "ato_payout_change": 0.835,
+    "promo_abuse": 0.9047, "credit_bust_out": 0.8949, "refund_abuse": 0.9322,
+}  # fmt: skip
+
+
 def test_shallow_model_on_raw_columns_stays_below_ceiling(worlds):
     """Multivariate realism guard: a depth-3 tree on raw observable columns only (no ids) must not near-perfectly separate."""
     for sc, df in worlds.items():
@@ -76,7 +83,7 @@ def test_shallow_model_on_raw_columns_stays_below_ceiling(worlds):
         cut = int(len(df) * 0.6)
         m = DecisionTreeClassifier(max_depth=3, random_state=0).fit(X.iloc[:cut].fillna(-1), df.is_fraud.iloc[:cut])
         auc = roc_auc_score(df.is_fraud.iloc[cut:], m.predict_proba(X.iloc[cut:].fillna(-1))[:, 1])
-        assert auc < 0.985, (sc, auc)
+        assert auc < GUARD_MEASURED.get(sc, 0.955) + 0.03, (sc, auc)
 
 
 def test_roles_and_observable_view(tmp_path):
@@ -172,9 +179,11 @@ def test_case_metrics_hand_computed():
     assert case_recall(df, alerts) == 0.5  # case 0 alerted, case 1 not
     tt = time_to_first_alert(df, alerts)
     assert tt["median_hours"] == 1.0 and tt["share_alerted"] == 0.5
-    assert dollars_prevented_before_exit(df, alerts) == 0.0  # loss sits on hop 0, before the alert
+    assert dollars_prevented_before_exit(df, alerts) == pytest.approx(
+        10 / 30
+    )  # case 0 alerted on hop 1 of 0..2: its $10 was still stoppable
     early = np.array([True, False, False, True, False, False])
-    assert dollars_prevented_before_exit(df, early) == 0.0
+    assert dollars_prevented_before_exit(df, early) == pytest.approx(1.0)  # both cases alerted before their last event
     assert case_recall(df.iloc[[5]].reset_index(drop=True), np.array([True])) != case_recall(
         df.iloc[[5]].reset_index(drop=True), np.array([True])
     )  # NaN: no case
@@ -262,12 +271,12 @@ def test_audit_report_names_drift_not_leakage_and_carries_provenance(tmp_path):
 
 # ---- D11: benchmark
 def test_bench_spec_load_score():
-    assert bench.spec()["version"] == "fk-bench-v0"
+    assert bench.spec()["version"] == "fk-bench-v1"
     task = bench.load("cnp_card_testing", 0, n_events=5000)
     assert not set(TRUTH_COLUMNS) & set(task.test.columns) and "label_as_of" in task.train.columns
     assert "label_as_of" not in task.test.columns
     r = bench.score("cnp_card_testing", 0, np.random.default_rng(0).random(len(task.test)), n_events=5000)
-    assert r["version"] == "fk-bench-v0" and 0 <= r["recall_at_budget"]["estimate"] <= 1
+    assert r["version"] == "fk-bench-v1" and 0 <= r["recall_at_budget"]["estimate"] <= 1
     frame = pd.DataFrame({"event_id": task.test.event_id, "score": np.arange(len(task.test), dtype=float)})
     assert bench.score("cnp_card_testing", 0, frame, n_events=5000)["test_rows"] == len(task.test)
     with pytest.raises(ValueError):

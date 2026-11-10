@@ -90,10 +90,10 @@ else:
     H = R["headline"]
     n_seeds = len(R["seeds"])
     f = lambda d: f"{d['mean']:.2f} ± {d['sd']:.2f}"
-    rows = ["| scenario | honest | honest_exclude | matured_labels | oracle | naive_random | test fraud events | test fraud cases |", "|---|---|---|---|---|---|---|---|"]
+    rows = ["| scenario | honest | honest_exclude | matured_labels | oracle | naive_random | max recall | test fraud events | test fraud cases (min) |", "|---|---|---|---|---|---|---|---|---|---|"]
     for sc in SCENARIOS:
         h = H[sc]
-        rows.append(f"| `{sc}` | {f(h['recall_honest'])} | {f(h['recall_honest_exclude'])} | {f(h['recall_matured'])} | {f(h['recall_oracle'])} | {f(h['recall_naive'])} | {h['test_fraud']['mean']:.0f} | {h['test_cases']['mean']:.1f} |")
+        rows.append(f"| `{sc}` | {f(h['recall_honest'])} | {f(h['recall_honest_exclude'])} | {f(h['recall_matured'])} | {f(h['recall_oracle'])} | {f(h['recall_naive'])} | {f(h['max_recall'])} | {h['test_fraud']['mean']:.0f} | {h['test_cases']['mean']:.1f} ({min(h['test_cases']['per_seed']):.0f}) |")
     display(Markdown(f"Recall at a 1% queue, mean ± sd over {n_seeds} seeds ({R['n_events']:,} events per world), gradient boosting, same test rows within a seed:\\n\\n" + "\\n".join(rows)))"""
 
 GAPS = """if R is not None:
@@ -104,9 +104,15 @@ GAPS = """if R is not None:
         cells = []
         for k in names:
             g = H[sc]["gaps"][k]
-            cells.append(f"{g['mean']:+.2f} [{g['lo']:+.2f}, {g['hi']:+.2f}]" + (" (interval includes 0)" if g["crosses_zero"] else ""))
+            cells.append(f"{g['mean']:+.2f} [{g['lo']:+.2f}, {g['hi']:+.2f}]" + (" (interval includes 0)" if g["crosses_zero"] else "") + f"; {g['n_positive']} of {g['n_seeds']} seeds positive")
         rows.append(f"| `{sc}` | " + " | ".join(cells) + " |")
-    display(Markdown("Seed-paired differences in recall with a 95% interval across seeds:\\n\\n" + "\\n".join(rows)))
+    display(Markdown("Seed-paired differences in event-level recall with a 95% interval across seeds (per cell, uncorrected for the number of cells):\\n\\n" + "\\n".join(rows)))
+    rows = ["| scenario | case recall, naive minus honest | case recall, label delay | dollar recall, naive minus honest |", "|---|---|---|---|"]
+    for sc in SCENARIOS:
+        U = H[sc]["unit_gaps"]
+        cell = lambda g: f"{g['mean']:+.2f}" + (" (interval includes 0)" if g["crosses_zero"] else f" [{g['lo']:+.2f}, {g['hi']:+.2f}]") + f"; {g['n_positive']} of {g['n_seeds']} seeds positive"
+        rows.append(f"| `{sc}` | {cell(U['case_recall']['naive_vs_honest'])} | {cell(U['case_recall']['label_delay'])} | {cell(U['dollar_recall']['naive_vs_honest'])} |")
+    display(Markdown("The same gaps at the unit of a fraud case (caught if any event is alerted) and of dollars:\\n\\n" + "\\n".join(rows)))
     clear = [(sc, k) for sc in SCENARIOS for k in ("label_delay", "naive_vs_honest") if not H[sc]["gaps"][k]["crosses_zero"] and H[sc]["gaps"][k]["mean"] > 0]
     unclear = [(sc, k) for sc in SCENARIOS for k in ("label_delay", "naive_vs_honest") if H[sc]["gaps"][k]["crosses_zero"]]
     display(Markdown(
@@ -177,6 +183,23 @@ else:
     frames[0].save(out / "headline.gif", save_all=True, append_images=frames[1:], duration=[2600, 3200, 2600], loop=0, optimize=True)
     print("wrote", out / "headline.gif", [fr.size for fr in frames])"""
 
+CC = """# The real creditcard.csv: scripts/creditcard_split.py downloads it from OpenML at run time and writes results/creditcard_split.json.
+cc_path = next((p for p in (Path("results/creditcard_split.json"), Path("../results/creditcard_split.json")) if p.exists()), None)
+if cc_path is None:
+    display(Markdown("`results/creditcard_split.json` is not next to this notebook. Run `python scripts/creditcard_split.py` (needs network)."))
+else:
+    C = json.loads(cc_path.read_text())
+    g = C["gap_random_minus_time"]["recall"]
+    r, t = C["random"]["recall_at_budget"], C["time"]["recall_at_budget"]
+    verdict = ("its interval across seeds includes 0, so on this file the effect is not detected" if g["crosses_zero"]
+               else f"interval [{g['lo']:+.2f}, {g['hi']:+.2f}]")
+    display(Markdown(
+        f"Real ULB data ({C['rows']:,} rows, {C['fraud']} fraud, two days), same baseline, recall at a {C['budget']:.0%} queue: random 70/30 split "
+        f"**{r['mean']:.2f}**, time-ordered split **{t['mean']:.2f}** (mean of {len(C['seeds'])} seeds). Random minus time is {g['mean']:+.2f}; {verdict}. "
+        "The two splits also test on different rows, so this is a check of the habit on real data, not a clean measurement of leakage. "
+        "The simulated worlds above are where the protocols share a test set."
+    ))"""
+
 TAKE = """## What to take away
 
 * Do not report AUC alone. Report recall at the alert budget your team can review, dollar-weighted recall on actual loss, case recall, and false positives per true positive, from a time split that says how it treats immature labels.
@@ -189,7 +212,7 @@ Simulator defaults are illustrative, not measured on any institution. By Amir Sh
 
 def build() -> nbf.NotebookNode:
     old = nbf.read(NB, as_version=4)
-    keep = {i: old.cells[i] for i in (3, 4, 12)}
+    keep = {i: old.cells[i] for i in (3, 4, 13)}
     md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
     cells = [
         md(INTRO),
@@ -205,11 +228,13 @@ def build() -> nbf.NotebookNode:
         md("## 4. What AUC hides"),
         code(AUCSEC),
         md("## 5. Why label delay matters: what the model can see on retrain day"),
-        code("res0 = df\n" + "".join(keep[12].source).split("res0 = df\n", 1)[1]),
+        code("res0 = df\n" + "".join(keep[13].source).split("res0 = df\n", 1)[1]),
         md("## 6. Recall per typology at a 1% budget (honest, this world)"),
         code(TYP),
         md("## 7. The headline picture (also the README animation)"),
         code(PICTURE),
+        md("## 8. The same comparison on the real creditcard.csv"),
+        code(CC),
         md(TAKE),
     ]
     # the live cell needs `df`; cell 3 defines it. Setup first, world second.

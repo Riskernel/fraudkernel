@@ -69,21 +69,25 @@ def honest_split(
     * test = events with ``cutoff + gap <= time`` (and ``< test_end`` if given), scored
       against ground truth.
     * ``immature="negative"`` (default) keeps every training row, so a fraud whose label has not arrived looks
-      legitimate. ``immature="exclude"`` drops training rows younger than ``maturity_days`` before the cutoff,
-      which is what teams do in practice: their label is not settled yet, so they do not train on it.
+      legitimate. ``immature="exclude"`` drops every training row younger than ``maturity_days`` before the cutoff,
+      confirmed frauds included. ``immature="drop_negatives"`` is the usual practice: it drops only the young rows whose
+      label is still negative (unsettled, so not trusted) and keeps the young rows already confirmed as fraud.
     ``cutoff`` defaults to the ``train_frac`` quantile of event time.
     """
-    if immature not in ("negative", "exclude"):
-        raise ValueError("immature must be 'negative' or 'exclude'")
+    if immature not in ("negative", "exclude", "drop_negatives"):
+        raise ValueError("immature must be 'negative', 'exclude' or 'drop_negatives'")
     t = to_seconds(df[schema.time])
     if t.size == 0:
         raise ValueError("empty frame")
     if cutoff is None:
         cutoff = float(np.quantile(t, train_frac))
     train_mask = t < cutoff
-    if immature == "exclude":
+    young = np.zeros(t.shape, dtype=bool)
+    if immature != "negative":
         window = min(maturity_days * 86400.0, 0.5 * (cutoff - float(t.min())))  # never more than half the history
-        train_mask &= t < cutoff - window
+        young = t >= cutoff - window
+        if immature == "exclude":
+            train_mask &= ~young
     if train_start is not None:
         train_mask &= t >= train_start
     train_idx = np.flatnonzero(train_mask)
@@ -98,8 +102,31 @@ def honest_split(
         lt = to_seconds(df[schema.label_time])
         visible = np.isfinite(lt) & (lt <= cutoff)
         y = np.where(visible, y, 0)
+    if immature == "drop_negatives":
+        train_mask &= ~(young & (y == 0))
+        train_idx = np.flatnonzero(train_mask)
     truth = df[schema.is_fraud].to_numpy().astype(int)
     return Split("honest_time", train_idx, test_idx, y[train_idx], truth[test_idx], cutoff)
+
+
+def _sample_test_units(
+    df: pd.DataFrame, t: np.ndarray, final: np.ndarray, cutoff: float, share: float, rng: np.random.Generator, schema: Schema
+) -> np.ndarray:
+    """Test rows: whole fraud cases that start in the final period plus legitimate events, each unit kept with prob ``share``."""
+    if schema.case not in df.columns:  # no case structure to protect: sample rows
+        keep = rng.random(final.size) < share
+        return final[keep] if keep.any() else final[:1]
+    case = df[schema.case].to_numpy()
+    first = pd.Series(t).groupby(case).min()  # first event time per case id (-1 holds every non-case row)
+    c = case[final]
+    is_case = c >= 0
+    complete = np.ones(final.size, dtype=bool)
+    complete[is_case] = first.reindex(c[is_case]).to_numpy() >= cutoff  # drop cases that began before the cutoff
+    cases = np.unique(c[is_case & complete])
+    chosen_cases = cases[rng.random(cases.size) < share]
+    keep = np.where(is_case, np.isin(c, chosen_cases), rng.random(final.size) < share) & complete
+    out = final[keep]
+    return out if out.size else final[:1]
 
 
 PROTOCOLS = ("honest_time", "honest_exclude", "matured_labels", "oracle", "naive_random")
@@ -116,12 +143,18 @@ def same_test_splits(
 ) -> dict[str, Split]:
     """Five training protocols scored on the SAME test rows, so only what training may see differs.
 
-    The final period is every event at or after the cutoff (the ``train_frac`` quantile of time). A seeded random
-    ``test_share`` of it is the test set. Every protocol trains on the same number of rows (the size of the
-    pre-cutoff window) and is scored on the same test rows against ground truth:
+    The final period is every event at or after the cutoff (the ``train_frac`` quantile of time). The test set is a
+    seeded random ``test_share`` of the final period's *units*: a whole fraud case (``case_id``) is one unit and a
+    legitimate event is its own unit, so no fraud case is ever split between test and non-test. A case that starts
+    before the cutoff and runs past it is not a test candidate (its later events are neither test nor honest training;
+    they stay in the naive pool), so every case metric is computed on complete cases only. Every protocol is scored on
+    the same test rows against ground truth. Training sizes: all protocols but ``honest_exclude`` train on the same
+    number of rows (the size of the pre-cutoff window); ``honest_exclude`` trains on fewer, because it drops the
+    unsettled negatives, so its gap to ``honest_time`` mixes in a smaller training set.
 
     * ``honest_time``: train on the past only, labels as known at the cutoff, unarrived labels look legitimate.
-    * ``honest_exclude``: as above, but training rows younger than ``maturity_days`` are dropped, not labelled 0.
+    * ``honest_exclude``: as above, but unsettled negatives younger than ``maturity_days`` are dropped from training
+      (confirmed frauds are kept), as teams do in practice.
     * ``matured_labels``: the same past rows with their final observed labels. The gap to ``honest_time`` is the
       cost of label delay alone.
     * ``oracle``: the same past rows labelled with ground truth. The gap to ``matured_labels`` is the cost of
@@ -140,13 +173,12 @@ def same_test_splits(
     if past.size == 0 or final.size == 0:
         raise ValueError("cutoff leaves an empty train or test set")
     rng = np.random.default_rng(seed)
-    n_test = max(1, int(round(final.size * test_share)))
-    test_idx = np.sort(rng.choice(final, size=n_test, replace=False))
+    test_idx = _sample_test_units(df, t, final, cutoff, test_share, rng, schema)
     truth = df[schema.is_fraud].to_numpy().astype(int)
     y_final = _train_labels(df, schema)
     honest = honest_split(df, cutoff=cutoff, schema=schema)
     y_h = honest.y_train
-    excl = honest_split(df, cutoff=cutoff, immature="exclude", maturity_days=maturity_days, schema=schema)
+    excl = honest_split(df, cutoff=cutoff, immature="drop_negatives", maturity_days=maturity_days, schema=schema)
     pool = np.setdiff1d(np.arange(len(df)), test_idx)
     naive_idx = np.sort(rng.choice(pool, size=min(past.size, pool.size), replace=False))
     y_test = truth[test_idx]

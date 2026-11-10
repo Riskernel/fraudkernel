@@ -337,7 +337,7 @@ class FeatureReport:
         """One row per proposer: how many specs ended in each status."""
         t = self.table
         g = t.groupby("proposer", sort=False)["status"]
-        cols = ["rejected_grammar", "rejected_forbidden", "rejected_leak", "no_lift", "kept"]
+        cols = ["rejected_grammar", "rejected_forbidden", "rejected_leak", "constant", "no_lift", "kept"]
         s = pd.DataFrame({c: g.apply(lambda x, c=c: int((x == c).sum())) for c in cols})
         s.insert(0, "proposed", g.size())
         return s
@@ -462,6 +462,9 @@ def run_feature_guard(
             ok.append((len(rows) - 1, spec, compile_feature(spec, df, schema)))
         level = 1 - alpha / max(1, len(ok))
         for ridx, spec, vals in ok:
+            if np.ptp(np.nan_to_num(np.asarray(vals, dtype="float64"), nan=-1.0)) == 0:
+                rows[ridx].update(status="constant", reason="the feature takes one value on every row, so it cannot add signal")
+                continue
             Xc = X.copy()
             Xc[spec.name] = vals
             sc = [_fit_score(Xc.iloc[split.train_idx], split.y_train, Xc.iloc[split.test_idx], s) for s in seeds]

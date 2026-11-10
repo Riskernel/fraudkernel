@@ -268,8 +268,19 @@ def render_report(result: dict[str, Any], *, source: str = "your file", generate
     if "dollar_recall" in h:
         tiles.insert(1, _tile("Dollar recall", h["dollar_recall"]))
     notes = "".join(f"<li>{html.escape(n)}</li>" for n in result["notes"])
+    warn = ""
+    if s.get("selected_sample"):
+        warn = (
+            f'<p class="why"><strong>Graded on {s["labelled_share"]:.1%} of the file\'s {s["rows_in_file"]:,} rows (the labelled ones): '
+            "a selected sample.</strong> Labelled rows are usually the ones your old score chose to send for review, so recall, "
+            "PR-AUC and ROC AUC below can be badly biased (an AUC under 0.5 is a typical symptom). The analyst queue is sized from "
+            "all rows. Rerun with <code>--unlabelled negative</code> to grade every row.</p>"
+        )
+        if s.get("low_label_share"):
+            warn = f'<div class="callout" style="border:2px solid var(--red);padding:.6rem 1rem;margin:1rem 0">{warn}</div>'
     body = (
-        f'<div class="tiles">{"".join(tiles)}</div>'
+        warn
+        + f'<div class="tiles">{"".join(tiles)}</div>'
         + _gap_section(result)
         + _queue_section(result)
         + _maturity_section(result)
@@ -288,6 +299,9 @@ def render_report(result: dict[str, Any], *, source: str = "your file", generate
         f"{s['rows']:,} events, {s['fraud']:,} fraud ({s['fraud_rate']:.2%}), {s['start']} to {s['end']} "
         f"({s['days']:.0f} days). Source: {html.escape(source)}."
     )
+    if s.get("selected_sample"):
+        lede += f" Graded on {s['labelled_share']:.1%} of {s['rows_in_file']:,} rows (labelled only; selected sample)."
+
     tpl = resources.files("fraudkernel.audit").joinpath("template.html").read_text(encoding="utf-8")
     return Template(tpl).substitute(
         font_faces=_font_faces(),

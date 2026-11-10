@@ -24,9 +24,6 @@ Scenario names are listed on the [Scenarios](scenarios.md) page. The same seed a
 !!! warning "Columns you must not train on"
     The simulated table carries ground truth next to the features: `is_fraud`, `typology`, `case_id`, `hop`, `friendly_fraud`, `loss_usd`. Training on them gives AUC 1.0. `fraudkernel.make(..., view="observable")` drops them; the data card written by `fraudkernel simulate` lists every column's role.
 
-!!! warning "Columns you must not train on"
-    The simulated table carries ground truth next to the features: `is_fraud`, `typology`, `case_id`, `hop`, `friendly_fraud`, `loss_usd`. Training on them gives AUC 1.0. `fraudkernel.make(..., view="observable")` drops them; the data card written by `fraudkernel simulate` lists every column's role.
-
 ## Compare an honest backtest with a random split
 
 ```python
@@ -46,6 +43,10 @@ for the full run.
 ```bash
 fraudkernel simulate cnp_card_testing --seed 0 -o events.parquet
 fraudkernel audit scores.parquet -o report.html      # your own scores, labels and times; runs locally
+# audit a simulated file (its old rule score is `legacy_score`, its late label is `observed_label`):
+fraudkernel simulate app_scam_mules -o sim
+fraudkernel audit sim/app_scam_mules_seed0.parquet --score legacy_score --label observed_label --unlabelled negative -o sim.html
+# --unlabelled drop (default) grades only labelled rows, a selected sample; negative counts rows without a label as legitimate
 fraudkernel recipes                                  # list the Algogen™ recipes that ship in this version
 ```
 

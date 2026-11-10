@@ -40,6 +40,8 @@ class AuditTable:
     unlabelled: int = 0  # rows with no label in the file
     unlabelled_mode: str = "drop"  # what was done with them: drop or negative
     labelled_share: float = 1.0
+    all_rows: int = 0  # rows in the file, before any were dropped: volume and queue size come from these
+    all_days: float = 0.0  # time span of all rows with a timestamp, in days
 
 
 def read_table(path: str | Path) -> pd.DataFrame:
@@ -115,6 +117,7 @@ def prepare(df: pd.DataFrame, cols: Columns, unlabelled: str = "drop") -> AuditT
         label_t = _seconds(df[cols.label_time], cols.label_time)
     elif cols.label_time and cols.label_time != Columns().label_time:
         raise AuditInputError(f"label-time column '{cols.label_time}' not found")
+    all_days = float((np.nanmax(t) - np.nanmin(t)) / 86_400.0) if np.isfinite(t).any() else 0.0
     keep = np.isfinite(score) & np.isfinite(t) & ~np.isnan(yf)
     if unlabelled == "drop" and n_unl:
         notes.append(
@@ -147,5 +150,5 @@ def prepare(df: pd.DataFrame, cols: Columns, unlabelled: str = "drop") -> AuditT
         t[order], y[order], score[order],
         None if amount is None else amount[order],
         None if label_t is None else label_t[order],
-        max(dropped, 0), tuple(notes), n_unl, unlabelled, float(1 - n_unl / len(df)),
+        max(dropped, 0), tuple(notes), n_unl, unlabelled, float(1 - n_unl / len(df)), len(df), all_days,
     )  # fmt: skip

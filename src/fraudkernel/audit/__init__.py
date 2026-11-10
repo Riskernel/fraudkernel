@@ -48,6 +48,7 @@ def make_provenance(path: str | Path, columns: Columns, options: AuditOptions, r
     import dataclasses
     import datetime
     import hashlib
+
     from .. import __version__
 
     h = hashlib.sha256()

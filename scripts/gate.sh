@@ -19,7 +19,8 @@ step mkdocs mkdocs build --strict
 if command -v gitleaks >/dev/null 2>&1; then
   step gitleaks gitleaks detect --source . --no-banner
 else
-  echo "--- gitleaks: SKIPPED (binary not installed)"
+  echo "--- gitleaks: FAIL (binary not installed)"
+  fail=1
 fi
 CHECK="${CHECK_NUMBERS:-$HOME/Projects/riskernel/marketing/fraudkernel-launch/check_numbers.py}"
 if [ -f "$CHECK" ]; then

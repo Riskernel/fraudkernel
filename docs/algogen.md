@@ -54,6 +54,13 @@ wonderful while production disappoints.
 | **Code decides** | validate against a closed grammar; compile using only strictly earlier events; prove it by rewriting the future and shuffling every label; keep the feature only if its honest-split lift has a confidence interval above zero |
 | **Start here** | `fraudkernel.algogen.run_feature_guard`, [notebook R2](notebooks/algogen_r2_feature_proposer.ipynb) |
 
+**Measured, plainly.** In the recorded run none of the model's six feature proposals was kept; grid search kept one of its six
+(weakly, its interval's lower bound sits barely above zero). The lift is the mean over three model fits, and the interval resamples
+whole test days (fraud arrives in bursts) and draws one of the three fitted models per resample, with 2,000 resamples so the
+Bonferroni tail holds several draws. A **positive control** shows the guard can say yes: with the rolling count and dollar-total
+family removed from the baseline (average precision falls from 0.346 to 0.106), grid search proposes features that restore the
+signal and the guard keeps 4 of the 6. The numbers are in the notebook output; the test is `tests/algogen/test_features.py`.
+
 !!! limit "What this does not prove"
     The point-in-time proof is empirical: it catches reads that the tested cut points expose. One simulated world, one
     recording of one model, and a lift measured against a specific baseline model.

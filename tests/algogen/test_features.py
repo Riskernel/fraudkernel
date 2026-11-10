@@ -208,3 +208,40 @@ def test_weighted_average_precision_matches_sklearn_without_ties_and_bootstrap_i
     assert (lo, hi) == _paired_bootstrap_ci(y, better, s, 0.95, 100, 0)
     lo0, hi0 = _paired_bootstrap_ci(y, s, s, 0.95, 50, 0)
     assert lo0 == hi0 == 0.0  # identical scores: no lift, ever
+
+
+# ---------------------------------------------------------------- R2 positive control and clustered bootstrap
+def test_day_grouped_bootstrap_is_wider_than_the_event_bootstrap_when_fraud_is_bursty():
+    from fraudkernel.algogen.features import _paired_bootstrap_ci
+
+    rng = np.random.default_rng(0)
+    days = np.repeat(np.arange(30), 100)
+    burst = np.repeat(rng.random(30) < 0.3, 100)  # fraud arrives on a few whole days
+    y = (burst & (rng.random(days.size) < 0.4)).astype(float)
+    base = rng.random(days.size)
+    new = base + y * 0.35 * (days % 2 == 0)  # the new model helps only on even days
+    ev = _paired_bootstrap_ci(y, new, base, 0.9, 400, 0)
+    gr = _paired_bootstrap_ci(y, new, base, 0.9, 400, 0, days)
+    assert (gr[1] - gr[0]) > 1.3 * (ev[1] - ev[0])
+    # several model seeds are accepted and stay deterministic
+    multi = _paired_bootstrap_ci(y, [new, new], [base, base], 0.9, 100, 0, days)
+    assert multi == _paired_bootstrap_ci(y, [new, new], [base, base], 0.9, 100, 0, days)
+
+
+def test_guard_keeps_a_proposal_that_restores_a_dropped_informative_feature(frame):
+    df = frame
+    drop = lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior")  # noqa: E731
+    full = run_feature_guard(df, {"grid": grid_feature_proposer}, n_boot=300)
+    ctrl = run_feature_guard(df, {"grid": grid_feature_proposer}, n_boot=300, drop_from_baseline=drop)
+    assert ctrl.base_ap < full.base_ap  # the dropped family really carried signal
+    kept = ctrl.table[ctrl.table.status == "kept"]
+    assert len(kept) >= 1 and (kept.lift_low > 0).all()  # positive control: the guard says yes
+    assert (full.table.status == "kept").sum() < len(kept)  # and without the drop it says yes less often
+
+
+def test_drop_from_baseline_accepts_names_and_defaults_to_dropping_nothing(small):
+    a = run_feature_guard(small, {"n": lambda c: []}, n_boot=5, model_seeds=1)
+    b = run_feature_guard(small, {"n": lambda c: []}, n_boot=5, model_seeds=1, drop_from_baseline=["amount"])
+    assert np.isfinite(b.base_ap)
+    c = run_feature_guard(small, {"n": lambda c: []}, n_boot=5, model_seeds=1, drop_from_baseline=[])
+    assert a.base_ap == c.base_ap

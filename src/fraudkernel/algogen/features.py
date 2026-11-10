@@ -360,17 +360,34 @@ def _weighted_ap(order: np.ndarray, y: np.ndarray, w: np.ndarray) -> float:
 
 
 def _paired_bootstrap_ci(
-    y: np.ndarray, s_new: np.ndarray, s_base: np.ndarray, level: float, n_boot: int, seed: int
+    y: np.ndarray,
+    s_new: np.ndarray | list[np.ndarray],
+    s_base: np.ndarray | list[np.ndarray],
+    level: float,
+    n_boot: int,
+    seed: int,
+    groups: np.ndarray | None = None,
 ) -> tuple[float, float]:
-    """Percentile interval for the change in average precision, resampling events (paired across both models)."""
+    """Percentile interval for the change in average precision, paired across both models.
+
+    ``groups`` (one id per test row, for example the day number) resamples whole groups instead of single events, because
+    fraud arrives in bursts. ``s_new`` / ``s_base`` may be lists of score vectors from several model seeds: each resample
+    draws one model seed for both models, so the interval includes the variance from fitting, not only from the test rows.
+    """
     rng = np.random.default_rng(seed)
     n = y.size
     y = y.astype("float64")
-    o_new, o_base = np.argsort(-s_new, kind="stable"), np.argsort(-s_base, kind="stable")
+    new = s_new if isinstance(s_new, list) else [s_new]
+    base = s_base if isinstance(s_base, list) else [s_base]
+    o_new = [np.argsort(-s, kind="stable") for s in new]
+    o_base = [np.argsort(-s, kind="stable") for s in base]
+    gid, n_g = (None, n) if groups is None else (np.unique(groups, return_inverse=True)[1], int(np.unique(groups).size))
     diffs = np.empty(n_boot)
     for b in range(n_boot):
-        w = rng.multinomial(n, np.full(n, 1.0 / n)).astype("float64")  # a bootstrap sample as row counts
-        diffs[b] = _weighted_ap(o_new, y, w) - _weighted_ap(o_base, y, w)
+        counts = rng.multinomial(n_g, np.full(n_g, 1.0 / n_g)).astype("float64")  # a bootstrap sample as group counts
+        w = counts if gid is None else counts[gid]
+        j = int(rng.integers(len(new)))
+        diffs[b] = _weighted_ap(o_new[j], y, w) - _weighted_ap(o_base[j], y, w)
     a = (1 - level) / 2
     return float(np.quantile(diffs, a)), float(np.quantile(diffs, 1 - a))
 
@@ -385,28 +402,38 @@ def run_feature_guard(
     k: int = 6,
     n_boot: int = 2000,
     seed: int = 0,
+    model_seeds: int = 3,
+    drop_from_baseline: Sequence[str] | Callable[[str], bool] = (),
     schema: Schema = DEFAULT_SCHEMA,
 ) -> FeatureReport:
     """Judge feature proposals: parse, prove point-in-time, then require a lift CI above zero.
 
     The baseline is a gradient-boosted model on the built-in point-in-time features. A candidate adds one
     feature. Lift is the change in average precision on the held-out future window, with a paired bootstrap
-    interval at level ``1 - alpha / m`` (Bonferroni over the ``m`` candidates of that proposer).
+    interval at level ``1 - alpha / m`` (Bonferroni over the ``m`` candidates of that proposer). The interval resamples
+    whole test days (fraud arrives in bursts) and draws one of ``model_seeds`` fitted models per resample, so it includes
+    fitting variance; ``n_boot`` defaults to 2000 so the Bonferroni tail still holds several resamples. The reported lift is the
+    mean over the model seeds. ``drop_from_baseline`` removes columns (names, or a predicate on the column name) from the baseline
+    table: removing a known-useful feature family and watching the guard keep a proposal that restores it is the positive control.
     """
     t = to_seconds(df[schema.time])
     lo, hi = float(t.min()), float(t.max())
     cutoff, test_end = lo + cutoff_frac * (hi - lo), hi - maturity_days * 86400.0
     if test_end <= cutoff:
         raise ValueError("maturity_days leaves no test window; lower it or use a longer horizon")
-    split = honest_split(df, cutoff=cutoff, test_end=test_end, schema=schema)
+    split = honest_split(df, cutoff=cutoff, test_end=test_end, immature="negative", schema=schema)
     X = build_features(df, schema=schema)
+    drop = (lambda c: c in set(drop_from_baseline)) if not callable(drop_from_baseline) else drop_from_baseline
+    X = X[[c for c in X.columns if not drop(c)]]
     entities = schema.entity_columns(df)
     numeric = [c for c in NUMERIC_OVER if c in df.columns or c == "amount"]
     ctx = FeatureContext(entities, numeric, list(X.columns), float(split.y_train.mean()), df.iloc[split.train_idx],
                          split.y_train, k=k, seed=seed)  # fmt: skip
     ytest = split.y_test
-    base_scores = _fit_score(X.iloc[split.train_idx], split.y_train, X.iloc[split.test_idx], seed)
-    base_ap = float(average_precision_score(ytest, base_scores))
+    seeds = [seed + 1000 * i for i in range(max(1, model_seeds))]
+    base_scores = [_fit_score(X.iloc[split.train_idx], split.y_train, X.iloc[split.test_idx], s) for s in seeds]
+    base_ap = float(np.mean([average_precision_score(ytest, b) for b in base_scores]))
+    test_day = np.floor(to_seconds(df[schema.time]).astype("float64")[split.test_idx] / 86400.0).astype(int)
     rows: list[dict[str, Any]] = []
     kept: dict[str, list[FeatureSpec]] = {p: [] for p in proposers}
     for pname, propose in proposers.items():
@@ -437,9 +464,9 @@ def run_feature_guard(
         for ridx, spec, vals in ok:
             Xc = X.copy()
             Xc[spec.name] = vals
-            sc = _fit_score(Xc.iloc[split.train_idx], split.y_train, Xc.iloc[split.test_idx], seed)
-            ap = float(average_precision_score(ytest, sc))
-            lo_ci, hi_ci = _paired_bootstrap_ci(ytest, sc, base_scores, level, n_boot, seed)
+            sc = [_fit_score(Xc.iloc[split.train_idx], split.y_train, Xc.iloc[split.test_idx], s) for s in seeds]
+            ap = float(np.mean([average_precision_score(ytest, v) for v in sc]))
+            lo_ci, hi_ci = _paired_bootstrap_ci(ytest, sc, base_scores, level, n_boot, seed, test_day)
             keep = lo_ci > 0
             rows[ridx].update(ap=ap, lift=ap - base_ap, lift_low=lo_ci, lift_high=hi_ci,
                               status="kept" if keep else "no_lift",

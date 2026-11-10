@@ -191,7 +191,7 @@ report = run_feature_guard(
     world,
     {"llm (recorded)": llm_feature_proposer(client), "grid search": grid_feature_proposer,
      "scripted bad": scripted_bad_feature_proposer},
-    alpha=0.05, n_boot=200,
+    alpha=0.05,
 )
 print(f"model calls made: {client.calls}; spend: ${client.spent_usd:.2f}")
 print(f"baseline average precision on the test window: {report.base_ap:.3f}")
@@ -218,11 +218,32 @@ kept = report.table[report.table.status == "kept"]
 print(f"features kept: {len(kept)} of {len(report.table)} proposals")
 kept[["proposer", "spec", "lift", "lift_low", "lift_high"]].round(4)
 """),
+    md("""
+## 4. A positive control: the guard can say yes
+
+Remove a known-useful family of features (every rolling count and dollar total) from the baseline, let grid search propose
+features again, and the guard keeps the ones that restore the signal. If it never kept anything, section 2 would be uninformative.
+"""),
+    code("""
+control = run_feature_guard(
+    world, {"grid search, velocity features removed": grid_feature_proposer},
+    drop_from_baseline=lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior"),
+)
+print(f"baseline without velocity features: average precision {control.base_ap:.3f}")
+control.table[["name", "spec", "status", "lift", "lift_low", "lift_high"]].round(3)
+"""),
+    code("""
+n_kept = int((control.table.status == "kept").sum())
+print(f"positive control: {n_kept} of {len(control.table)} proposals kept")
+assert n_kept >= 1, "the guard kept nothing even when a useful feature family was removed"
+"""),
     md(
         """
-**What this demo shows.** If every proposer's features are rejected in the table above, the demo shows only the guard's rejection path, and the
-number of kept features is zero. That is a result about this world, one base model and one recording; it is not evidence that
-proposed features never help. A positive control (a feature known to help, which the guard must keep) is still to be added.
+**What this demo shows.** The table above is the result, read plainly: how many of the 18 proposals were kept, and from which
+proposer, is in the summary. A kept count of zero for the model is a finding about this world, one base model and one recording; it
+is not evidence that proposed features never help. The lift is the mean over three model fits; the interval resamples whole test
+days and draws one of the three fitted models per resample, with 2,000 resamples so the Bonferroni tail still holds several
+draws. Section 4 is the positive control: a case where the right answer is "keep".
 
 **Next.** Pass your own events to `run_feature_guard`, or compile any kept spec with `compile_feature` and join it to your
 own feature table. Live proposals use `llm_feature_proposer(LLMClient(mode="live"))` after

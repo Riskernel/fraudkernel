@@ -9,7 +9,7 @@ flowchart LR
     P1["language model<br/>(recorded or live)"] --> G
     P2["enumerator<br/>(no AI)"] --> G
     P3["scripted adversary<br/>(tries every shortcut)"] --> G
-    G["same information for every proposer"] --> J["deterministic judges in code"]
+    G["same training window and same judges; each proposer reads what its method reads<br/>(enumerator: labelled rows, model: summary only)"] --> J["deterministic judges in code"]
     J --> A["admitted"]
     J --> X["rejected, with the reason"]
 ```
@@ -37,6 +37,10 @@ Fraud teams ask a language model for rules all the time. The risk is not the pro
 | **Code decides** | a forbidden-field screen (late labels, ground truth), a time split with label maturity, and a precision floor you choose once, tested under Holm and Benjamini-Hochberg correction with Wilson bounds |
 | **Shown, never decisive** | dollar cost, as a descriptive column |
 | **Start here** | `fraudkernel.algogen.run_gate`, [notebook R1](notebooks/algogen_r1_rule_proposer.ipynb) |
+
+**Measured, plainly.** In the recorded run the model had 0 of its 8 rules admitted and the enumerator had 3 of its 8 (the scripted
+bad proposer had 1 of 6, a thin-band overfit that held on the test window). The model lost on this run, and part of the reason is
+access: the enumerator read the labelled training rows, the model saw only summaries. The counts come from the notebook output.
 
 !!! limit "What this does not prove"
     One simulated world and one recording of one model. It says nothing about how any model would do on your data, and the

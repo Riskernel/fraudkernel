@@ -112,13 +112,7 @@ friendly-fraud noise, labels only on reviewed alerts, shared devices, several pa
 
 - Dal Pozzolo, Boracchi, Caelen, Alippi, Bontempi, "Credit Card Fraud Detection: A Realistic Modeling and a Novel Learning Strategy",
   IEEE TNNLS 29(8), 2018. Introduces verification latency and the alert-feedback interaction, from the ULB group that released
-  `creditcard.csv`. fraudkernel builds on that framing.
-
-### Dal Pozzolo et al. 2018 (the canonical citation for label delay)
-
-- Dal Pozzolo, Boracchi, Caelen, Alippi, Bontempi, "Credit Card Fraud Detection: A Realistic Modeling and a Novel Learning Strategy",
-  IEEE TNNLS 29(8), 2018. Introduces verification latency and the alert-feedback interaction, from the ULB group that released
-  `creditcard.csv`. fraudkernel builds on that framing.
+  `creditcard.csv`. fraudkernel builds on that framing. What it adds beyond that framing is a simulator with delayed labels, a comparison of evaluation protocols on the same test window, and an audit command-line tool for your own scores.
 
 ### Fraud-Detection-Handbook simulated data
 

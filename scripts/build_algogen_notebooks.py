@@ -120,10 +120,12 @@ for name in s.index:
 """),
     md(
         """
-Read it plainly. Whatever the recorded model proposed was judged by the same code as the enumerator. In this one recording, one
-world, the model's proposals did not do better than the enumerator's: count the admitted rows per proposer in the table above
-and read that count as the finding, not as a hedge. The enumerator had labelled rows and the model only summaries. A different recording, a different floor or a different world would change the counts; the
-point is that nothing admitted depends on trusting the proposer.
+Read it plainly. Every proposer was judged by the same code on the same held-out window. In this recording, in this one world,
+the recorded model had **0 of its 8 rules admitted**, and the enumerator had **3 of its 8 admitted** (together they alert 277 times
+at precision 0.40 and recall 0.73). The scripted bad proposer had 1 of 6 admitted, a thin-band overfit that happened to hold on the
+test window. The model lost on this run, and part of the reason is access: the enumerator read the labelled training rows and the
+model saw only summaries. The result is the finding, not a hedge, and it is one recording in one world, so a different
+recording, floor or world would change the counts. What does not change is that nothing admitted depends on trusting the proposer.
 
 **Next.** Pass your own event table to `run_gate` (it expects the columns in `fraudkernel.features.schema.Schema`), set your
 own `precision_floor`, and for live proposals build `LLMClient(mode="live")` with `pip install "fraudkernel[llm]"`

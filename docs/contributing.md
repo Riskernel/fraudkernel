@@ -48,7 +48,8 @@ run in under three minutes on free Colab with no key. Facts come only from the c
 ## Add a recipe
 
 Each Algogen™ recipe has a proposer, deterministic judges and a notebook that replays a recorded response. Judges must be code, every
-proposer must get the same information, and the notebook must say what it does not prove. Recipes that do not fit that shape
+proposer is judged by the same code on the same held-out window, the notebook must say exactly what each proposer sees
+(for example labelled rows versus a summary), and it must say what it does not prove. Recipes that do not fit that shape
 are better as a separate package. See [Algogen™ recipes](algogen.md).
 
 ## Docs and identity

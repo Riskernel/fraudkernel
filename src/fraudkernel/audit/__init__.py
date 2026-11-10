@@ -24,40 +24,46 @@ def audit_file(path: str | Path, out: str | Path, columns: Columns | None = None
     return result
 
 
+def _git_state(cwd: Path) -> tuple[str | None, bool]:
+    """(HEAD sha, whether tracked files differ from HEAD) for the checkout at ``cwd``; (None, False) outside git.
+
+    Untracked files are ignored on purpose, so the report files an audit writes cannot mark its own run dirty.
+    """
+    import subprocess
+
+    def run(*cmd: str) -> str:
+        return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=5, check=False).stdout.strip()
+
+    try:
+        sha = run("git", "rev-parse", "HEAD") or None
+        dirty = bool(sha) and bool(run("git", "status", "--porcelain", "--untracked-files=no"))
+    except (OSError, subprocess.SubprocessError):
+        return None, False
+    return sha, dirty
+
+
 def make_provenance(path: str | Path, columns: Columns, options: AuditOptions, rows: int, args: Any = None) -> dict:
-    """What produced an audit: package version, git sha (if the package sits in a git checkout), input sha256, column mapping,
+    """What produced an audit: package version, git sha (if the package sits in a git checkout; suffixed "-dirty", with ``git_dirty`` true, when tracked files differ from HEAD), input sha256, column mapping,
     options, seed, row count and UTC time. Put in the JSON and the HTML so the artifact ties to one input and one code version."""
     import dataclasses
     import datetime
     import hashlib
-    import subprocess
-
     from .. import __version__
 
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
-    try:
-        sha = (
-            subprocess.run(
-                ["git", "rev-parse", "HEAD"],
-                cwd=Path(__file__).resolve().parent,
-                capture_output=True,
-                text=True,
-                timeout=5,
-                check=False,
-            ).stdout.strip()
-            or None
-        )
-    except (OSError, subprocess.SubprocessError):
-        sha = None
+    sha, dirty = _git_state(Path(__file__).resolve().parent)
+    if sha and dirty:
+        sha += "-dirty"
     opts = dataclasses.asdict(options)
     if args is not None:
         opts["unlabelled"] = getattr(args, "unlabelled", "drop")
     return {
         "fraudkernel_version": __version__,
         "git_sha": sha,
+        "git_dirty": dirty,
         "input_file": Path(path).name,
         "input_sha256": h.hexdigest(),
         "input_rows": rows,

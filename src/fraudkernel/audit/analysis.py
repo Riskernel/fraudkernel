@@ -109,7 +109,7 @@ def run_audit(tab: AuditTable, opts: AuditOptions | None = None, provenance: dic
             lambda yy, ss, aa: M.dollar_recall(yy, ss, aa, o.budget), y, s, tab.amount, opts=o, seed_offset=4, cluster=day
         )
 
-    # Random split versus latest period: same scores, same budget, two ways to choose the test rows.
+    # Whole period (random sample) versus latest period (stability section): same scores, same budget, two ways to choose the test rows.
     perm = np.random.default_rng(o.seed).permutation(n)
     n_test = max(2, int(round(n * o.test_frac)))
     r_idx = np.sort(perm[:n_test])

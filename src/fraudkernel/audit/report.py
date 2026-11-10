@@ -222,7 +222,17 @@ def _provenance(r: dict[str, Any]) -> str:
     p = r.get("provenance") or {}
     if not p:
         return ""
-    keys = ("fraudkernel_version", "git_sha", "input_sha256", "input_rows", "columns", "options", "seed", "generated_utc")
+    keys = (
+        "fraudkernel_version",
+        "git_sha",
+        "git_dirty",
+        "input_sha256",
+        "input_rows",
+        "columns",
+        "options",
+        "seed",
+        "generated_utc",
+    )
     rows = "".join(f"<tr><th>{html.escape(k)}</th><td>{html.escape(str(p.get(k)))}</td></tr>" for k in keys if k in p)
     return f'<section id="provenance"><h2>Provenance</h2><p class="why">What produced this report, so it can be tied to an input and a code version.</p><table>{rows}</table></section>'
 

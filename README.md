@@ -61,7 +61,6 @@ Every notebook runs with no API key and no data download. The Algogen™ recipe 
 | Let a generative model propose | `fraudkernel.algogen`: Algogen™ recipes where a model proposes and deterministic code decides. See below. |
 | Learn from real cases | Case notebooks that recreate real fraud patterns in the simulator and mark the first detectable signal. Facts about each case come only from the sources the notebook cites. |
 | Benchmark | `fraudkernel.bench` (`fk-bench-v0`): a frozen task spec and one `score()` function, so two people report the same number for the same model. No leaderboard. See [docs/bench.md](docs/bench.md). |
-| Benchmark | `fraudkernel.bench` (`fk-bench-v0`): a frozen task spec and one `score()` function, so two people report the same number for the same model. No leaderboard. See [docs/bench.md](docs/bench.md). |
 | Compare baselines | Hand rules, gradient boosting and IsolationForest, with a [reproducible score table](results/score_table.md). |
 
 Case notebooks:
@@ -94,7 +93,7 @@ The audit also has a worked example on a public dataset (Sparkov, itself simulat
 Algogen™ recipes follow one shape: a generative model proposes something, then deterministic code decides whether it
 is admitted. The model never gets the last word. Each recipe compares an LLM proposer with an enumerator and a scripted
 bad proposer. They do not all see the same thing: the enumerator reads the labelled training rows, the model sees summary statistics only (see
-[docs/algogen.md](docs/algogen.md)). The recorded results are reported as they came out, including where the model's proposals were all rejected.
+[docs/algogen.md](docs/algogen.md)). The recorded results are reported as they came out. In R1 the recorded model had 0 of its 8 rules admitted and the enumerator 3 of 8. In R2 none of the model's six feature proposals was kept, and a positive control shows the guard can say yes: with the rolling count and dollar-total family removed from the baseline, the guard keeps 4 of the 6 grid-search features. All of it comes from the notebook outputs.
 
 | Recipe | The model proposes | Code decides |
 |---|---|---|

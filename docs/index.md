@@ -53,7 +53,7 @@ responses. See [Algogen™ recipes](algogen.md).
 <div class="fl-card" markdown>
 **Real cases**
 
-Eight case notebooks, each sourced to public reporting, each rendered here. See the [Case library](cases.md).
+Nine notebooks: the creditcard.csv trap and eight case notebooks, each case sourced to public reporting, each rendered here. See the [Case library](cases.md).
 </div>
 </div>
 

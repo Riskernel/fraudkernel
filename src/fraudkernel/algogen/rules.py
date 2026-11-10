@@ -286,11 +286,13 @@ def run_gate(
     seed: int = 0,
     schema: Schema = DEFAULT_SCHEMA,
 ) -> GateReport:
-    """Run every proposer on the same information and judge their rules on a held-out future window.
+    """Run every proposer on the same training window and judge their rules on a held-out future window.
 
     Args:
         df: an event table in the simulator schema (or yours, via ``schema``).
-        proposers: name -> :data:`Proposer`. Each sees the same :class:`ProposerContext`.
+        proposers: name -> :data:`Proposer`. Each is handed the same :class:`ProposerContext` (the training window
+            only: labelled rows ``X_train``/``y_train``), but what it reads from it differs. The enumerator reads
+            the labelled rows; the LLM proposer sees only :meth:`ProposerContext.summary` (quantiles and medians).
         precision_floor: the fixed precision a rule must beat. Chosen by you, never tuned by the gate.
         alpha: significance level for the batch (one-sided).
         correction: ``"holm"`` (family-wise error) or ``"bh"`` (false discovery rate), per proposer.

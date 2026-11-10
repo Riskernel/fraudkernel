@@ -6,6 +6,7 @@ See ``docs/design.md`` for the rationale behind each default.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, fields, replace
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -78,7 +79,8 @@ class SimConfig:
     def horizon_s(self) -> float:
         return self.horizon_days * 86_400.0
 
-    def with_overrides(self, **kw) -> SimConfig:
+    def with_overrides(self, **kw: Any) -> SimConfig:
+        """Copy with fields replaced; an unknown field name raises ``TypeError`` listing the valid ones."""
         names = {f.name for f in fields(self)}
         bad = set(kw) - names
         if bad:
@@ -86,6 +88,7 @@ class SimConfig:
         return replace(self, **kw)
 
     def as_dict(self) -> dict:
+        """Plain-dict form of the config (label specs expanded), used in data cards."""
         d = {f.name: getattr(self, f.name) for f in fields(self) if f.name != "label_specs"}
         d["label_specs"] = {k: vars(v) for k, v in self.label_specs.items()}
         return d

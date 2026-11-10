@@ -16,3 +16,6 @@ data/
 CLAUDE.md
 TASKS.md
 .coverage
+
+# Sparkov proof inputs and scored copies are downloaded or derived data, never committed
+results/sparkov_scored.parquet

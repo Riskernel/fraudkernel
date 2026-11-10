@@ -3,26 +3,29 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 import pandas as pd
 
 
-def to_parquet(df: pd.DataFrame, path) -> Path:
+def to_parquet(df: pd.DataFrame, path: str | Path) -> Path:
+    """Write ``df`` to a Parquet file (parent folders are created) and return the path."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(path, index=False)  # pandas stores df.attrs (scenario, seed, ...) in the file
     return path
 
 
-def to_csv(df: pd.DataFrame, path) -> Path:
+def to_csv(df: pd.DataFrame, path: str | Path) -> Path:
+    """Write ``df`` to a CSV file (parent folders are created) and return the path."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(path, index=False)
     return path
 
 
-def export(df: pd.DataFrame, directory, formats=("parquet", "csv")) -> list[Path]:
+def export(df: pd.DataFrame, directory: str | Path, formats: Sequence[str] = ("parquet", "csv")) -> list[Path]:
     """Write ``<scenario>_seed<seed>.<fmt>`` files plus a ``.json`` data card; return the paths."""
     unknown = set(formats) - {"parquet", "csv"}
     if unknown:

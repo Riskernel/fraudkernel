@@ -28,6 +28,9 @@ dev = [
   "ipykernel>=6.25", "mkdocs-material>=9.5", "pytest-cov>=5", "pyright>=1.1.380",
 ]
 
+[project.scripts]
+fraudlab = "fraudlab.cli:main"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/fraudlab"]
 
@@ -68,4 +71,11 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
 # notebooks favour short compact cells: long lines, semicolons, lambdas, import order
+"src/fraudlab/audit/*.py" = ["E501"]  # HTML and SVG templates are long string literals
+"src/fraudlab/cli.py" = ["E501"]  # argparse help strings
 "*.ipynb" = ["E501", "E701", "E702", "E731", "I001", "B905"]
+
+[tool.pyright]
+include = ["src"]
+typeCheckingMode = "basic"
+pythonVersion = "3.10"

@@ -122,7 +122,7 @@ def build_features(
         c = np.where(code >= 0, code, 0)
         stats = _group_stats(c, t, amt, t0, span, windows)
         if have_labels:
-            stats["known_fraud"] = _known_fraud(c, t, t0, np.where(code >= 0, obs, np.nan), ltime)
+            stats["known_fraud"] = _known_fraud(c, t, t0, np.where(code >= 0, obs, np.nan), ltime)  # pyright: ignore[reportArgumentType]
         for name, v in stats.items():
             cols[f"{e}_{name}"] = np.where(code >= 0, v, np.nan)
     if pair_features:

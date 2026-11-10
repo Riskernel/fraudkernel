@@ -103,8 +103,8 @@ def generate(rng: np.random.Generator, cfg: SimConfig, fraud_rate: float):
     parts.append(
         evt(wc, ETYPE["withdrawal"],
             pc_t[wc] + (wpos + 1) * rng.lognormal(np.log(2 * 3600.0), 0.8, wc.size),
-            amount=np.maximum(50.0, rng.lognormal(np.log(600.0), 0.7, wc.size)),
-            cp=dest[wc], cp_type=CPT["payout_method"], hop=3 + wpos, rail=RAIL["ach"],
+            amount=np.maximum(50.0, rng.lognormal(np.log(600.0), 0.7, wc.size)),  # pyright: ignore[reportArgumentType]
+            cp=dest[wc], cp_type=CPT["payout_method"], hop=3 + wpos, rail=RAIL["ach"],  # pyright: ignore[reportArgumentType]
             sess=rng.uniform(10, 60, wc.size))
     )  # fmt: skip
 

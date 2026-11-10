@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
+from numpy.typing import ArrayLike
 
 # Share of a fraudulent amount that is actually lost when nothing stops it (illustrative):
 # push payments are close to irrevocable, card chargebacks and ACH returns recover more.
@@ -48,9 +49,10 @@ class CostModel:
     rail_loss: dict = field(default_factory=lambda: dict(LOSS_GIVEN_FRAUD))
 
     def capacity(self, n_events: int) -> int:
+        """Alerts the team can review among ``n_events`` events."""
         return int(self.queue_capacity * n_events)
 
-    def evaluate(self, df: pd.DataFrame, alerts) -> dict:
+    def evaluate(self, df: pd.DataFrame, alerts: ArrayLike) -> dict:
         """Dollar outcome of raising ``alerts`` (boolean mask) on ``df``; alerts stop the loss."""
         a = np.asarray(alerts, dtype=bool)
         fraud = df["is_fraud"].to_numpy() == 1

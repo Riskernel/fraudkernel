@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from numpy.typing import ArrayLike
 
 
 def _fill(X: pd.DataFrame) -> np.ndarray:
@@ -25,7 +26,8 @@ class HandRules:
     def __init__(self, velocity_1h: float = 5, big_amount: float = 1000, fan_in: float = 3, jump: float = 5):
         self.velocity_1h, self.big_amount, self.fan_in, self.jump = velocity_1h, big_amount, fan_in, jump
 
-    def fit(self, X: pd.DataFrame, y=None) -> HandRules:
+    def fit(self, X: pd.DataFrame, y: ArrayLike | None = None) -> HandRules:
+        """Learn from the training rows (labels are ignored by this baseline)."""
         return self
 
     @staticmethod
@@ -33,6 +35,7 @@ class HandRules:
         return X[[c for c in X.columns if c.endswith(suffix)]]
 
     def score(self, X: pd.DataFrame) -> np.ndarray:
+        """Risk score per row of ``X``; higher means riskier."""
         s = np.zeros(len(X))
         vel = self._cols(X, "_cnt_1h")
         if vel.shape[1]:
@@ -62,10 +65,11 @@ class GradientBoosting:
         self.seed, self.n_estimators = seed, n_estimators
         self.model = None
 
-    def fit(self, X: pd.DataFrame, y) -> GradientBoosting:
+    def fit(self, X: pd.DataFrame, y: ArrayLike) -> GradientBoosting:
+        """Fit the model on features ``X`` and 0/1 labels ``y``; returns self."""
         y = np.asarray(y).astype(int)
         try:
-            from lightgbm import LGBMClassifier
+            from lightgbm import LGBMClassifier  # pyright: ignore[reportMissingImports]
 
             self.model = LGBMClassifier(
                 n_estimators=self.n_estimators,
@@ -89,11 +93,12 @@ class GradientBoosting:
         return self
 
     def score(self, X: pd.DataFrame) -> np.ndarray:
+        """Risk score per row of ``X``; higher means riskier."""
         if self.model is None:
             raise RuntimeError("call fit first")
         if self._constant is not None:  # single-class training set: nothing learned
             return np.full(len(X), self._constant)
-        return self.model.predict_proba(X.to_numpy("float64"))[:, 1]
+        return np.asarray(self.model.predict_proba(X.to_numpy("float64")))[:, 1]
 
 
 class IsolationForestBaseline:
@@ -105,7 +110,8 @@ class IsolationForestBaseline:
         self.seed, self.n_estimators = seed, n_estimators
         self.model = None
 
-    def fit(self, X: pd.DataFrame, y=None) -> IsolationForestBaseline:
+    def fit(self, X: pd.DataFrame, y: ArrayLike | None = None) -> IsolationForestBaseline:
+        """Learn from the training rows (labels are ignored by this baseline)."""
         from sklearn.ensemble import IsolationForest
 
         self.model = IsolationForest(n_estimators=self.n_estimators, random_state=self.seed, n_jobs=1)
@@ -113,10 +119,12 @@ class IsolationForestBaseline:
         return self
 
     def score(self, X: pd.DataFrame) -> np.ndarray:
+        """Risk score per row of ``X``; higher means riskier."""
         if self.model is None:
             raise RuntimeError("call fit first")
         return -self.model.score_samples(_fill(X))
 
 
 def default_baselines() -> list[type]:
+    """The three baselines used in the score table: hand rules, gradient boosting, isolation forest."""
     return [HandRules, GradientBoosting, IsolationForestBaseline]

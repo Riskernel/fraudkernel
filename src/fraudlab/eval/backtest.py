@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -17,7 +18,7 @@ def run_split(
     df: pd.DataFrame,
     X: pd.DataFrame,
     split: Split,
-    baseline,
+    baseline: Any,
     *,
     budget: float = 0.01,
     schema: Schema = DEFAULT_SCHEMA,

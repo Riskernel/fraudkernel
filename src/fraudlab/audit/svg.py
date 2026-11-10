@@ -6,12 +6,15 @@ import html
 import math
 from collections.abc import Sequence
 
-INK = "#101828"
-MUTED = "#5b6475"
-RULE = "#dde2ea"
-TEAL = "#0f766e"
-BLUE = "#2563eb"
-AMBER = "#b45309"
+from .._palette import PALETTE
+
+INK = PALETTE["ink"]
+MUTED = PALETTE["muted"]
+RULE = PALETTE["grid"]
+TEAL = PALETTE["teal"]
+BLUE = PALETTE["blue"]
+AMBER = PALETTE["amber"]
+RED = PALETTE["red"]
 
 _W, _H = 640, 260
 _L, _R, _T, _B = 66, 16, 30, 40
@@ -87,7 +90,7 @@ def line_chart(
     )
     if marker_x is not None and x0 <= marker_x <= x1:
         out.append(
-            f'<line x1="{px(marker_x):.1f}" x2="{px(marker_x):.1f}" y1="{_T}" y2="{_H - _B}" stroke="{AMBER}" stroke-dasharray="4 3"/>'
+            f'<line x1="{px(marker_x):.1f}" x2="{px(marker_x):.1f}" y1="{_T}" y2="{_H - _B}" stroke="{RED}" stroke-dasharray="4 3"/>'
         )
     for k, (name, xs, ys, colour) in enumerate(series):
         d, pen = "", False

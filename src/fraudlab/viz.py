@@ -25,21 +25,13 @@ except ImportError as err:  # pragma: no cover - exercised only without the extr
 import numpy as np
 from matplotlib.ticker import FuncFormatter
 
+from ._palette import PALETTE
+
 __all__ = [
     "FOOTER", "PALETTE", "SERIES", "bars", "before_after", "case_timeline", "figure", "histogram", "style",
     "use_style",
 ]  # fmt: skip
 
-PALETTE: dict[str, str] = {
-    "surface": "#fcfcfb",
-    "ink": "#1f2933",  # text, primary
-    "muted": "#6b7280",  # secondary text, context marks
-    "grid": "#e5e7eb",
-    "blue": "#2c7fb8",
-    "red": "#c0392b",  # loss, alert, the thing to look at
-    "teal": "#2a9d8f",
-    "amber": "#a87400",
-}
 SERIES: list[str] = [PALETTE[k] for k in ("blue", "red", "teal", "amber")]  # fixed order, never cycled
 FOOTER = "fraudlab: illustrative simulation, not measured data"
 

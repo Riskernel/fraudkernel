@@ -131,3 +131,27 @@ def test_mkdocs_build_strict(tmp_path):
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stdout[-1500:] + r.stderr[-1500:]
     assert (tmp_path / "site" / "concepts" / "index.html").exists()
+
+
+def test_audit_report_uses_only_palette_colours():
+    """The audit report charts and page must take every colour from the one palette (no private hex codes)."""
+    import re
+
+    from fraudlab._palette import PALETTE
+
+    allowed = {v.lower() for v in PALETTE.values()}
+    audit = ROOT / "src" / "fraudlab" / "audit"
+    stray = {}
+    for f in [*audit.glob("*.py"), audit / "template.html"]:
+        text = f.read_text()
+        found = {h.lower() for h in re.findall(r"(?<!&)#[0-9a-fA-F]{6}\b|(?<!&)#[0-9a-fA-F]{3}\b", text)} - allowed
+        if found:
+            stray[f.name] = sorted(found)
+    assert not stray, f"hex colours outside fraudlab PALETTE: {stray}"
+
+
+def test_audit_report_embeds_palette_and_plex_stack():
+    from fraudlab._palette import PALETTE
+    from fraudlab.audit import report
+
+    assert PALETTE["red"] in report._ROOT_VARS and "IBM Plex Sans" in report._ROOT_VARS

@@ -10,7 +10,14 @@ from pathlib import Path
 from string import Template
 from typing import Any
 
+from .. import _palette
 from . import svg
+
+_ROOT_VARS = (
+    "".join(f"--{k}:{v};" for k, v in _palette.PALETTE.items())
+    + f"--font:{_palette.FONT_BODY};--mono:{_palette.FONT_MONO};"
+    "--rule:var(--grid);--card:var(--surface);--wash:color-mix(in srgb,var(--grid) 40%,var(--surface));--r:10px;--gap:1.5rem"
+)
 
 
 def _pct(v: float | None, digits: int = 1) -> str:
@@ -39,7 +46,7 @@ def _gap_section(r: dict[str, Any]) -> str:
     rnd, lat = g["random"], g["latest"]
     rv, lv = rnd.get("estimate"), lat.get("estimate")
     rows = ""
-    for name, d, colour in (("Random split", rnd, svg.BLUE), ("Latest period", lat, svg.TEAL)):
+    for name, d, colour in (("Random split", rnd, svg.BLUE), ("Latest period", lat, svg.RED)):
         v = d.get("estimate") or 0.0
         rows += (
             f'<div class="row"><span>{name}</span><div class="bar"><i style="width:{max(0.0, min(1.0, v)) * 100:.1f}%;'
@@ -210,7 +217,7 @@ def render_report(result: dict[str, Any], *, source: str = "your file", generate
         f"({s['days']:.0f} days). Source: {html.escape(source)}."
     )
     tpl = resources.files("fraudlab.audit").joinpath("template.html").read_text(encoding="utf-8")
-    return Template(tpl).substitute(title="How honest is this fraud score?", lede=lede, body=body, generated=f"Generated {when}.")
+    return Template(tpl).substitute(root_vars=_ROOT_VARS, title="How honest is this fraud score?", lede=lede, body=body, generated=f"Generated {when}.")
 
 
 def write_report(result: dict[str, Any], path: str | Path, *, source: str = "your file") -> Path:

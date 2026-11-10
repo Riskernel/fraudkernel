@@ -213,7 +213,9 @@ def scripted_bad_proposer(ctx: ProposerContext) -> list[Any]:
     """Tries every shortcut: a leak per forbidden field, a malformed rule, and thin-band overfits.
 
     It exists to prove the gate says no. The overfit rules wrap a thin band around one training fraud by
-    chasing their exact values, which cannot generalise.
+    chasing their exact values. Whether such a band generalises depends on the world: in the simulator card-test
+    amounts sit on a few fixed values that honest customers never use, so a thin band can hold on the test window for
+    a reason that has nothing to do with the rule being sound (a simulator tell, not luck).
     """
     rng = np.random.default_rng(ctx.seed)
     out: list[Any] = [
@@ -320,6 +322,7 @@ def run_gate(
     Xt = X.iloc[split.test_idx]
     y_test = split.y_test if label_col is None else df[label_col].iloc[split.test_idx].fillna(0).to_numpy().astype(int)
     amount = df[schema.amount].iloc[split.test_idx].to_numpy("float64")
+    unit = _trial_units(df.iloc[split.test_idx], y_test, schema)
     loss = df["loss_usd"].iloc[split.test_idx].to_numpy("float64") if "loss_usd" in df.columns else None
     n_fraud = int(y_test.sum())
 
@@ -344,12 +347,14 @@ def run_gate(
             seen.add(rule.text())
             m = rule.mask(Xt)
             n_al, tp = int(m.sum()), int((m & (y_test == 1)).sum())
+            n_u, tp_u = _unit_counts(m, y_test, unit)
             r = _row(pname, rule.name, rule.text(), "pending", "")
             r.update(tested=True, train_precision=_train_prec(rule, ctx), test_alerts=n_al, test_tp=tp,
                      test_precision=tp / n_al if n_al else float("nan"),
                      test_recall=tp / n_fraud if n_fraud else float("nan"),
-                     p_value=precision_pvalue(tp, n_al, precision_floor))  # fmt: skip
-            r["wilson_low"], r["wilson_high"] = wilson_interval(tp, n_al, 2 * alpha)
+                     n_units_alerted=n_u, n_cases_alerted=tp_u,
+                     p_value=precision_pvalue(tp_u, n_u, precision_floor))  # fmt: skip
+            r["wilson_low"], r["wilson_high"] = wilson_interval(tp_u, n_u, 2 * alpha)
             if loss is not None:
                 r["fraud_usd_caught"] = float(loss[m & (y_test == 1)].sum())
             r["alert_amount_usd"] = float(amount[m].sum())
@@ -382,7 +387,29 @@ def _row(proposer: str, name: str, text: str, status: str, reason: str) -> dict[
     return {"proposer": proposer, "name": name, "rule": text, "status": status, "reason": reason, "tested": False,
             "train_precision": np.nan, "test_alerts": np.nan, "test_tp": np.nan, "test_precision": np.nan,
             "test_recall": np.nan, "wilson_low": np.nan, "wilson_high": np.nan, "p_value": np.nan,
-            "fraud_usd_caught": np.nan, "alert_amount_usd": np.nan}  # fmt: skip
+            "fraud_usd_caught": np.nan, "alert_amount_usd": np.nan,
+            "n_units_alerted": np.nan, "n_cases_alerted": np.nan}  # fmt: skip
+
+
+def _trial_units(d: pd.DataFrame, y: np.ndarray, schema: Schema) -> np.ndarray:
+    """One label per independent trial: a fraud case is one unit (a burst of 30 probes is one attacker), a legitimate
+    event is counted once per account. Falls back to one unit per event when the frame has no case or account column."""
+    n = len(d)
+    if schema.case not in d.columns:
+        return np.arange(n)
+    case = d[schema.case].to_numpy()
+    acct_col = next((c for c in ("account_id", "customer_id") if c in d.columns), None)
+    acct = d[acct_col].to_numpy() if acct_col else np.arange(n)
+    # fraud rows in a case share its id; everything else is keyed by account, offset past the case ids
+    base = int(max(case.max(initial=0), 0)) + 1
+    unit = np.where((y == 1) & (case >= 0), case, base + pd.factorize(acct)[0])
+    return unit.astype("int64")
+
+
+def _unit_counts(alert: np.ndarray, y: np.ndarray, unit: np.ndarray) -> tuple[int, int]:
+    """(alerted units, alerted fraud units): the effective sample size behind a precision estimate."""
+    a = unit[alert]
+    return int(np.unique(a).size), int(np.unique(unit[alert & (y == 1)]).size)
 
 
 def _train_prec(rule: Rule, ctx: ProposerContext) -> float:
@@ -394,7 +421,10 @@ def _why(r: pd.Series, alpha: float, floor: float, min_alerts: int) -> str:
     if r["test_alerts"] < min_alerts:
         return f"fires {int(r['test_alerts'])} times on the test window, under {min_alerts}"
     if r["wilson_low"] < floor:
-        return f"Wilson lower bound {r['wilson_low']:.3f} is under the floor {floor:.2f}"
+        return (
+            f"Wilson lower bound {r['wilson_low']:.3f} (over {int(r['n_units_alerted'])} alerted cases/accounts, "
+            f"not events) is under the floor {floor:.2f}"
+        )
     return f"adjusted p {r['p_adjusted']:.3f} is above alpha {alpha}"
 
 

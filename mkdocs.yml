@@ -71,6 +71,10 @@ plugins:
       include_source: true
       ignore_h1_titles: true
       include: ["notebooks/*.ipynb", "notebooks/cases/*.ipynb"]
+exclude_docs: |
+  goals_prompts/
+  lessons/
+
 nav:
   - Home: index.md
   - Quickstart: quickstart.md
@@ -78,7 +82,7 @@ nav:
       - Concepts, the six traps: concepts.md
       - Scenarios: scenarios.md
       - Honest evaluation: evaluation.md
-      - Benchmark task fk-bench-v0: bench.md
+      - Benchmark task fk-bench-v1: bench.md
       - Simulator design notes: design.md
   - Algogen™ recipes:
       - Overview: algogen.md

@@ -8,6 +8,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Wave 2 persona-review fixes. Entity ids are now randomly relabelled so no id range carries the label (realism bug fix; every number regenerated). Protocols are compared on the same final-period test rows over 10 seeds with spread. `dollar_recall` uses `loss_usd`. `honest_split(immature=...)`, case-level metrics, cluster bootstrap, `include_raw` features, column roles, `view="observable"`, `fraudkernel.bench` (`fk-bench-v0`). Audit: section 1 renamed to a stability check, empty labels accepted, capacity-limited threshold, full net-benefit curve, provenance block. README and docs no longer carry the inventor line or the 47 ms claim.
+- Round-3 persona fixes. The shared test set is sampled by whole fraud case (no case is split between test and non-test); `dollars_prevented_before_exit` now means loss in cases alerted before their last fraud event; `time_to_first_alert` adds within-1h, within-24h and before-exit shares; `honest_split(immature="drop_negatives")` keeps confirmed young frauds (`honest_exclude` uses it). Audit: queue size and capacity come from all rows, a selection warning sits above the tiles, `--boot` defaults to 1000. R1 gate: precision bounds count alerted cases and accounts, not events. `fk-bench-v1` (2,000,000 events, 10 seeds, label stream with arrival times; v0 superseded). Version 0.2.0. New `scripts/creditcard_split.py` and `scripts/bench_reference.py`.
+
 
 - Renamed from fraudlab to fraudkernel.
 

@@ -80,7 +80,7 @@ def _build_parser() -> argparse.ArgumentParser:
     a.add_argument(
         "--capacity", type=int, help="analyst capacity per day for the cost-optimal threshold (default: the daily queue)"
     )
-    a.add_argument("--boot", type=int, default=200, help="bootstrap resamples (default 200)")
+    a.add_argument("--boot", type=int, default=1000, help="bootstrap resamples (default 1000)")
     a.add_argument("--seed", type=int, default=0, help="random seed (default 0)")
 
     sub.add_parser("recipes", help="list the Algogen™ recipes", description="List the Algogen™ recipes shipped in this package.")

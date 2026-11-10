@@ -49,7 +49,11 @@ def run_split(
         alerts = M.alert_mask(score, budget)
         row["test_cases"] = int((d_te[schema.case] >= 0).pipe(lambda m: d_te.loc[m, schema.case].nunique()))
         row["case_recall"] = case_recall(d_te, alerts, schema=schema)
-        row["time_to_first_alert_h"] = time_to_first_alert(d_te, alerts, schema=schema)["median_hours"]
+        ttfa = time_to_first_alert(d_te, alerts, schema=schema)
+        row["time_to_first_alert_h"] = ttfa["median_hours"]
+        row["case_within_1h"] = ttfa["share_within_1h"]
+        row["case_within_24h"] = ttfa["share_within_24h"]
+        row["case_before_exit"] = ttfa["share_before_exit"]
         row["dollars_stoppable"] = dollars_prevented_before_exit(d_te, alerts, schema=schema)
     if schema.typology in d_te.columns:
         for k, v in M.recall_by_typology(y, score, d_te[schema.typology].to_numpy(), budget).items():

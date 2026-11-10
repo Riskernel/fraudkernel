@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fraudkernel"
-version = "0.1.0"
+version = "0.2.0"
 description = "Open-source lab for production fraud data science: a realistic synthetic fraud world and an honest backtest."
 requires-python = ">=3.10"
 license = { text = "MIT" }

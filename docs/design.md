@@ -265,8 +265,18 @@ Illustrative label parameters (median delay in days / probability fraud is ever 
 | friendly fraud | 30 | 1.00 |
 
 Source for the shape: card networks give cardholders a dispute window measured in months, so card
-delays are weeks and capped at 120 days. The exact numbers are illustrative, not measured; read
-them as a plausible setting, not a benchmark of any institution.
+delays are weeks and capped at 120 days. The cap is checked against a primary source: Visa Core Rules and Visa Product and Service Rules
+(public edition, fetched from usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf), Table 11-30, Dispute Condition 10.4 Other Fraud,
+Card-Absent Environment, Dispute Time Limit: "120 calendar days from the Transaction Processing Date" (ID# 0030255). Other conditions have
+shorter or longer limits; the simulator uses one cap. The delay distribution itself is illustrative and was not compared with a published
+industry distribution (none was found in a primary source); read the numbers as a plausible setting, not a benchmark of any institution.
+
+### Test windows and sample size (set before the round-3 run, not tuned)
+
+The shared test set is sampled by whole fraud case (`case_id`); a case that began before the cutoff is never tested. The headline worlds and
+`fk-bench-v1` use 2,000,000 events because a probe of 10 seeds showed that 1,000,000 gives about 25 tested `cnp_card_testing` cases on average, while
+2,000,000 gave a minimum of 38 (mean 44.5) and at least 348 for `app_scam_mules`. Fraud-rate and other realism parameters were not touched.
+
 
 ## 5. Cost model
 

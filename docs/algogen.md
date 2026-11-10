@@ -93,4 +93,4 @@ substitute for calibration to a particular business, and nothing here depends on
 
 Algogen™ is a trademark; see [TRADEMARKS.md](https://github.com/ashachar/fraudkernel/blob/main/TRADEMARKS.md). fraudkernel is by Amir
 Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel). The recipes above are the open version of the
-Algogen™ pattern for fraud data science; Riskernel works on the Algogen engine for production fraud decisions. fraudkernel is MIT licensed and has no dependency on Riskernel.
+Algogen™ pattern for fraud data science. fraudkernel is MIT licensed and has no dependency on Riskernel.

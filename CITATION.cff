@@ -8,7 +8,7 @@ authors:
 repository-code: "https://github.com/ashachar/fraudkernel"
 url: "https://riskernel.com/?r=gh-fraudkernel"
 license: MIT
-version: 0.1.0
+version: 0.2.0
 date-released: "2026-11-01"
 keywords:
   - fraud detection

@@ -27,7 +27,7 @@ class AuditOptions:
     queue_per_day: int | None = None  # analyst capacity per day; None = ``budget`` x mean daily volume
     test_frac: float = 0.3  # share held out in the random and latest-period views
     window_days: int = 7
-    n_boot: int = 200
+    n_boot: int = 1000
     seed: int = 0
     cost: CostModel = CostModel()
     loss_rate: float = 1.0  # share of an alerted fraud's amount you stop (1.0 = blocked before the money leaves)
@@ -79,7 +79,12 @@ def run_audit(tab: AuditTable, opts: AuditOptions | None = None, provenance: dic
     n = len(y)
     t0 = float(t.min())
     days = max(1.0, (float(t.max()) - t0) / _DAY)
-    per_day = o.queue_per_day or max(1, math.ceil(o.budget * n / days))
+    # Volume and analyst capacity come from ALL rows of the file, labelled or not: the queue is sized for the events the
+    # team actually faces, not for the (often tiny, selected) labelled subset that is graded.
+    n_all = max(tab.all_rows, n)
+    days_all = max(1.0, tab.all_days, days)
+    per_day = o.queue_per_day or max(1, math.ceil(o.budget * n_all / days_all))
+    selected = tab.unlabelled_mode == "drop" and tab.unlabelled > 0
     notes = list(tab.notes)
     day = np.floor((t - t0) / _DAY).astype(int)
 
@@ -89,6 +94,8 @@ def run_audit(tab: AuditTable, opts: AuditOptions | None = None, provenance: dic
         "end": pd.to_datetime(float(t.max()), unit="s", utc=True).strftime("%Y-%m-%d") if t0 > 1e8 else f"{float(t.max()):g}",
         "queue_per_day": per_day, "budget": o.budget, "has_amount": tab.amount is not None,
         "has_label_time": tab.label_t is not None,
+        "rows_in_file": n_all, "labelled_share": tab.labelled_share, "selected_sample": selected,
+        "low_label_share": selected and tab.labelled_share < 0.2,
     }  # fmt: skip
     if y.sum() < 30:
         notes.append(f"Only {int(y.sum())} fraud rows: every interval below is wide, and some are unreliable.")
@@ -157,7 +164,7 @@ def run_audit(tab: AuditTable, opts: AuditOptions | None = None, provenance: dic
             "dollar_recall": headline["dollar_recall"]["estimate"],
         }  # fmt: skip
         cap_day = o.capacity_per_day or per_day
-        cap_total = int(cap_day * math.ceil(days))
+        cap_total = int(cap_day * math.ceil(days_all))
         ch = Q.cost_optimal_threshold(y, s, tab.amount, o.cost, loss_rate=o.loss_rate, max_alerts=cap_total)
         threshold = {
             "threshold": ch.threshold, "alerts": ch.alerts, "alert_share": ch.alert_share, "net_benefit": ch.net_benefit,

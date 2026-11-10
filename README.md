@@ -93,7 +93,7 @@ The audit also has a worked example on a public dataset (Sparkov, itself simulat
 Algogen™ recipes follow one shape: a generative model proposes something, then deterministic code decides whether it
 is admitted. The model never gets the last word. Each recipe compares an LLM proposer with an enumerator and a scripted
 bad proposer. They do not all see the same thing: the enumerator reads the labelled training rows, the model sees summary statistics only (see
-[docs/algogen.md](docs/algogen.md)). The recorded results are reported as they came out. In R1 the recorded model had 0 of its 8 rules admitted and the enumerator 3 of 8. In R2 none of the model's six feature proposals was kept, and a positive control shows the guard can say yes: with the rolling count and dollar-total family removed from the baseline, the guard keeps 4 of the 6 grid-search features. All of it comes from the notebook outputs.
+[docs/algogen.md](docs/algogen.md)). The recorded results are reported as they came out. In R1 the gate counts alerted cases, not events, and under that bound no rule was admitted: the recorded model 0 of 8, the enumerator 0 of 8, the scripted bad proposer 0 of 6 (an event-counting first version admitted 3 of the enumerator's 8). In R2 none of the model's six feature proposals was kept, and a positive control shows the guard can say yes: with the rolling count and dollar-total family removed from the baseline, the guard keeps 4 of the 6 grid-search features (a check that plants one specific removed feature does not clear zero at this test size). All of it comes from the notebook outputs.
 
 | Recipe | The model proposes | Code decides |
 |---|---|---|

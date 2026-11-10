@@ -110,6 +110,11 @@ def _simulate(args: argparse.Namespace) -> int:
     df = make(args.scenario, seed=args.seed, n_events=args.events)
     for path in export(df, args.out, formats=tuple(args.format)):
         print(path)
+    print(
+        "note: the files hold ground-truth columns (is_fraud, case_id, typology, loss_usd, label timing). "
+        "Never train on them; use fraudkernel.make(..., view='observable') to see what a model may see.",
+        file=sys.stderr,
+    )
     return 0
 
 

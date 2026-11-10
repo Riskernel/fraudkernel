@@ -38,9 +38,12 @@ Fraud teams ask a language model for rules all the time. The risk is not the pro
 | **Shown, never decisive** | dollar cost, as a descriptive column |
 | **Start here** | `fraudkernel.algogen.run_gate`, [notebook R1](notebooks/algogen_r1_rule_proposer.ipynb) |
 
-**Measured, plainly.** In the recorded run the model had 0 of its 8 rules admitted and the enumerator had 3 of its 8 (the scripted
-bad proposer had 1 of 6, a thin-band overfit that held on the test window). The model lost on this run, and part of the reason is
-access: the enumerator read the labelled training rows, the model saw only summaries. The counts come from the notebook output.
+**Measured, plainly.** The gate's precision floor counts alerted cases and accounts, not events: one card-testing burst is about
+30 events but one trial. With that bound, in the recorded run no proposer had a rule admitted: the model 0 of 8, the enumerator
+0 of 8, the scripted bad proposer 0 of 6. A first version of the gate counted events and admitted 3 of the enumerator's 8 and 1 of
+the bad proposer's 6 (a thin-band overfit); those admissions did not survive the case-level bound. The model's rules also lost on
+the plain numbers, and part of the reason is access: the enumerator read the labelled training rows, the model saw only summaries.
+The counts come from the notebook output.
 
 !!! limit "What this does not prove"
     One simulated world and one recording of one model. It says nothing about how any model would do on your data, and the
@@ -63,7 +66,7 @@ wonderful while production disappoints.
 whole test days (fraud arrives in bursts) and draws one of the three fitted models per resample, with 2,000 resamples so the
 Bonferroni tail holds several draws. A **positive control** shows the guard can say yes: with the rolling count and dollar-total
 family removed from the baseline (average precision falls from 0.346 to 0.106), grid search proposes features that restore the
-signal and the guard keeps 4 of the 6. The numbers are in the notebook output; the test is `tests/algogen/test_features.py`.
+signal and the guard keeps 4 of the 6. A planted-signal check is weaker: when one proposer proposes exactly one of the removed features (the account's 24-hour event count), its lift estimate is positive (+0.033) but the interval includes zero, so the guard returns `no_lift` at this test size; the control shows the guard can say yes, not that it recovers a specific known feature. A feature that takes one value on every row (the recorded model's `referrer_id` sum in this world) gets its own status, `constant`, instead of `no_lift`. The numbers are in the notebook output; the test is `tests/algogen/test_features.py`.
 
 !!! limit "What this does not prove"
     The point-in-time proof is empirical: it catches reads that the tested cut points expose. One simulated world, one

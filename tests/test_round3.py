@@ -205,3 +205,40 @@ def test_bench_reference_run_recorded_enough_cases():
     assert r["min_test_cases"] >= bench.spec()["min_test_cases"]
     assert len(r["seeds"]) >= 10
     assert all(not (isinstance(v, float) and math.isnan(v)) for row in r["rows"] for v in [row["test_cases"]])
+
+
+# ---- E5, E6: stylized facts and the real-data split -----------------------------------------------------------------
+
+
+def _script(name: str):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+    spec.loader.exec_module(mod)  # type: ignore[union-attr]
+    return mod
+
+
+def test_stylized_facts_table_renders_with_and_without_public_columns():
+    sf = _script("stylized_facts")
+    sim = sf.simulated(20_000, 0)
+    assert set(sim) == set(sf.SCENARIOS)
+    r = {"simulator": sim, "public": {}, "sources": sf.SOURCES}
+    md = sf.render_md(r)
+    assert "Visa dispute window 120 calendar days" in md and "12 CFR 1005.11" in md
+    assert all(d["label_delay_days"]["max"] <= 120.5 for d in sim.values() if "label_delay_days" in d)
+
+
+def test_creditcard_split_runs_on_a_tiny_synthetic_standin():
+    cc = _script("creditcard_split")
+    rng = np.random.default_rng(0)
+    n = 3000
+    df = pd.DataFrame(rng.normal(size=(n, 28)), columns=[f"V{i}" for i in range(1, 29)])
+    df["Time"] = np.sort(rng.uniform(0, 48 * 3600, n))
+    df["Amount"] = rng.lognormal(3, 1, n)
+    df["Class"] = (rng.random(n) < 0.02).astype(int)
+    df.loc[df.Class == 1, "V1"] += 3.0
+    out = cc.run(df, seeds=(0, 1), n_boot=20)
+    assert out["rows"] == n and set(out["gap_random_minus_time"]) == {"recall", "pr_auc"}
+    assert out["random"]["recall_at_budget"]["mean"] >= 0
+    json.dumps(out, allow_nan=False)

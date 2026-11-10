@@ -75,6 +75,7 @@ select = ["E", "F", "I", "B", "UP"]
 "src/fraudkernel/cli.py" = ["E501"]  # argparse help strings
 "scripts/build_*.py" = ["E501"]  # notebook prose strings
 "scripts/render_readme.py" = ["E501"]  # README prose templates
+"scripts/stylized_facts.py" = ["E501"]  # table prose
 "scripts/make_results.py" = ["E501"]
 "scripts/score_table.py" = ["E501"]
 "*.ipynb" = ["E501", "E701", "E702", "E731", "I001", "B905"]

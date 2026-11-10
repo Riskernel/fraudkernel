@@ -97,8 +97,8 @@ bad[["name", "status", "reason", "test_alerts", "test_precision"]].round(3)
     md("""
 The leaks never reach the backtest: a rule on a label column, a case id or a label arrival time is refused by name, and a
 malformed rule (here an attempt to smuggle in code) is refused by the grammar. A rule is never run as code.
-A thin-band overfit still gets tested like every other rule. If it holds up on unseen data it is admitted, because the
-gate judges evidence, not intent.
+A thin-band overfit still gets tested like every other rule. If it holds up on unseen data, counted over cases rather than events,
+it would be admitted, because the gate judges evidence, not intent.
 
 ## 5. Dollar cost is a descriptive column
 
@@ -114,18 +114,22 @@ s = report.summary()
 for name in s.index:
     row = s.loc[name]
     refused = int(row.rejected_grammar + row.rejected_forbidden)
+    assert int(row.admitted) == 0, "the closing text below says no rule was admitted; update it if the gate or the recording changes"
     print(f"{name:16s} proposed {int(row.proposed)}, refused before testing {refused}, "
           f"admitted {int(row.admitted)}; admitted rules together alert {int(row.union_alerts)} times "
           f"with precision {row.union_precision:.2f} and recall {row.union_recall:.2f}")
 """),
     md(
         """
-Read it plainly. Every proposer was judged by the same code on the same held-out window. In this recording, in this one world,
-the recorded model had **0 of its 8 rules admitted**, and the enumerator had **3 of its 8 admitted** (together they alert 277 times
-at precision 0.40 and recall 0.73). The scripted bad proposer had 1 of 6 admitted, a thin-band overfit that happened to hold on the
-test window. The model lost on this run, and part of the reason is access: the enumerator read the labelled training rows and the
-model saw only summaries. The result is the finding, not a hedge, and it is one recording in one world, so a different
-recording, floor or world would change the counts. What does not change is that nothing admitted depends on trusting the proposer.
+Read it plainly. Every proposer was judged by the same code on the same held-out window, and the gate's precision floor counts
+alerted cases and accounts, not events (one card-testing burst is about 30 events but one trial). In this recording, in this one world,
+**none of the three proposers had a rule admitted**: the recorded model 0 of 8, the enumerator 0 of 8, the scripted bad proposer
+0 of 6. An earlier version of the gate counted events and admitted 3 of the enumerator's 8 rules and 1 of the bad proposer's 6; once
+the bound was computed over cases those admissions did not survive, which is the point of the correction. The scripted thin-band
+overfit (log_amount, precision 1.00 on 34 test alerts) fails on the adjusted p-value, and the leaks are refused by name. That 34
+alerts are mostly a few card-testing bursts is why they count for little. The result is the finding, not a hedge, and it is one
+recording in one world, so a different recording, floor or world would change the counts. What does not change is that nothing
+admitted depends on trusting the proposer.
 
 **Next.** Pass your own event table to `run_gate` (it expects the columns in `fraudkernel.features.schema.Schema`), set your
 own `precision_floor`, and for live proposals build `LLMClient(mode="live")` with `pip install "fraudkernel[llm]"`
@@ -208,6 +212,7 @@ report.table[["proposer", "name", "spec", "status", "lift", "lift_low", "lift_hi
 * `rejected_forbidden`: the spec named a label or ground-truth column.
 * `rejected_grammar`: the spec was malformed or asked for a window that does not exist.
 * `rejected_leak`: the spec parsed but failed the point-in-time proof.
+* `constant`: the feature takes one value on every row (for example a window with no data in this world), so it is not tested.
 * `no_lift`: the feature is safe but its lift interval includes zero. Most proposals end here, which is normal.
 * `kept`: the lift interval is above zero at a level corrected for the number of candidates.
 
@@ -239,13 +244,27 @@ n_kept = int((control.table.status == "kept").sum())
 print(f"positive control: {n_kept} of {len(control.table)} proposals kept")
 assert n_kept >= 1, "the guard kept nothing even when a useful feature family was removed"
 """),
+    md("""
+A stricter planted-signal check: with the same families removed, a proposer proposes exactly one dropped feature (the account's
+rolling 24-hour event count). Whether it does is printed below, not assumed.
+"""),
+    code("""
+planted = {"name": "planted_account_cnt_24h", "entity": "account_id", "agg": "count", "window": "24h"}
+drop_fn = lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior")
+check = run_feature_guard(world, {"planted: account 24h count": lambda ctx: [planted]}, drop_from_baseline=drop_fn)
+display(check.table[["name", "spec", "status", "lift", "lift_low", "lift_high"]].round(4))
+row = check.table.iloc[0]
+print(f"planted feature status: {row.status}; lift {row.lift:+.4f} with interval [{row.lift_low:+.4f}, {row.lift_high:+.4f}]")
+if row.status != "kept":
+    print("The guard did not keep a feature the baseline lost: the lift interval includes zero in this world, so this single check does not show recovery.")
+"""),
     md(
         """
-**What this demo shows.** The table above is the result, read plainly: how many of the 18 proposals were kept, and from which
-proposer, is in the summary. A kept count of zero for the model is a finding about this world, one base model and one recording; it
+**What this demo shows.** The table above is the result, read plainly: of the 18 proposals one was kept, and it came from grid search;
+none of the recorded model's six was kept. A kept count of zero for the model is a finding about this world, one base model and one recording; it
 is not evidence that proposed features never help. The lift is the mean over three model fits; the interval resamples whole test
 days and draws one of the three fitted models per resample, with 2,000 resamples so the Bonferroni tail still holds several
-draws. Section 4 is the positive control: a case where the right answer is "keep".
+draws. Section 4 is the positive control: a case where the right answer is "keep". The planted-feature check under it is weaker: its lift estimate is positive but the interval includes zero, so the guard says `no_lift` at this test size. The control shows the guard can say yes, not that it recovers a specific known feature.
 
 **Next.** Pass your own events to `run_feature_guard`, or compile any kept spec with `compile_feature` and join it to your
 own feature table. Live proposals use `llm_feature_proposer(LLMClient(mode="live"))` after

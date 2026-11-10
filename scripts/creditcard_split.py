@@ -34,12 +34,32 @@ TEST_SHARE = 0.3
 FEATURES = [f"V{i}" for i in range(1, 29)] + ["Amount"]
 
 
-def load_creditcard(data_home: str | None = None) -> pd.DataFrame:
-    """Download (and cache) the ULB creditcard data from OpenML; returns Time, V1..V28, Amount, Class (0/1)."""
-    from sklearn.datasets import fetch_openml
+ARFF_URL = "https://openml.org/data/v1/download/1673544/creditcard.arff"  # OpenML dataset "creditcard", id 1597
 
-    bunch = fetch_openml(data_id=1597, as_frame=True, data_home=data_home, parser="auto")
-    df = bunch.frame.copy()
+
+def load_creditcard(data_home: str | None = None) -> pd.DataFrame:
+    """Download (and cache) the ULB creditcard ARFF from OpenML; returns Time, V1..V28, Amount, Class (0/1).
+
+    ``sklearn.datasets.fetch_openml`` drops ``Time`` (OpenML marks it as the row identifier), and the time split needs it, so
+    the ARFF is read directly. The file is cached under ``data_home`` and never committed.
+    """
+    import urllib.request
+
+    home = Path(data_home or Path.home() / ".cache" / "fraudkernel")
+    home.mkdir(parents=True, exist_ok=True)
+    path = home / "creditcard_1597.arff"
+    if not path.exists():
+        tmp = path.with_suffix(".part")
+        urllib.request.urlretrieve(ARFF_URL, tmp)  # noqa: S310 (fixed https URL)
+        tmp.replace(path)
+    with open(path, encoding="utf-8") as fh:
+        names: list[str] = []
+        for line in fh:
+            if line.lower().startswith("@attribute"):
+                names.append(line.split()[1])
+            elif line.lower().startswith("@data"):
+                break
+        df = pd.read_csv(fh, header=None, names=names, quotechar="'")
     df["Class"] = pd.to_numeric(df["Class"]).astype(int)
     return df.sort_values("Time", kind="stable").reset_index(drop=True)
 

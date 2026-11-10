@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -20,7 +21,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK = ROOT / "notebooks" / "01_the_creditcard_csv_trap.ipynb"
-CHECK_NUMBERS = Path.home() / "Projects/riskernel/marketing/fraudkernel-launch/check_numbers.py"
+CHECK_NUMBERS = Path(
+    os.environ.get("CHECK_NUMBERS") or Path.home() / "Projects/riskernel/marketing/fraudkernel-launch/check_numbers.py"
+)
 SCENARIOS = ["app_scam_mules", "ato_payout_change", "cnp_card_testing", "promo_abuse"]
 
 

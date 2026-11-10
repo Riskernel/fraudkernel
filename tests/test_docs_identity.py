@@ -126,8 +126,7 @@ def test_docs_links_to_riskernel_carry_the_referral_token():
     reason="needs the docs extra (pip install 'fraudkernel[docs]'); CI's docs job builds the site",
 )
 def test_mkdocs_build_strict(tmp_path):
-    exe = Path(sys.executable).parent / "mkdocs"
-    cmd = [str(exe) if exe.exists() else "mkdocs", "build", "--strict", "-d", str(tmp_path / "site")]
+    cmd = [sys.executable, "-m", "mkdocs", "build", "--strict", "-d", str(tmp_path / "site")]
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stdout[-1500:] + r.stderr[-1500:]
     site = tmp_path / "site"

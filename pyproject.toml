@@ -74,8 +74,3 @@ select = ["E", "F", "I", "B", "UP"]
 "src/fraudlab/audit/*.py" = ["E501"]  # HTML and SVG templates are long string literals
 "src/fraudlab/cli.py" = ["E501"]  # argparse help strings
 "*.ipynb" = ["E501", "E701", "E702", "E731", "I001", "B905"]
-
-[tool.pyright]
-include = ["src"]
-typeCheckingMode = "basic"
-pythonVersion = "3.10"

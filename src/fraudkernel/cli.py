@@ -93,7 +93,8 @@ def _simulate(args: argparse.Namespace) -> int:
         return 2
     if args.scenario not in list_scenarios():
         print(
-            f"fraudkernel simulate: unknown scenario '{args.scenario}'. Choose from: {', '.join(list_scenarios())}", file=sys.stderr
+            f"fraudkernel simulate: unknown scenario '{args.scenario}'. Choose from: {', '.join(list_scenarios())}",
+            file=sys.stderr,
         )
         return 2
     if args.events < 1000:

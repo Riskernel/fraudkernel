@@ -90,9 +90,7 @@ def score_holdout(df: pd.DataFrame, train_frac: float = 0.5, seed: int = 0) -> p
     for half, labels in (("train (first)", df[LABEL].iloc[:cut]), ("holdout (second)", df[LABEL].iloc[cut:])):
         n_fraud = int((labels == 1).sum())
         if n_fraud == 0 or n_fraud == len(labels):
-            raise ValueError(
-                f"the {half} half needs both fraud and non-fraud rows: it has {len(labels)} rows, {n_fraud} fraud"
-            )
+            raise ValueError(f"the {half} half needs both fraud and non-fraud rows: it has {len(labels)} rows, {n_fraud} fraud")
     model = HistGradientBoostingClassifier(max_iter=150, learning_rate=0.08, random_state=seed)
     model.fit(X.iloc[:cut], df[LABEL].iloc[:cut])
     out = df.iloc[cut:][[TIME, AMOUNT, LABEL]].rename(columns={TIME: "event_time", AMOUNT: "amount"})

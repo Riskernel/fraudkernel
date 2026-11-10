@@ -56,9 +56,7 @@ def expand(sizes: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return case, pos
 
 
-def fit_sizes(
-    rng: np.random.Generator, total: int, median: float, sigma: float, lo: int, hi: int
-) -> np.ndarray:
+def fit_sizes(rng: np.random.Generator, total: int, median: float, sigma: float, lo: int, hi: int) -> np.ndarray:
     """Heavy-tailed case sizes whose sum is at most ``total`` (last case may be trimmed)."""
     if total < lo:
         return np.zeros(0, dtype=np.int64)
@@ -145,9 +143,7 @@ def make_population(
     )  # fmt: skip
 
 
-def legit_identity(
-    rng: np.random.Generator, pop: Population, acct: np.ndarray
-) -> tuple[np.ndarray, np.ndarray]:
+def legit_identity(rng: np.random.Generator, pop: Population, acct: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Device and IP used on a legitimate event of ``acct``: usually home, sometimes roaming."""
     n = acct.size
     dev = np.where(rng.random(n) < 0.2, pop.alt_dev[acct], pop.home_dev[acct])

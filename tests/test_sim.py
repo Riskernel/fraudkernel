@@ -68,9 +68,10 @@ def test_unreviewed_events_have_no_label_unless_reported(frame):
     # any event with a label but no review must be a report of fraud (real or friendly)
     reported = df[(df["label_source"] == "report")]
     assert (reported["observed_label"] == 1).all()
-    assert not reported["reviewed"].eq(True).any() or (
-        reported[reported["reviewed"]]["label_time"] < reported[reported["reviewed"]]["review_time"]
-    ).all()
+    assert (
+        not reported["reviewed"].eq(True).any()
+        or (reported[reported["reviewed"]]["label_time"] < reported[reported["reviewed"]]["review_time"]).all()
+    )
     # selection bias: legitimate labels exist only on reviewed events
     legit_labeled = df[(df["observed_label"] == 0)]
     assert legit_labeled["reviewed"].all()

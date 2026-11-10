@@ -140,12 +140,14 @@ def test_negative_sentinel_ids_are_missing_not_a_global_entity():
     from fraudkernel.features import build_features
 
     n = 50
-    df = pd.DataFrame({
-        "event_id": np.arange(n),
-        "event_time": pd.Timestamp("2025-01-01") + pd.to_timedelta(np.arange(n), unit="h"),
-        "account_id": np.arange(n) % 5,
-        "referrer_id": -1,
-        "amount": 10.0,
-    })
+    df = pd.DataFrame(
+        {
+            "event_id": np.arange(n),
+            "event_time": pd.Timestamp("2025-01-01") + pd.to_timedelta(np.arange(n), unit="h"),
+            "account_id": np.arange(n) % 5,
+            "referrer_id": -1,
+            "amount": 10.0,
+        }
+    )
     X = build_features(df)
     assert X["referrer_id_n_prior"].isna().all()

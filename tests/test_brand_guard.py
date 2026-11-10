@@ -17,8 +17,17 @@ ROOT = Path(__file__).resolve().parents[1]
 INVENTOR_LINE = "named inventor on 12 patent filings"
 SCAN_SUFFIXES = {".md", ".py", ".ipynb", ".yml", ".yaml", ".toml", ".cff", ".txt", ".json", ".cfg", ".html", ".css"}
 SKIP_DIRS = {
-    ".git", ".venv", "node_modules", "tests", "__pycache__", "site", "dist", "build",
-    ".claude", ".forge-handoff", ".cache",
+    ".git",
+    ".venv",
+    "node_modules",
+    "tests",
+    "__pycache__",
+    "site",
+    "dist",
+    "build",
+    ".claude",
+    ".forge-handoff",
+    ".cache",
 }
 # Recorded LLM responses and generated result tables hold data, not repo prose; the algogen hygiene test scans cassettes.
 # CLAUDE.md is the agent rulebook: it has to quote the banned phrases it forbids, the same reason tests/ is not scanned.

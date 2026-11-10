@@ -60,8 +60,8 @@ def render_block(results: dict, timing: dict) -> str:
         ]
     )
     table_note = (
-        f"Mean over {n_seeds} seeds, {events} events per scenario, gradient boosting. \"Honest\" is a time split that hides "
-        "labels not yet arrived at the cutoff; \"naive\" is the random split. The `promo_abuse` naive recall sits on its own "
+        f'Mean over {n_seeds} seeds, {events} events per scenario, gradient boosting. "Honest" is a time split that hides '
+        'labels not yet arrived at the cutoff; "naive" is the random split. The `promo_abuse` naive recall sits on its own '
         "ceiling (its random test set holds more fraud than the alert queue), so do not read that row as a model gap. "
         "The full table for every baseline is in [results/score_table.md](results/score_table.md); every number here comes "
         "from [results/results.json](results/results.json), written by `scripts/make_results.py`."
@@ -71,9 +71,7 @@ def render_block(results: dict, timing: dict) -> str:
         f"Speed: the simulator makes a million events in about {seconds} seconds per scenario on one box CPU "
         "([results/timing_1m.json](results/timing_1m.json), `scripts/bench_sim.py`)."
     )
-    return "\n\n".join(
-        [START, f"![{alt}](docs/assets/headline.gif)", caption, table, table_note, speed, END]
-    )
+    return "\n\n".join([START, f"![{alt}](docs/assets/headline.gif)", caption, table, table_note, speed, END])
 
 
 def apply(readme: str, block: str) -> str:

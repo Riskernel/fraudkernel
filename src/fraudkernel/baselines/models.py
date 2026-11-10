@@ -85,9 +85,7 @@ class GradientBoosting:
         except ImportError:
             from sklearn.ensemble import HistGradientBoostingClassifier
 
-            self.model = HistGradientBoostingClassifier(
-                max_iter=self.n_estimators, learning_rate=0.05, random_state=self.seed
-            )
+            self.model = HistGradientBoostingClassifier(max_iter=self.n_estimators, learning_rate=0.05, random_state=self.seed)
             self.model.fit(X.to_numpy("float64"), y)
         self._constant = None if len(np.unique(y)) > 1 else float(y[0]) if len(y) else 0.0
         return self

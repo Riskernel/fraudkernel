@@ -14,8 +14,7 @@ from .. import _palette
 from . import svg
 
 _ROOT_VARS = (
-    "".join(f"--{k}:{v};" for k, v in _palette.PALETTE.items())
-    + f"--font:{_palette.FONT_BODY};--mono:{_palette.FONT_MONO};"
+    "".join(f"--{k}:{v};" for k, v in _palette.PALETTE.items()) + f"--font:{_palette.FONT_BODY};--mono:{_palette.FONT_MONO};"
     "--rule:var(--grid);--card:var(--surface);--wash:color-mix(in srgb,var(--grid) 40%,var(--surface));--r:10px;--gap:1.5rem"
 )
 
@@ -217,7 +216,9 @@ def render_report(result: dict[str, Any], *, source: str = "your file", generate
         f"({s['days']:.0f} days). Source: {html.escape(source)}."
     )
     tpl = resources.files("fraudkernel.audit").joinpath("template.html").read_text(encoding="utf-8")
-    return Template(tpl).substitute(root_vars=_ROOT_VARS, title="How honest is this fraud score?", lede=lede, body=body, generated=f"Generated {when}.")
+    return Template(tpl).substitute(
+        root_vars=_ROOT_VARS, title="How honest is this fraud score?", lede=lede, body=body, generated=f"Generated {when}."
+    )
 
 
 def write_report(result: dict[str, Any], path: str | Path, *, source: str = "your file") -> Path:

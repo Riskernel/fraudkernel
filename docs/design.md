@@ -27,6 +27,7 @@ train/test split. Real fraud teams face things a random split hides:
 
 ```python
 import fraudkernel
+
 df = fraudkernel.make("cnp_card_testing", seed=0, n_events=100_000)
 ```
 

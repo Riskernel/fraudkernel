@@ -277,7 +277,7 @@ def render_report(result: dict[str, Any], *, source: str = "your file", generate
             "all rows. Rerun with <code>--unlabelled negative</code> to grade every row.</p>"
         )
         if s.get("low_label_share"):
-            warn = f'<div class="callout" style="border:2px solid #b3261e;padding:.6rem 1rem;margin:1rem 0">{warn}</div>'
+            warn = f'<div class="callout" style="border:2px solid var(--red);padding:.6rem 1rem;margin:1rem 0">{warn}</div>'
     body = (
         warn
         + f'<div class="tiles">{"".join(tiles)}</div>'

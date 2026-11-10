@@ -53,7 +53,10 @@ def _per_seed(seeds=(0, 1, 2, 3)):
                     [sc, "gradient_boosting", proto, sd, 1000, 5 + i, 3, 0.9, 0.5, base + 0.01 * i, 0.5, 0.9, 1.0, float("inf")]
                 )
                 rows.append([sc, "hand_rules", proto, sd, 1000, 5, 3, 0.1, 0.1, 0.1, 0.1, 0.1, 1.0, 9.0])  # never in the headline
-    return pd.DataFrame(rows, columns=cols)
+    df = pd.DataFrame(rows, columns=cols)
+    for i, c in enumerate(("case_within_1h", "case_within_24h", "case_before_exit")):
+        df[c] = 0.3 + 0.1 * i + 0.01 * df["seed"]
+    return df
 
 
 def test_headline_has_spread_and_paired_gaps(mr):

@@ -35,7 +35,7 @@ Five training protocols, one model (gradient boosting), the same final-period te
 | `oracle` | the same past rows | ground truth |
 | `naive_random` | a random sample of every row outside the test set, **including the rest of the final period** | final labels |
 
-The test rows are a seeded random half of the final 40% of time. Every protocol trains on the same number of rows. So `matured_labels`
+The test rows are a seeded random half of the final 40% of time. Every protocol except `honest_exclude` trains on the same number of rows (`honest_exclude` drops the last 30 days before the cutoff, so it trains on fewer; the `n_train` column in section 2 shows how many). So `matured_labels`
 minus `honest_time` is the cost of label delay alone, `oracle` minus `matured_labels` is the cost of label noise and unreviewed fraud, and
 `naive_random` minus `honest_time` is what the `creditcard.csv` habit (future neighbours in training, final labels) adds. The older comparison,
 a random 30% of all weeks against the last 40% of time, scores the two protocols on **different rows**; it is kept as a secondary view
@@ -64,12 +64,20 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from IPython.display import Markdown, display
 
+from fraudkernel import _results
 from fraudkernel.baselines import GradientBoosting
 from fraudkernel.eval import compare_protocols
 from fraudkernel.features import build_features
 
 # The four scenarios fixed at v0.1, before the other two existed; the six-scenario table is results/score_table.md.
 SCENARIOS = ["cnp_card_testing", "app_scam_mules", "ato_payout_change", "promo_abuse"]
+
+
+def read_result(name):
+    # results/<name> next to the notebook if it exists (a repository checkout), else the copy packaged with fraudkernel (Colab)
+    return _results.load(name, Path("results") / name, Path("..") / "results" / name)
+
+
 print(fraudkernel.__version__, SCENARIOS)"""
 
 LIVE = """# One world, live: gradient boosting on point-in-time features plus the raw observable columns.
@@ -77,20 +85,19 @@ X = build_features(df, include_raw=True)
 res = compare_protocols(df, X, [GradientBoosting], budget=0.01, seed=0)
 cols = ["protocol", "n_train", "test_fraud", "test_cases", "auc", "pr_auc", "recall_at_budget", "dollar_recall", "case_recall"]
 display(res[cols].round(3).set_index("protocol"))
-print("dollar_recall is weighted by loss_usd (the victim payment once), not by every mule hop's amount.")"""
+print("dollar_recall is weighted by loss_usd (the victim payment once), not by every mule hop's amount.")
+h0 = res[res.protocol == "honest_time"].iloc[0]
+n_seeds_table = len(read_result("results.json")["seeds"])
+print(f"This test window holds {int(h0.test_cases)} fraud cases ({int(h0.test_fraud)} fraud events); one draw like this is noise, so read the rows above for how the code works, not for which protocol wins. "
+      f"The evidence is the {n_seeds_table}-seed table in section 3.")"""
 
 TABLE = """# The 10-seed table. scripts/make_results.py writes it; this cell only reads it.
-cands = [Path("results/results.json"), Path("../results/results.json")]
-path = next((p for p in cands if p.exists()), None)
-if path is None:
-    display(Markdown("`results/results.json` is not next to this notebook (for example on Colab). Run `python scripts/make_results.py` to regenerate the 10-seed table."))
-    R = None
-else:
-    R = json.loads(path.read_text())
+R = read_result("results.json")  # the local file when present, else the copy shipped with the package
+if R:
     H = R["headline"]
     n_seeds = len(R["seeds"])
     f = lambda d: f"{d['mean']:.2f} ± {d['sd']:.2f}"
-    rows = ["| scenario | honest | honest_exclude | matured_labels | oracle | naive_random | max recall | test fraud events | test fraud cases (min) |", "|---|---|---|---|---|---|---|---|---|---|"]
+    rows = ["| scenario | honest | honest_exclude | matured_labels | oracle | naive_random | max recall | test fraud events | test fraud cases (min) |", "|---|---|---|---|---|---|---|---|---|"]
     for sc in SCENARIOS:
         h = H[sc]
         rows.append(f"| `{sc}` | {f(h['recall_honest'])} | {f(h['recall_honest_exclude'])} | {f(h['recall_matured'])} | {f(h['recall_oracle'])} | {f(h['recall_naive'])} | {f(h['max_recall'])} | {h['test_fraud']['mean']:.0f} | {h['test_cases']['mean']:.1f} ({min(h['test_cases']['per_seed']):.0f}) |")
@@ -115,28 +122,44 @@ GAPS = """if R is not None:
     display(Markdown("The same gaps at the unit of a fraud case (caught if any event is alerted) and of dollars:\\n\\n" + "\\n".join(rows)))
     clear = [(sc, k) for sc in SCENARIOS for k in ("label_delay", "naive_vs_honest") if not H[sc]["gaps"][k]["crosses_zero"] and H[sc]["gaps"][k]["mean"] > 0]
     unclear = [(sc, k) for sc in SCENARIOS for k in ("label_delay", "naive_vs_honest") if H[sc]["gaps"][k]["crosses_zero"]]
+    min_cases = min(min(H[sc]["test_cases"]["per_seed"]) for sc in SCENARIOS)
     display(Markdown(
         f"**What this says.** In {len(clear)} of {2 * len(SCENARIOS)} (scenario, gap) cells the model that sees more (matured labels, or future neighbours) beats the honest one with an interval that excludes zero; "
-        f"in {len(unclear)} the interval includes zero, so the data does not support a direction. The effect is world-dependent: it is largest where fraud arrives in a few short campaigns, "
-        "and the number of fraud cases in a test window is small (last column above), so a single world is a noisy witness. "
-        "These gaps are for the point-in-time model with a label-derived feature; the raw-columns-only model below shows much smaller gaps, so read them as a property of the feature set as well as the world."
+        f"in {len(unclear)} the interval includes zero, so the data does not support a direction. Every test window holds at least {min_cases:.0f} whole fraud cases, so these are not single-case flukes, "
+        "but the gaps still differ by world and the intervals are per cell. "
+        "These gaps are for the point-in-time model with a label-derived feature; the raw-columns-only table below shows what survives a different feature set."
+    ))
+    st_rows = {(r["scenario"], r["protocol"]): r["n_train"] for r in R["score_table"] if r["baseline"] == "gradient_boosting"}
+    ex = []
+    for sc in SCENARIOS:
+        g = H[sc]["gaps"]["immature_exclusion"]
+        cut = 1 - st_rows[(sc, "honest_exclude")] / st_rows[(sc, "honest_time")]
+        ex.append(f"`{sc}` {g['mean']:+.2f}" + (" (interval includes 0)" if g["crosses_zero"] else f" [{g['lo']:+.2f}, {g['hi']:+.2f}]") + f", {cut:.0%} fewer training rows")
+    display(Markdown(
+        "**About `honest_exclude`.** Dropping the immature window removes the last 30 days before the cutoff, which are the newest rows and a share of all training rows (shown per world). "
+        "Its gap to `honest_time` (`honest_exclude` minus `honest`) is " + "; ".join(ex) + ". "
+        "The comparison cannot separate the lost rows from the lost recency, so it is not a verdict on the textbook protocol; it only shows that dropping young rows is not free."
     ))
     HR = R["headline_raw"]
-    rows = ["| scenario | model | honest | matured_labels | oracle | naive_random | label delay | naive minus honest |", "|---|---|---|---|---|---|---|---|"]
+    rows = ["| scenario | model | honest | matured_labels | oracle | naive_random | label delay | label noise | naive minus honest |", "|---|---|---|---|---|---|---|---|---|"]
     for sc in SCENARIOS:
         for label, HH in (("point-in-time + raw", H), ("raw columns only", HR)):
             h = HH[sc]
             g = lambda k, h=h: f"{h['gaps'][k]['mean']:+.2f}" + (" (interval includes 0)" if h["gaps"][k]["crosses_zero"] else f" [{h['gaps'][k]['lo']:+.2f}, {h['gaps'][k]['hi']:+.2f}]")
-            rows.append(f"| `{sc}` | {label} | {f(h['recall_honest'])} | {f(h['recall_matured'])} | {f(h['recall_oracle'])} | {f(h['recall_naive'])} | {g('label_delay')} | {g('naive_vs_honest')} |")
+            rows.append(f"| `{sc}` | {label} | {f(h['recall_honest'])} | {f(h['recall_matured'])} | {f(h['recall_oracle'])} | {f(h['recall_naive'])} | {g('label_delay')} | {g('label_noise')} | {g('naive_vs_honest')} |")
     display(Markdown("**The same protocols with two feature sets**, so no gap rests on one baseline. `raw columns only` has no rolling windows and no label feature:\\n\\n" + "\\n".join(rows)))"""
 
 AUCSEC = """if R is not None:
-    rows = ["| scenario | AUC honest | PR-AUC honest | recall@1% honest | dollar recall (loss_usd) | case recall | median hours to first alert |", "|---|---|---|---|---|---|---|"]
+    rows = ["| scenario | AUC honest | PR-AUC honest | recall@1% honest | dollar recall (loss_usd) | case recall | alerted within 1h of the first fraud event | within 24h | before the last fraud event |", "|---|---|---|---|---|---|---|---|---|"]
     for sc in SCENARIOS:
         h = H[sc]
-        rows.append(f"| `{sc}` | {h['auc_honest']['mean']:.3f} | {f(h['pr_auc_honest'])} | {f(h['recall_honest'])} | {f(h['dollar_recall_honest'])} | {f(h['case_recall_honest'])} | {h['time_to_first_alert_h_honest']['mean']:.2f} |")
+        rows.append(f"| `{sc}` | {h['auc_honest']['mean']:.3f} | {f(h['pr_auc_honest'])} | {f(h['recall_honest'])} | {f(h['dollar_recall_honest'])} | {f(h['case_recall_honest'])} | {f(h['case_within_1h_honest'])} | {f(h['case_within_24h_honest'])} | {f(h['case_before_exit_honest'])} |")
     display(Markdown("\\n".join(rows)))
-    display(Markdown("AUC is high in every world, so it does not separate them; recall at the queue and PR-AUC do. Case recall (a case counts as caught if any of its events is alerted) is far higher than event recall, because one alerted probe is enough."))"""
+    aucs = [H[sc]["auc_honest"]["mean"] for sc in SCENARIOS]
+    ceil = [sc for sc in SCENARIOS if H[sc]["case_recall_honest"]["mean"] >= 0.97]
+    display(Markdown(f"Honest AUC runs from {min(aucs):.3f} to {max(aucs):.3f}, and it does not rank the worlds the way recall at the queue does. "
+        f"Case recall (a case counts as caught if any of its events is alerted) is above event recall because one alerted probe is enough; it is at least 0.97 in {len(ceil)} of {len(SCENARIOS)} worlds, "
+        "which is a ceiling: a metric pinned at its maximum cannot show a protocol gap. The three right-hand columns say how early the alert comes, which is where the worlds differ."))"""
 
 TYP = """typ_cols = [c for c in res.columns if c.startswith("recall[")]
 t = res[res.protocol == "honest_time"][typ_cols].round(3)
@@ -193,11 +216,13 @@ else:
     print("wrote", out / "headline.gif", [fr.size for fr in frames])"""
 
 CC = """# The real creditcard.csv: scripts/creditcard_split.py downloads it from OpenML at run time and writes results/creditcard_split.json.
-cc_path = next((p for p in (Path("results/creditcard_split.json"), Path("../results/creditcard_split.json")) if p.exists()), None)
-if cc_path is None:
-    display(Markdown("`results/creditcard_split.json` is not next to this notebook. Run `python scripts/creditcard_split.py` (needs network)."))
-else:
-    C = json.loads(cc_path.read_text())
+try:
+    C = read_result("creditcard_split.json")
+except FileNotFoundError:
+    C = None
+    display(Markdown("No `creditcard_split.json` is available. Run `python scripts/creditcard_split.py` (needs network)."))
+if C is not None:
+
     g = C["gap_random_minus_time"]["recall"]
     r, t = C["random"]["recall_at_budget"], C["time"]["recall_at_budget"]
     verdict = ("its interval across seeds includes 0, so on this file the effect is not detected" if g["crosses_zero"]
@@ -213,7 +238,7 @@ TAKE = """## What to take away
 
 * Do not report AUC alone. Report recall at the alert budget your team can review, dollar-weighted recall on actual loss, case recall, and false positives per true positive, from a time split that says how it treats immature labels.
 * Compare protocols on the same test rows. Scoring them on different windows mixes the protocol with the window, which is exactly what the older comparison did.
-* How much label delay and the `creditcard.csv` habit cost depends on the world, and in several worlds the interval includes zero. Read the table above, not a slogan.
+* How much label delay and the `creditcard.csv` habit cost depends on the world and on the feature set, and some intervals include zero. Read the tables above, not a slogan.
 * Change a simulator option (`fraudkernel.make(..., friendly_fraud_rate=0.01)`, `label_maturity_days=...`) and rerun to see how fragile your own conclusion is.
 
 Simulator defaults are illustrative, not measured on any institution. By Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel)."""

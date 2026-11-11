@@ -243,35 +243,158 @@ kept[["proposer", "spec", "lift", "lift_low", "lift_high"]].round(4)
     md("""
 ## 4. A positive control: the guard can say yes
 
-Remove a known-useful family of features (every rolling count and dollar total, and the trailing-window known-fraud counts) from the baseline, let grid search propose
-features again, and the guard keeps the ones that restore the signal. If it never kept anything, section 2 would be uninformative.
+Section 2 ends with a table in which most proposals fail, so it needs a case where the right answer is "keep". The
+simulator's `promo_abuse` world is that case, the same way section 7 of the R1 notebook uses it. Nothing is removed from
+the baseline and the guard is unchanged: the built-in point-in-time features contain no feature built from the
+`geo_km` column (the distance of an event from the account's usual location), and in both worlds fraud events sit much
+further from it than legitimate ones (counts below are printed). Grid search enumerates the grammar, ranks by
+training-window average precision and proposes the top six; this time it proposes geo-distance aggregates, and the
+guard is allowed to keep them.
 """),
     code("""
-control = run_feature_guard(
-    world, {"grid search, velocity features removed": grid_feature_proposer},
-    drop_from_baseline=lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior") or "_distinct_" in c or "known_fraud" in c,
-)
-print(f"baseline without velocity features: average precision {control.base_ap:.3f}")
+from fraudkernel import make
+promo = make("promo_abuse", seed=0, n_events=60_000)
+for label, df in (("cnp_card_testing (section 2)", world), ("promo_abuse (this control)", promo)):
+    med = df.groupby("is_fraud").geo_km.median()
+    print(f"{label}: median geo_km legitimate {med[0]:.0f}, fraud {med[1]:.0f}; fraud rate {df.is_fraud.mean():.2%}")
+control = run_feature_guard(promo, {"grid search on promo_abuse": grid_feature_proposer}, alpha=0.05)
+print(f"baseline average precision on the test window: {control.base_ap:.3f}")
 control.table[["name", "spec", "status", "lift", "lift_low", "lift_high"]].round(3)
 """),
     code("""
 n_kept = int((control.table.status == "kept").sum())
 print(f"positive control: {n_kept} of {len(control.table)} proposals kept")
-assert n_kept >= 1, "the guard kept nothing even when a useful feature family was removed"
+assert n_kept >= 1, "the guard kept nothing in a world where the baseline lacks a useful feature family"
 """),
+    md(
+        """
+**What this demo shows.** The table above is the result, read plainly: of the 18 proposals one was kept, and it came from the recorded model
+(the mean session length per device over 30 days, weakly: the lower bound of its interval sits barely above zero); grid search kept none of its six.
+One keep in 18 proposals is a finding about this world, one base model and one recording, not a rate. The lift is the mean over three model fits; the interval resamples whole test
+days and draws one of the three fitted models per resample, with 2,000 resamples so the Bonferroni tail still holds several
+draws. Section 4 is the positive control: on `promo_abuse` the baseline has no geo-distance feature, grid search proposes six geo-distance
+aggregates and the guard keeps all six at the same alpha. Nothing was removed from the baseline and no statistic was loosened. The control shows
+the guard can say yes in a world where a useful family is missing; it does not say that those six features would help on your data.
+
+**Next.** Pass your own event table to `run_gate` (it expects the columns in `fraudkernel.features.schema.Schema`), set your
+own `precision_floor`, and for live proposals build `LLMClient(mode="live")` with `pip install "fraudkernel[llm]"`
+and your own key. The client has a hard dollar cap that defaults to one dollar.
+
+"""
+        + FOOT
+    ),
+]
+
+R2 = [
     md("""
-A stricter planted-signal check: with the same families removed, a proposer proposes exactly one dropped feature (the account's
-rolling 24-hour event count). Whether it does is printed below, not assumed.
+# Algogen™ recipe R2: a feature proposer and a point-in-time leakage guard
+
+Feature ideas are cheap to generate and easy to get wrong: one accidental peek at the future or at a label and the
+backtest looks wonderful and production disappoints. The Algogen™ pattern fixes who does what: **a model proposes
+typed feature specs, deterministic code compiles and judges them.**
+
+For each spec the code (1) validates it against a closed grammar, (2) compiles it using only strictly earlier events,
+(3) proves that by rewriting the future and shuffling every label, and (4) keeps the feature only if adding it lifts a
+model on a held-out future window with a confidence interval above zero.
+
+**What this does not prove.** The point-in-time proof is empirical: it catches reads that the tested cut points expose.
+One simulated world, one recording of one model, and a lift measured against a specific baseline model.
 """),
     code("""
-planted = {"name": "planted_account_cnt_24h", "entity": "account_id", "agg": "count", "window": "24h"}
-drop_fn = lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior") or "_distinct_" in c or "known_fraud" in c
-check = run_feature_guard(world, {"planted: account 24h count": lambda ctx: [planted]}, drop_from_baseline=drop_fn)
-display(check.table[["name", "spec", "status", "lift", "lift_low", "lift_high"]].round(4))
-row = check.table.iloc[0]
-print(f"planted feature status: {row.status}; lift {row.lift:+.4f} with interval [{row.lift_low:+.4f}, {row.lift_high:+.4f}]")
-if row.status != "kept":
-    print("The guard did not keep a feature the baseline lost: the lift interval includes zero in this world, so this single check does not show recovery.")
+import pandas as pd
+from fraudkernel.algogen import (LLMClient, grid_feature_proposer, llm_feature_proposer, run_feature_guard,
+                              scripted_bad_feature_proposer)
+from fraudkernel.algogen.demo import CASSETTES, demo_frame
+
+pd.set_option("display.width", 200); pd.set_option("display.max_colwidth", 80)
+world = demo_frame()
+print(f"{len(world):,} events, {world.is_fraud.mean():.2%} fraud")
+"""),
+    md("""
+## 1. The grammar and the proof, on a feature that cheats
+
+A feature spec names an entity, an aggregation and a window. There is no way to say "next week" or "the label".
+To see why the proof matters, here is a compiler that counts a device's events in a window centred on now, which
+reads the future. The guard catches it.
+"""),
+    code("""
+import numpy as np
+from fraudkernel.algogen import FeatureSpec, check_point_in_time
+
+def centred_window_count(spec, df):
+    t = df["event_time"].astype("int64").to_numpy() / 1e9
+    codes = pd.factorize(df[spec.entity])[0]
+    out = np.zeros(len(df))
+    for c in np.unique(codes):
+        idx = np.flatnonzero(codes == c); tt = t[idx]
+        out[idx] = [(np.abs(tt - x) <= 3600).sum() - 1 for x in tt]
+    return out
+
+spec = FeatureSpec("device_burst", "device_id", "count", "1h")
+sample = world.iloc[:20_000]
+print("honest compiler :", check_point_in_time(spec, sample))
+print("leaky compiler  :", check_point_in_time(spec, sample, compile_fn=centred_window_count))
+"""),
+    md("## 2. Three proposers, one guard"),
+    code("""
+client = LLMClient.replay(CASSETTES["r2"])
+report = run_feature_guard(
+    world,
+    {"llm (recorded)": llm_feature_proposer(client), "grid search": grid_feature_proposer,
+     "scripted bad": scripted_bad_feature_proposer},
+    alpha=0.05,
+)
+print(f"model calls made: {client.calls}; spend: ${client.spent_usd:.2f}")
+print(f"baseline average precision on the test window: {report.base_ap:.3f}")
+report.summary()
+"""),
+    code("""
+report.table[["proposer", "name", "spec", "status", "lift", "lift_low", "lift_high"]].round(3)
+"""),
+    md("""
+## 3. Reading the table
+
+* `rejected_forbidden`: the spec named a label or ground-truth column.
+* `rejected_grammar`: the spec was malformed or asked for a window that does not exist.
+* `rejected_leak`: the spec parsed but failed the point-in-time proof.
+* `constant`: the feature takes one value on every row (for example a window with no data in this world), so it is not tested.
+* `no_lift`: the feature is safe but its lift interval includes zero. Most proposals end here, which is normal.
+* `kept`: the lift interval is above zero at a level corrected for the number of candidates.
+
+Duplicates of built-in features show a lift of exactly zero, which is what a working guard should say. A kept feature
+whose lower bound sits barely above zero is a weak keep: read the interval, not just the verdict. An empty kept table
+is a result, not a bug: most proposed features do not help a model that already has good velocity features.
+"""),
+    code("""
+kept = report.table[report.table.status == "kept"]
+print(f"features kept: {len(kept)} of {len(report.table)} proposals")
+kept[["proposer", "spec", "lift", "lift_low", "lift_high"]].round(4)
+"""),
+    md("""
+## 4. A positive control: the guard can say yes
+
+Section 2 ends with a table in which most proposals fail, so it needs a case where the right answer is "keep". The
+simulator's `promo_abuse` world is that case, the same way section 7 of the R1 notebook uses it. Nothing is removed from
+the baseline and the guard is unchanged: the built-in point-in-time features contain no feature built from the
+`geo_km` column (the distance of an event from the account's usual location), and in both worlds fraud events sit much
+further from it than legitimate ones (counts below are printed). Grid search enumerates the grammar, ranks by
+training-window average precision and proposes the top six; this time it proposes geo-distance aggregates, and the
+guard is allowed to keep them.
+"""),
+    code("""
+from fraudkernel import make
+promo = make("promo_abuse", seed=0, n_events=60_000)
+for label, df in (("cnp_card_testing (section 2)", world), ("promo_abuse (this control)", promo)):
+    med = df.groupby("is_fraud").geo_km.median()
+    print(f"{label}: median geo_km legitimate {med[0]:.0f}, fraud {med[1]:.0f}; fraud rate {df.is_fraud.mean():.2%}")
+control = run_feature_guard(promo, {"grid search on promo_abuse": grid_feature_proposer}, alpha=0.05)
+print(f"baseline average precision on the test window: {control.base_ap:.3f}")
+control.table[["name", "spec", "status", "lift", "lift_low", "lift_high"]].round(3)
+"""),
+    code("""
+n_kept = int((control.table.status == "kept").sum())
+print(f"positive control: {n_kept} of {len(control.table)} proposals kept")
+assert n_kept >= 1, "the guard kept nothing in a world where the baseline lacks a useful feature family"
 """),
     md(
         """

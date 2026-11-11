@@ -22,9 +22,9 @@
    "test_fraud": 3750,
    "test_cases": 40,
    "dollars_stoppable": 0.0,
-   "recall_at_budget": 0.0066666667,
-   "dollar_recall": 0.0808472656,
-   "pr_auc": 0.0116643633,
+   "recall_at_budget": 0.0056,
+   "dollar_recall": 0.0691425191,
+   "pr_auc": 0.0120245323,
    "case_recall": 0.0
   },
   {
@@ -33,11 +33,11 @@
    "model": "isolation_forest",
    "test_fraud": 3750,
    "test_cases": 40,
-   "dollars_stoppable": 0.1889710827,
-   "recall_at_budget": 0.0016,
-   "dollar_recall": 0.007203592,
-   "pr_auc": 0.0139386176,
-   "case_recall": 0.025
+   "dollars_stoppable": 0.2106254203,
+   "recall_at_budget": 0.0018666667,
+   "dollar_recall": 0.0066065364,
+   "pr_auc": 0.0144167443,
+   "case_recall": 0.05
   },
   {
    "scenario": "cnp_card_testing",
@@ -57,71 +57,71 @@
    "model": "gb_pit",
    "test_fraud": 3750,
    "test_cases": 40,
-   "dollars_stoppable": 0.9983860121,
-   "recall_at_budget": 0.4909333333,
-   "dollar_recall": 0.5674424112,
-   "pr_auc": 0.5027528907,
-   "case_recall": 0.975
-  },
-  {
-   "scenario": "app_scam_mules",
-   "seed": 0,
-   "model": "hand_rules",
-   "test_fraud": 1773,
-   "test_cases": 348,
-   "dollars_stoppable": 0.8579304026,
-   "recall_at_budget": 0.3671742809,
-   "dollar_recall": 0.2365591913,
-   "pr_auc": 0.1448421287,
-   "case_recall": 0.7471264368
-  },
-  {
-   "scenario": "app_scam_mules",
-   "seed": 0,
-   "model": "isolation_forest",
-   "test_fraud": 1773,
-   "test_cases": 348,
-   "dollars_stoppable": 0.062986761,
-   "recall_at_budget": 0.0592216582,
-   "dollar_recall": 0.028818897,
-   "pr_auc": 0.0118443798,
-   "case_recall": 0.2931034483
-  },
-  {
-   "scenario": "app_scam_mules",
-   "seed": 0,
-   "model": "gb_raw",
-   "test_fraud": 1773,
-   "test_cases": 348,
-   "dollars_stoppable": 0.950386413,
-   "recall_at_budget": 0.5758601241,
-   "dollar_recall": 0.8190066774,
-   "pr_auc": 0.4652933193,
-   "case_recall": 0.8333333333
-  },
-  {
-   "scenario": "app_scam_mules",
-   "seed": 0,
-   "model": "gb_pit",
-   "test_fraud": 1773,
-   "test_cases": 348,
-   "dollars_stoppable": 0.999791349,
-   "recall_at_budget": 0.8950930626,
-   "dollar_recall": 0.8849615256,
-   "pr_auc": 0.7054041492,
+   "dollars_stoppable": 1.0,
+   "recall_at_budget": 0.8053333333,
+   "dollar_recall": 0.7319992854,
+   "pr_auc": 0.8304908468,
    "case_recall": 1.0
   },
   {
+   "scenario": "app_scam_mules",
+   "seed": 0,
+   "model": "hand_rules",
+   "test_fraud": 1773,
+   "test_cases": 348,
+   "dollars_stoppable": 0.718449914,
+   "recall_at_budget": 0.3028764805,
+   "dollar_recall": 0.2024478402,
+   "pr_auc": 0.1169420804,
+   "case_recall": 0.7701149425
+  },
+  {
+   "scenario": "app_scam_mules",
+   "seed": 0,
+   "model": "isolation_forest",
+   "test_fraud": 1773,
+   "test_cases": 348,
+   "dollars_stoppable": 0.0561964722,
+   "recall_at_budget": 0.0524534687,
+   "dollar_recall": 0.0241169803,
+   "pr_auc": 0.0114981054,
+   "case_recall": 0.2557471264
+  },
+  {
+   "scenario": "app_scam_mules",
+   "seed": 0,
+   "model": "gb_raw",
+   "test_fraud": 1773,
+   "test_cases": 348,
+   "dollars_stoppable": 0.9597827157,
+   "recall_at_budget": 0.6175972927,
+   "dollar_recall": 0.8695503285,
+   "pr_auc": 0.5115181056,
+   "case_recall": 0.8735632184
+  },
+  {
+   "scenario": "app_scam_mules",
+   "seed": 0,
+   "model": "gb_pit",
+   "test_fraud": 1773,
+   "test_cases": 348,
+   "dollars_stoppable": 0.9984756103,
+   "recall_at_budget": 0.8714043993,
+   "dollar_recall": 0.8895298147,
+   "pr_auc": 0.6257609788,
+   "case_recall": 0.9971264368
+  },
+  {
    "scenario": "ato_payout_change",
    "seed": 0,
    "model": "hand_rules",
    "test_fraud": 1131,
    "test_cases": 213,
-   "dollars_stoppable": 0.6907903095,
-   "recall_at_budget": 0.2183908046,
-   "dollar_recall": 0.8782587282,
-   "pr_auc": 0.0392300628,
-   "case_recall": 0.7370892019
+   "dollars_stoppable": 0.6705630565,
+   "recall_at_budget": 0.2122015915,
+   "dollar_recall": 0.8242665957,
+   "pr_auc": 0.0462936452,
+   "case_recall": 0.7042253521
   },
   {
    "scenario": "ato_payout_change",
@@ -129,11 +129,11 @@
    "model": "isolation_forest",
    "test_fraud": 1131,
    "test_cases": 213,
-   "dollars_stoppable": 0.6306820436,
-   "recall_at_budget": 0.2263483643,
-   "dollar_recall": 0.5965511949,
-   "pr_auc": 0.0522397426,
-   "case_recall": 0.6338028169
+   "dollars_stoppable": 0.5754691994,
+   "recall_at_budget": 0.2086648983,
+   "dollar_recall": 0.5650891979,
+   "pr_auc": 0.0423977993,
+   "case_recall": 0.6197183099
   },
   {
    "scenario": "ato_payout_change",
@@ -141,11 +141,11 @@
    "model": "gb_raw",
    "test_fraud": 1131,
    "test_cases": 213,
-   "dollars_stoppable": 0.7981245534,
-   "recall_at_budget": 0.3731211317,
-   "dollar_recall": 0.7042976122,
-   "pr_auc": 0.1589889524,
-   "case_recall": 0.7370892019
+   "dollars_stoppable": 0.9880833303,
+   "recall_at_budget": 0.6304155615,
+   "dollar_recall": 0.7665276803,
+   "pr_auc": 0.4042155123,
+   "case_recall": 0.9953051643
   },
   {
    "scenario": "ato_payout_change",
@@ -153,10 +153,10 @@
    "model": "gb_pit",
    "test_fraud": 1131,
    "test_cases": 213,
-   "dollars_stoppable": 0.9715646322,
-   "recall_at_budget": 0.6304155615,
-   "dollar_recall": 0.7250558187,
-   "pr_auc": 0.2668465833,
+   "dollars_stoppable": 0.963309882,
+   "recall_at_budget": 0.6896551724,
+   "dollar_recall": 0.7357783639,
+   "pr_auc": 0.332223552,
    "case_recall": 0.9718309859
   },
   {
@@ -168,7 +168,7 @@
    "dollars_stoppable": 0.0468196232,
    "recall_at_budget": 0.0005028916,
    "dollar_recall": 0.0012124604,
-   "pr_auc": 0.0305581115,
+   "pr_auc": 0.030800612,
    "case_recall": 0.0470588235
   },
   {
@@ -177,11 +177,11 @@
    "model": "isolation_forest",
    "test_fraud": 7954,
    "test_cases": 85,
-   "dollars_stoppable": 0.4133557172,
-   "recall_at_budget": 0.06877043,
-   "dollar_recall": 0.2005222906,
-   "pr_auc": 0.073643028,
-   "case_recall": 0.5882352941
+   "dollars_stoppable": 0.4357396008,
+   "recall_at_budget": 0.0731707317,
+   "dollar_recall": 0.2114344339,
+   "pr_auc": 0.0759746565,
+   "case_recall": 0.6
   },
   {
    "scenario": "promo_abuse",
@@ -189,11 +189,11 @@
    "model": "gb_raw",
    "test_fraud": 7954,
    "test_cases": 85,
-   "dollars_stoppable": 1.0,
-   "recall_at_budget": 0.3052552175,
-   "dollar_recall": 0.3491885842,
-   "pr_auc": 0.415352624,
-   "case_recall": 1.0
+   "dollars_stoppable": 0.9971087484,
+   "recall_at_budget": 0.3526527533,
+   "dollar_recall": 0.3277373624,
+   "pr_auc": 0.5033037059,
+   "case_recall": 0.9882352941
   },
   {
    "scenario": "promo_abuse",
@@ -202,9 +202,9 @@
    "test_fraud": 7954,
    "test_cases": 85,
    "dollars_stoppable": 1.0,
-   "recall_at_budget": 0.4940910234,
-   "dollar_recall": 0.1569669838,
-   "pr_auc": 0.8367279918,
+   "recall_at_budget": 0.4949710837,
+   "dollar_recall": 0.2283156128,
+   "pr_auc": 0.8642950721,
    "case_recall": 1.0
   },
   {
@@ -214,9 +214,9 @@
    "test_fraud": 3417,
    "test_cases": 43,
    "dollars_stoppable": 0.0,
-   "recall_at_budget": 0.0058530875,
-   "dollar_recall": 0.057660585,
-   "pr_auc": 0.010561627,
+   "recall_at_budget": 0.0052677788,
+   "dollar_recall": 0.0524086915,
+   "pr_auc": 0.0105234457,
    "case_recall": 0.0
   },
   {
@@ -226,9 +226,9 @@
    "test_fraud": 3417,
    "test_cases": 43,
    "dollars_stoppable": 0.0,
-   "recall_at_budget": 0.0002926544,
-   "dollar_recall": 1.69072e-05,
-   "pr_auc": 0.011975964,
+   "recall_at_budget": 0.0005853088,
+   "dollar_recall": 2.83521e-05,
+   "pr_auc": 0.0117964826,
    "case_recall": 0.0
   },
   {
@@ -249,71 +249,71 @@
    "model": "gb_pit",
    "test_fraud": 3417,
    "test_cases": 43,
-   "dollars_stoppable": 0.9920184463,
-   "recall_at_budget": 0.6093064091,
-   "dollar_recall": 0.6366555081,
-   "pr_auc": 0.5564593989,
-   "case_recall": 0.976744186
-  },
-  {
-   "scenario": "app_scam_mules",
-   "seed": 1,
-   "model": "hand_rules",
-   "test_fraud": 1827,
-   "test_cases": 367,
-   "dollars_stoppable": 0.7565169535,
-   "recall_at_budget": 0.3119868637,
-   "dollar_recall": 0.1468295781,
-   "pr_auc": 0.1259449324,
-   "case_recall": 0.6621253406
-  },
-  {
-   "scenario": "app_scam_mules",
-   "seed": 1,
-   "model": "isolation_forest",
-   "test_fraud": 1827,
-   "test_cases": 367,
-   "dollars_stoppable": 0.0164021469,
-   "recall_at_budget": 0.0399562124,
-   "dollar_recall": 0.0048772207,
-   "pr_auc": 0.0106526945,
-   "case_recall": 0.1961852861
-  },
-  {
-   "scenario": "app_scam_mules",
-   "seed": 1,
-   "model": "gb_raw",
-   "test_fraud": 1827,
-   "test_cases": 367,
-   "dollars_stoppable": 0.9281834231,
-   "recall_at_budget": 0.5155993432,
-   "dollar_recall": 0.7480588154,
-   "pr_auc": 0.4010828032,
-   "case_recall": 0.7765667575
-  },
-  {
-   "scenario": "app_scam_mules",
-   "seed": 1,
-   "model": "gb_pit",
-   "test_fraud": 1827,
-   "test_cases": 367,
-   "dollars_stoppable": 0.9991377472,
-   "recall_at_budget": 0.8565955118,
-   "dollar_recall": 0.8812366059,
-   "pr_auc": 0.649035946,
+   "dollars_stoppable": 1.0,
+   "recall_at_budget": 0.834650278,
+   "dollar_recall": 0.7775249382,
+   "pr_auc": 0.7954803822,
    "case_recall": 1.0
   },
   {
+   "scenario": "app_scam_mules",
+   "seed": 1,
+   "model": "hand_rules",
+   "test_fraud": 1827,
+   "test_cases": 367,
+   "dollars_stoppable": 0.5696160624,
+   "recall_at_budget": 0.2567049808,
+   "dollar_recall": 0.1314382888,
+   "pr_auc": 0.1003844416,
+   "case_recall": 0.7057220708
+  },
+  {
+   "scenario": "app_scam_mules",
+   "seed": 1,
+   "model": "isolation_forest",
+   "test_fraud": 1827,
+   "test_cases": 367,
+   "dollars_stoppable": 0.0362674354,
+   "recall_at_budget": 0.0388615216,
+   "dollar_recall": 0.0110320743,
+   "pr_auc": 0.0102213831,
+   "case_recall": 0.1907356948
+  },
+  {
+   "scenario": "app_scam_mules",
+   "seed": 1,
+   "model": "gb_raw",
+   "test_fraud": 1827,
+   "test_cases": 367,
+   "dollars_stoppable": 0.9403803466,
+   "recall_at_budget": 0.5654077723,
+   "dollar_recall": 0.7910362782,
+   "pr_auc": 0.4341296875,
+   "case_recall": 0.8201634877
+  },
+  {
+   "scenario": "app_scam_mules",
+   "seed": 1,
+   "model": "gb_pit",
+   "test_fraud": 1827,
+   "test_cases": 367,
+   "dollars_stoppable": 0.9987840831,
+   "recall_at_budget": 0.8483853311,
+   "dollar_recall": 0.9050765489,
+   "pr_auc": 0.7060411606,
+   "case_recall": 0.9972752044
+  },
+  {
    "scenario": "ato_payout_change",
    "seed": 1,
    "model": "hand_rules",
    "test_fraud": 1558,
    "test_cases": 235,
-   "dollars_stoppable": 0.6783977375,
-   "recall_at_budget": 0.1623876765,
-   "dollar_recall": 0.8747752262,
-   "pr_auc": 0.0397102968,
-   "case_recall": 0.7106382979
+   "dollars_stoppable": 0.6683045391,
+   "recall_at_budget": 0.1578947368,
+   "dollar_recall": 0.8345541494,
+   "pr_auc": 0.0502622407,
+   "case_recall": 0.685106383
   },
   {
    "scenario": "ato_payout_change",
@@ -321,11 +321,11 @@
    "model": "isolation_forest",
    "test_fraud": 1558,
    "test_cases": 235,
-   "dollars_stoppable": 0.5872198868,
-   "recall_at_budget": 0.1598202824,
-   "dollar_recall": 0.593484321,
-   "pr_auc": 0.0431049947,
-   "case_recall": 0.5787234043
+   "dollars_stoppable": 0.5900455949,
+   "recall_at_budget": 0.1469833119,
+   "dollar_recall": 0.5505106374,
+   "pr_auc": 0.0383943814,
+   "case_recall": 0.5234042553
   },
   {
    "scenario": "ato_payout_change",
@@ -333,11 +333,11 @@
    "model": "gb_raw",
    "test_fraud": 1558,
    "test_cases": 235,
-   "dollars_stoppable": 0.8155770333,
-   "recall_at_budget": 0.3170731707,
-   "dollar_recall": 0.6950937283,
-   "pr_auc": 0.1595101302,
-   "case_recall": 0.6936170213
+   "dollars_stoppable": 0.9832101229,
+   "recall_at_budget": 0.5250320924,
+   "dollar_recall": 0.7783640642,
+   "pr_auc": 0.347444167,
+   "case_recall": 0.9829787234
   },
   {
    "scenario": "ato_payout_change",
@@ -345,11 +345,11 @@
    "model": "gb_pit",
    "test_fraud": 1558,
    "test_cases": 235,
-   "dollars_stoppable": 0.9868357025,
-   "recall_at_budget": 0.6572528883,
-   "dollar_recall": 0.6864696238,
-   "pr_auc": 0.4154720018,
-   "case_recall": 0.9957446809
+   "dollars_stoppable": 0.968437316,
+   "recall_at_budget": 0.6996148909,
+   "dollar_recall": 0.8101191868,
+   "pr_auc": 0.4139225091,
+   "case_recall": 0.9829787234
   },
   {
    "scenario": "promo_abuse",
@@ -360,7 +360,7 @@
    "dollars_stoppable": 0.1277616943,
    "recall_at_budget": 0.0011584801,
    "dollar_recall": 0.0035806796,
-   "pr_auc": 0.0378622352,
+   "pr_auc": 0.0382218493,
    "case_recall": 0.0729166667
   },
   {
@@ -369,11 +369,11 @@
    "model": "isolation_forest",
    "test_fraud": 8632,
    "test_cases": 96,
-   "dollars_stoppable": 0.4164254152,
-   "recall_at_budget": 0.0122798888,
-   "dollar_recall": 0.0316166387,
-   "pr_auc": 0.0742708639,
-   "case_recall": 0.4583333333
+   "dollars_stoppable": 0.3768855706,
+   "recall_at_budget": 0.0104263207,
+   "dollar_recall": 0.0268170044,
+   "pr_auc": 0.0751682703,
+   "case_recall": 0.40625
   },
   {
    "scenario": "promo_abuse",
@@ -381,11 +381,11 @@
    "model": "gb_raw",
    "test_fraud": 8632,
    "test_cases": 96,
-   "dollars_stoppable": 0.9880390066,
-   "recall_at_budget": 0.3233317887,
-   "dollar_recall": 0.4433186043,
-   "pr_auc": 0.4873754111,
-   "case_recall": 0.9791666667
+   "dollars_stoppable": 1.0,
+   "recall_at_budget": 0.3690917516,
+   "dollar_recall": 0.3895322261,
+   "pr_auc": 0.5784963643,
+   "case_recall": 1.0
   },
   {
    "scenario": "promo_abuse",
@@ -394,9 +394,9 @@
    "test_fraud": 8632,
    "test_cases": 96,
    "dollars_stoppable": 1.0,
-   "recall_at_budget": 0.4591056534,
-   "dollar_recall": 0.0782416578,
-   "pr_auc": 0.7691789084,
+   "recall_at_budget": 0.4594531974,
+   "dollar_recall": 0.0848697242,
+   "pr_auc": 0.8442325391,
    "case_recall": 1.0
   },
   {
@@ -406,9 +406,9 @@
    "test_fraud": 4228,
    "test_cases": 53,
    "dollars_stoppable": 0.0,
-   "recall_at_budget": 0.0063859981,
-   "dollar_recall": 0.0825314167,
-   "pr_auc": 0.0139652915,
+   "recall_at_budget": 0.0056764428,
+   "dollar_recall": 0.0700001555,
+   "pr_auc": 0.0140265032,
    "case_recall": 0.0
   },
   {
@@ -417,11 +417,11 @@
    "model": "isolation_forest",
    "test_fraud": 4228,
    "test_cases": 53,
-   "dollars_stoppable": 0.1337626048,
-   "recall_at_budget": 0.0009460738,
-   "dollar_recall": 0.0022679181,
-   "pr_auc": 0.0163167539,
-   "case_recall": 0.0377358491
+   "dollars_stoppable": 0.2282833192,
+   "recall_at_budget": 0.0011825922,
+   "dollar_recall": 0.002269912,
+   "pr_auc": 0.0155796766,
+   "case_recall": 0.0566037736
   },
   {
    "scenario": "cnp_card_testing",
@@ -442,9 +442,9 @@
    "test_fraud": 4228,
    "test_cases": 53,
    "dollars_stoppable": 1.0,
-   "recall_at_budget": 0.6393093661,
-   "dollar_recall": 0.6272694634,
-   "pr_auc": 0.6664325592,
+   "recall_at_budget": 0.7727057711,
+   "dollar_recall": 0.7093711786,
+   "pr_auc": 0.8547133541,
    "case_recall": 1.0
   },
   {
@@ -453,11 +453,11 @@
    "model": "hand_rules",
    "test_fraud": 1852,
    "test_cases": 365,
-   "dollars_stoppable": 0.8185636162,
-   "recall_at_budget": 0.3304535637,
-   "dollar_recall": 0.2019998737,
-   "pr_auc": 0.135219804,
-   "case_recall": 0.7068493151
+   "dollars_stoppable": 0.5677623459,
+   "recall_at_budget": 0.2661987041,
+   "dollar_recall": 0.1482217851,
+   "pr_auc": 0.1063575786,
+   "case_recall": 0.7150684932
   },
   {
    "scenario": "app_scam_mules",
@@ -465,11 +465,11 @@
    "model": "isolation_forest",
    "test_fraud": 1852,
    "test_cases": 365,
-   "dollars_stoppable": 0.0288708785,
-   "recall_at_budget": 0.0518358531,
-   "dollar_recall": 0.0084648473,
-   "pr_auc": 0.0118859613,
-   "case_recall": 0.2602739726
+   "dollars_stoppable": 0.0355355645,
+   "recall_at_budget": 0.0410367171,
+   "dollar_recall": 0.0100465749,
+   "pr_auc": 0.0113013165,
+   "case_recall": 0.2054794521
   },
   {
    "scenario": "app_scam_mules",
@@ -477,11 +477,11 @@
    "model": "gb_raw",
    "test_fraud": 1852,
    "test_cases": 365,
-   "dollars_stoppable": 0.9340734889,
-   "recall_at_budget": 0.5410367171,
-   "dollar_recall": 0.8123985491,
-   "pr_auc": 0.4094302765,
-   "case_recall": 0.802739726
+   "dollars_stoppable": 0.9438283856,
+   "recall_at_budget": 0.5863930886,
+   "dollar_recall": 0.8455792679,
+   "pr_auc": 0.4629478324,
+   "case_recall": 0.8547945205
   },
   {
    "scenario": "app_scam_mules",
@@ -490,9 +490,9 @@
    "test_fraud": 1852,
    "test_cases": 365,
    "dollars_stoppable": 0.9999959448,
-   "recall_at_budget": 0.8714902808,
-   "dollar_recall": 0.8848389767,
-   "pr_auc": 0.634805853,
+   "recall_at_budget": 0.8720302376,
+   "dollar_recall": 0.8820259391,
+   "pr_auc": 0.7129848064,
    "case_recall": 1.0
   },
   {
@@ -501,10 +501,10 @@
    "model": "hand_rules",
    "test_fraud": 2097,
    "test_cases": 239,
-   "dollars_stoppable": 0.6967603291,
-   "recall_at_budget": 0.113018598,
-   "dollar_recall": 0.8686171479,
-   "pr_auc": 0.0566221991,
+   "dollars_stoppable": 0.682158894,
+   "recall_at_budget": 0.1139723414,
+   "dollar_recall": 0.8378524882,
+   "pr_auc": 0.0582877316,
    "case_recall": 0.640167364
   },
   {
@@ -513,11 +513,11 @@
    "model": "isolation_forest",
    "test_fraud": 2097,
    "test_cases": 239,
-   "dollars_stoppable": 0.5735115119,
-   "recall_at_budget": 0.1230329041,
-   "dollar_recall": 0.5763745696,
-   "pr_auc": 0.0389664592,
-   "case_recall": 0.6066945607
+   "dollars_stoppable": 0.5764796659,
+   "recall_at_budget": 0.1201716738,
+   "dollar_recall": 0.5778032931,
+   "pr_auc": 0.0349465705,
+   "case_recall": 0.589958159
   },
   {
    "scenario": "ato_payout_change",
@@ -525,11 +525,11 @@
    "model": "gb_raw",
    "test_fraud": 2097,
    "test_cases": 239,
-   "dollars_stoppable": 0.8519788545,
-   "recall_at_budget": 0.2904148784,
-   "dollar_recall": 0.6894316417,
-   "pr_auc": 0.1682826306,
-   "case_recall": 0.6820083682
+   "dollars_stoppable": 0.9978850102,
+   "recall_at_budget": 0.4391988555,
+   "dollar_recall": 0.7172033598,
+   "pr_auc": 0.3142288007,
+   "case_recall": 0.9832635983
   },
   {
    "scenario": "ato_payout_change",
@@ -537,11 +537,11 @@
    "model": "gb_pit",
    "test_fraud": 2097,
    "test_cases": 239,
-   "dollars_stoppable": 0.9343336547,
-   "recall_at_budget": 0.5369575584,
-   "dollar_recall": 0.7792570722,
-   "pr_auc": 0.3519765825,
-   "case_recall": 0.9456066946
+   "dollars_stoppable": 0.9662977521,
+   "recall_at_budget": 0.5665236052,
+   "dollar_recall": 0.7743764168,
+   "pr_auc": 0.3403242205,
+   "case_recall": 0.9790794979
   },
   {
    "scenario": "promo_abuse",
@@ -552,7 +552,7 @@
    "dollars_stoppable": 0.2442643923,
    "recall_at_budget": 0.0012797543,
    "dollar_recall": 0.0034968017,
-   "pr_auc": 0.033766082,
+   "pr_auc": 0.0345404923,
    "case_recall": 0.1149425287
   },
   {
@@ -561,11 +561,11 @@
    "model": "isolation_forest",
    "test_fraud": 7814,
    "test_cases": 87,
-   "dollars_stoppable": 0.5918123667,
-   "recall_at_budget": 0.0450473509,
-   "dollar_recall": 0.1180383795,
-   "pr_auc": 0.0682813658,
-   "case_recall": 0.6896551724
+   "dollars_stoppable": 0.5897654584,
+   "recall_at_budget": 0.0464550806,
+   "dollar_recall": 0.1221321962,
+   "pr_auc": 0.070058229,
+   "case_recall": 0.6781609195
   },
   {
    "scenario": "promo_abuse",
@@ -573,10 +573,10 @@
    "model": "gb_raw",
    "test_fraud": 7814,
    "test_cases": 87,
-   "dollars_stoppable": 0.9931769723,
-   "recall_at_budget": 0.3237778347,
-   "dollar_recall": 0.4165458422,
-   "pr_auc": 0.4439557684,
+   "dollars_stoppable": 0.989424307,
+   "recall_at_budget": 0.3803429741,
+   "dollar_recall": 0.3793603412,
+   "pr_auc": 0.5344037555,
    "case_recall": 0.9885057471
   },
   {
@@ -586,9 +586,9 @@
    "test_fraud": 7814,
    "test_cases": 87,
    "dollars_stoppable": 1.0,
-   "recall_at_budget": 0.5003839263,
-   "dollar_recall": 0.1003837953,
-   "pr_auc": 0.7451510561,
+   "recall_at_budget": 0.4994880983,
+   "dollar_recall": 0.100554371,
+   "pr_auc": 0.776671387,
    "case_recall": 1.0
   },
   {
@@ -598,9 +598,9 @@
    "test_fraud": 3281,
    "test_cases": 38,
    "dollars_stoppable": 0.0,
-   "recall_at_budget": 0.0064004877,
-   "dollar_recall": 0.0864397721,
-   "pr_auc": 0.0103649588,
+   "recall_at_budget": 0.004876562,
+   "dollar_recall": 0.0698416034,
+   "pr_auc": 0.0103828305,
    "case_recall": 0.0
   },
   {
@@ -612,7 +612,7 @@
    "dollars_stoppable": 0.0918594687,
    "recall_at_budget": 0.0003047851,
    "dollar_recall": 2.3266e-06,
-   "pr_auc": 0.0120879236,
+   "pr_auc": 0.01149654,
    "case_recall": 0.0263157895
   },
   {
@@ -633,71 +633,71 @@
    "model": "gb_pit",
    "test_fraud": 3281,
    "test_cases": 38,
-   "dollars_stoppable": 0.9542416452,
-   "recall_at_budget": 0.2541907955,
-   "dollar_recall": 0.3734596349,
-   "pr_auc": 0.3147157541,
-   "case_recall": 0.8947368421
-  },
-  {
-   "scenario": "app_scam_mules",
-   "seed": 3,
-   "model": "hand_rules",
-   "test_fraud": 1962,
-   "test_cases": 383,
-   "dollars_stoppable": 0.8342135867,
-   "recall_at_budget": 0.3542303772,
-   "dollar_recall": 0.1787899545,
-   "pr_auc": 0.1532532959,
-   "case_recall": 0.7362924282
-  },
-  {
-   "scenario": "app_scam_mules",
-   "seed": 3,
-   "model": "isolation_forest",
-   "test_fraud": 1962,
-   "test_cases": 383,
-   "dollars_stoppable": 0.0893778971,
-   "recall_at_budget": 0.0361875637,
-   "dollar_recall": 0.0298593076,
-   "pr_auc": 0.0120150427,
-   "case_recall": 0.1723237598
-  },
-  {
-   "scenario": "app_scam_mules",
-   "seed": 3,
-   "model": "gb_raw",
-   "test_fraud": 1962,
-   "test_cases": 383,
-   "dollars_stoppable": 0.9519588513,
-   "recall_at_budget": 0.5331294597,
-   "dollar_recall": 0.7670528805,
-   "pr_auc": 0.4404141954,
-   "case_recall": 0.7493472585
-  },
-  {
-   "scenario": "app_scam_mules",
-   "seed": 3,
-   "model": "gb_pit",
-   "test_fraud": 1962,
-   "test_cases": 383,
-   "dollars_stoppable": 0.9968396669,
-   "recall_at_budget": 0.873088685,
-   "dollar_recall": 0.8568270609,
-   "pr_auc": 0.6650597451,
+   "dollars_stoppable": 1.0,
+   "recall_at_budget": 0.8594940567,
+   "dollar_recall": 0.7368815807,
+   "pr_auc": 0.8409643793,
    "case_recall": 1.0
   },
   {
+   "scenario": "app_scam_mules",
+   "seed": 3,
+   "model": "hand_rules",
+   "test_fraud": 1962,
+   "test_cases": 383,
+   "dollars_stoppable": 0.6057083452,
+   "recall_at_budget": 0.2889908257,
+   "dollar_recall": 0.13169145,
+   "pr_auc": 0.1244460832,
+   "case_recall": 0.72845953
+  },
+  {
+   "scenario": "app_scam_mules",
+   "seed": 3,
+   "model": "isolation_forest",
+   "test_fraud": 1962,
+   "test_cases": 383,
+   "dollars_stoppable": 0.0882908505,
+   "recall_at_budget": 0.0321100917,
+   "dollar_recall": 0.0300040214,
+   "pr_auc": 0.0113618268,
+   "case_recall": 0.1540469974
+  },
+  {
+   "scenario": "app_scam_mules",
+   "seed": 3,
+   "model": "gb_raw",
+   "test_fraud": 1962,
+   "test_cases": 383,
+   "dollars_stoppable": 0.9655505195,
+   "recall_at_budget": 0.5851172273,
+   "dollar_recall": 0.8027971325,
+   "pr_auc": 0.4625875047,
+   "case_recall": 0.8250652742
+  },
+  {
+   "scenario": "app_scam_mules",
+   "seed": 3,
+   "model": "gb_pit",
+   "test_fraud": 1962,
+   "test_cases": 383,
+   "dollars_stoppable": 0.9951693121,
+   "recall_at_budget": 0.8567787971,
+   "dollar_recall": 0.8720086813,
+   "pr_auc": 0.7458580001,
+   "case_recall": 0.9947780679
+  },
+  {
    "scenario": "ato_payout_change",
    "seed": 3,
    "model": "hand_rules",
    "test_fraud": 2412,
    "test_cases": 233,
-   "dollars_stoppable": 0.7420726434,
+   "dollars_stoppable": 0.7216111823,
    "recall_at_budget": 0.0982587065,
-   "dollar_recall": 0.8687778696,
-   "pr_auc": 0.0428968382,
-   "case_recall": 0.669527897
+   "dollar_recall": 0.8411047363,
+   "pr_auc": 0.0500722178,
+   "case_recall": 0.6652360515
   },
   {
    "scenario": "ato_payout_change",
@@ -705,11 +705,11 @@
    "model": "isolation_forest",
    "test_fraud": 2412,
    "test_cases": 233,
-   "dollars_stoppable": 0.6736527532,
-   "recall_at_budget": 0.1169154229,
-   "dollar_recall": 0.682413949,
-   "pr_auc": 0.0389532723,
-   "case_recall": 0.5536480687
+   "dollars_stoppable": 0.6619262087,
+   "recall_at_budget": 0.1111111111,
+   "dollar_recall": 0.6620123611,
+   "pr_auc": 0.0309561805,
+   "case_recall": 0.5321888412
   },
   {
    "scenario": "ato_payout_change",
@@ -717,11 +717,11 @@
    "model": "gb_raw",
    "test_fraud": 2412,
    "test_cases": 233,
-   "dollars_stoppable": 0.9031857213,
-   "recall_at_budget": 0.2504145937,
-   "dollar_recall": 0.7604244549,
-   "pr_auc": 0.1505373423,
-   "case_recall": 0.7467811159
+   "dollars_stoppable": 0.9810046194,
+   "recall_at_budget": 0.3785240464,
+   "dollar_recall": 0.8151539733,
+   "pr_auc": 0.2769115929,
+   "case_recall": 0.9699570815
   },
   {
    "scenario": "ato_payout_change",
@@ -729,11 +729,11 @@
    "model": "gb_pit",
    "test_fraud": 2412,
    "test_cases": 233,
-   "dollars_stoppable": 0.9920024583,
-   "recall_at_budget": 0.3876451078,
-   "dollar_recall": 0.7907519213,
-   "pr_auc": 0.2452336104,
-   "case_recall": 0.982832618
+   "dollars_stoppable": 0.9760419172,
+   "recall_at_budget": 0.6268656716,
+   "dollar_recall": 0.7141462005,
+   "pr_auc": 0.4444685344,
+   "case_recall": 0.974248927
   },
   {
    "scenario": "promo_abuse",
@@ -744,7 +744,7 @@
    "dollars_stoppable": 0.3552200655,
    "recall_at_budget": 0.0017182131,
    "dollar_recall": 0.0054317437,
-   "pr_auc": 0.0352686525,
+   "pr_auc": 0.0356941239,
    "case_recall": 0.1444444444
   },
   {
@@ -753,11 +753,11 @@
    "model": "isolation_forest",
    "test_fraud": 8148,
    "test_cases": 90,
-   "dollars_stoppable": 0.4021886732,
-   "recall_at_budget": 0.0193912617,
-   "dollar_recall": 0.048646058,
-   "pr_auc": 0.0638285951,
-   "case_recall": 0.5333333333
+   "dollars_stoppable": 0.4296669063,
+   "recall_at_budget": 0.0211094747,
+   "dollar_recall": 0.0531192587,
+   "pr_auc": 0.0647226168,
+   "case_recall": 0.5888888889
   },
   {
    "scenario": "promo_abuse",
@@ -765,11 +765,11 @@
    "model": "gb_raw",
    "test_fraud": 8148,
    "test_cases": 90,
-   "dollars_stoppable": 0.9946481348,
-   "recall_at_budget": 0.309646539,
-   "dollar_recall": 0.3863727135,
-   "pr_auc": 0.4362684231,
-   "case_recall": 0.9777777778
+   "dollars_stoppable": 1.0,
+   "recall_at_budget": 0.3609474718,
+   "dollar_recall": 0.3532231009,
+   "pr_auc": 0.5307130261,
+   "case_recall": 1.0
   },
   {
    "scenario": "promo_abuse",
@@ -778,9 +778,9 @@
    "test_fraud": 8148,
    "test_cases": 90,
    "dollars_stoppable": 1.0,
-   "recall_at_budget": 0.4809769269,
-   "dollar_recall": 0.1066379104,
-   "pr_auc": 0.8595915853,
+   "recall_at_budget": 0.4834315169,
+   "dollar_recall": 0.1454589025,
+   "pr_auc": 0.8822296444,
    "case_recall": 1.0
   },
   {
@@ -790,9 +790,9 @@
    "test_fraud": 3494,
    "test_cases": 43,
    "dollars_stoppable": 0.0,
-   "recall_at_budget": 0.0077275329,
-   "dollar_recall": 0.0860779765,
-   "pr_auc": 0.0111818421,
+   "recall_at_budget": 0.0057240985,
+   "dollar_recall": 0.062126278,
+   "pr_auc": 0.0113317959,
    "case_recall": 0.0
   },
   {
@@ -804,7 +804,7 @@
    "dollars_stoppable": 0.0,
    "recall_at_budget": 0.0,
    "dollar_recall": 0.0,
-   "pr_auc": 0.0128912427,
+   "pr_auc": 0.0123841399,
    "case_recall": 0.0
   },
   {
@@ -826,9 +826,9 @@
    "test_fraud": 3494,
    "test_cases": 43,
    "dollars_stoppable": 1.0,
-   "recall_at_budget": 0.6917572982,
-   "dollar_recall": 0.6388505266,
-   "pr_auc": 0.6732697703,
+   "recall_at_budget": 0.7315397825,
+   "dollar_recall": 0.6444949094,
+   "pr_auc": 0.68863893,
    "case_recall": 1.0
   },
   {
@@ -837,11 +837,11 @@
    "model": "hand_rules",
    "test_fraud": 1803,
    "test_cases": 354,
-   "dollars_stoppable": 0.8306788917,
-   "recall_at_budget": 0.3588463672,
-   "dollar_recall": 0.2302625968,
-   "pr_auc": 0.1415144575,
-   "case_recall": 0.709039548
+   "dollars_stoppable": 0.6414480785,
+   "recall_at_budget": 0.3000554631,
+   "dollar_recall": 0.1694683938,
+   "pr_auc": 0.1175288513,
+   "case_recall": 0.7514124294
   },
   {
    "scenario": "app_scam_mules",
@@ -850,10 +850,10 @@
    "test_fraud": 1803,
    "test_cases": 354,
    "dollars_stoppable": 0.0203656916,
-   "recall_at_budget": 0.0399334443,
+   "recall_at_budget": 0.0343871326,
    "dollar_recall": 0.0096725301,
-   "pr_auc": 0.0113050842,
-   "case_recall": 0.2033898305
+   "pr_auc": 0.0109922224,
+   "case_recall": 0.1751412429
   },
   {
    "scenario": "app_scam_mules",
@@ -861,11 +861,11 @@
    "model": "gb_raw",
    "test_fraud": 1803,
    "test_cases": 354,
-   "dollars_stoppable": 0.9578728099,
-   "recall_at_budget": 0.5651691625,
-   "dollar_recall": 0.8019977548,
-   "pr_auc": 0.4377566004,
-   "case_recall": 0.8050847458
+   "dollars_stoppable": 0.9630491835,
+   "recall_at_budget": 0.6045479756,
+   "dollar_recall": 0.8051192522,
+   "pr_auc": 0.489042386,
+   "case_recall": 0.8389830508
   },
   {
    "scenario": "app_scam_mules",
@@ -873,10 +873,10 @@
    "model": "gb_pit",
    "test_fraud": 1803,
    "test_cases": 354,
-   "dollars_stoppable": 0.9993767424,
-   "recall_at_budget": 0.8602329451,
-   "dollar_recall": 0.8367923216,
-   "pr_auc": 0.5676744893,
+   "dollars_stoppable": 0.9953130741,
+   "recall_at_budget": 0.8580144204,
+   "dollar_recall": 0.8694823198,
+   "pr_auc": 0.6222248518,
    "case_recall": 1.0
   },
   {
@@ -885,11 +885,11 @@
    "model": "hand_rules",
    "test_fraud": 2099,
    "test_cases": 204,
-   "dollars_stoppable": 0.7081583745,
-   "recall_at_budget": 0.1048118152,
-   "dollar_recall": 0.9027417193,
-   "pr_auc": 0.0514483149,
-   "case_recall": 0.6960784314
+   "dollars_stoppable": 0.6992003158,
+   "recall_at_budget": 0.1081467365,
+   "dollar_recall": 0.8801029975,
+   "pr_auc": 0.0623890286,
+   "case_recall": 0.7205882353
   },
   {
    "scenario": "ato_payout_change",
@@ -897,11 +897,11 @@
    "model": "isolation_forest",
    "test_fraud": 2099,
    "test_cases": 204,
-   "dollars_stoppable": 0.5547537166,
-   "recall_at_budget": 0.096236303,
-   "dollar_recall": 0.6256351656,
-   "pr_auc": 0.0270697795,
-   "case_recall": 0.5392156863
+   "dollars_stoppable": 0.5412612834,
+   "recall_at_budget": 0.0876607909,
+   "dollar_recall": 0.5874594082,
+   "pr_auc": 0.0228935438,
+   "case_recall": 0.5
   },
   {
    "scenario": "ato_payout_change",
@@ -909,11 +909,11 @@
    "model": "gb_raw",
    "test_fraud": 2099,
    "test_cases": 204,
-   "dollars_stoppable": 0.8984517627,
-   "recall_at_budget": 0.2629823726,
-   "dollar_recall": 0.6729582552,
-   "pr_auc": 0.1659708131,
-   "case_recall": 0.7156862745
+   "dollars_stoppable": 0.9943488481,
+   "recall_at_budget": 0.4530728919,
+   "dollar_recall": 0.7800698305,
+   "pr_auc": 0.329725237,
+   "case_recall": 0.9852941176
   },
   {
    "scenario": "ato_payout_change",
@@ -921,11 +921,11 @@
    "model": "gb_pit",
    "test_fraud": 2099,
    "test_cases": 204,
-   "dollars_stoppable": 0.9052191301,
-   "recall_at_budget": 0.5307289185,
-   "dollar_recall": 0.7027668113,
-   "pr_auc": 0.2781375631,
-   "case_recall": 0.9460784314
+   "dollars_stoppable": 0.9733559541,
+   "recall_at_budget": 0.5335874226,
+   "dollar_recall": 0.8216178334,
+   "pr_auc": 0.3303946919,
+   "case_recall": 0.9754901961
   },
   {
    "scenario": "promo_abuse",
@@ -936,7 +936,7 @@
    "dollars_stoppable": 0.0798735511,
    "recall_at_budget": 0.0007472725,
    "dollar_recall": 0.0023182297,
-   "pr_auc": 0.0286083996,
+   "pr_auc": 0.0286789289,
    "case_recall": 0.0512820513
   },
   {
@@ -945,11 +945,11 @@
    "model": "isolation_forest",
    "test_fraud": 6691,
    "test_cases": 78,
-   "dollars_stoppable": 0.2735511064,
-   "recall_at_budget": 0.0068749066,
-   "dollar_recall": 0.0171759747,
-   "pr_auc": 0.0470915564,
-   "case_recall": 0.3461538462
+   "dollars_stoppable": 0.2307692308,
+   "recall_at_budget": 0.0055298162,
+   "dollar_recall": 0.0140147524,
+   "pr_auc": 0.0473889343,
+   "case_recall": 0.2948717949
   },
   {
    "scenario": "promo_abuse",
@@ -958,9 +958,9 @@
    "test_fraud": 6691,
    "test_cases": 78,
    "dollars_stoppable": 0.9970495258,
-   "recall_at_budget": 0.3250635182,
-   "dollar_recall": 0.390516333,
-   "pr_auc": 0.368878006,
+   "recall_at_budget": 0.3882827679,
+   "dollar_recall": 0.3674394099,
+   "pr_auc": 0.4621862651,
    "case_recall": 0.9871794872
   },
   {
@@ -970,9 +970,9 @@
    "test_fraud": 6691,
    "test_cases": 78,
    "dollars_stoppable": 1.0,
-   "recall_at_budget": 0.5363921686,
-   "dollar_recall": 0.2111696523,
-   "pr_auc": 0.7965047022,
+   "recall_at_budget": 0.5508892542,
+   "dollar_recall": 0.2645943098,
+   "pr_auc": 0.8091448969,
    "case_recall": 1.0
   },
   {
@@ -982,9 +982,9 @@
    "test_fraud": 3484,
    "test_cases": 44,
    "dollars_stoppable": 0.0,
-   "recall_at_budget": 0.0057405281,
-   "dollar_recall": 0.0770452772,
-   "pr_auc": 0.0111343627,
+   "recall_at_budget": 0.0037313433,
+   "dollar_recall": 0.0458719687,
+   "pr_auc": 0.0112768941,
    "case_recall": 0.0
   },
   {
@@ -993,11 +993,11 @@
    "model": "isolation_forest",
    "test_fraud": 3484,
    "test_cases": 44,
-   "dollars_stoppable": 0.0,
-   "recall_at_budget": 0.0002870264,
-   "dollar_recall": 0.0010588833,
-   "pr_auc": 0.0140287772,
-   "case_recall": 0.0
+   "dollars_stoppable": 0.1275501457,
+   "recall_at_budget": 0.001435132,
+   "dollar_recall": 0.0018399451,
+   "pr_auc": 0.0138638055,
+   "case_recall": 0.0227272727
   },
   {
    "scenario": "cnp_card_testing",
@@ -1017,11 +1017,11 @@
    "model": "gb_pit",
    "test_fraud": 3484,
    "test_cases": 44,
-   "dollars_stoppable": 0.9206240357,
-   "recall_at_budget": 0.2557405281,
-   "dollar_recall": 0.3051410914,
-   "pr_auc": 0.3060129288,
-   "case_recall": 0.8636363636
+   "dollars_stoppable": 1.0,
+   "recall_at_budget": 0.7804247991,
+   "dollar_recall": 0.6275434029,
+   "pr_auc": 0.7634957501,
+   "case_recall": 1.0
   },
   {
    "scenario": "app_scam_mules",
@@ -1029,11 +1029,11 @@
    "model": "hand_rules",
    "test_fraud": 2122,
    "test_cases": 414,
-   "dollars_stoppable": 0.7877317778,
-   "recall_at_budget": 0.3501413761,
-   "dollar_recall": 0.1887194261,
-   "pr_auc": 0.1506186515,
-   "case_recall": 0.7173913043
+   "dollars_stoppable": 0.6588487252,
+   "recall_at_budget": 0.28133836,
+   "dollar_recall": 0.1607609361,
+   "pr_auc": 0.1219822352,
+   "case_recall": 0.7391304348
   },
   {
    "scenario": "app_scam_mules",
@@ -1042,10 +1042,10 @@
    "test_fraud": 2122,
    "test_cases": 414,
    "dollars_stoppable": 0.033204534,
-   "recall_at_budget": 0.0452403393,
+   "recall_at_budget": 0.0409990575,
    "dollar_recall": 0.011156518,
-   "pr_auc": 0.0128104211,
-   "case_recall": 0.2246376812
+   "pr_auc": 0.0124124429,
+   "case_recall": 0.2077294686
   },
   {
    "scenario": "app_scam_mules",
@@ -1053,11 +1053,11 @@
    "model": "gb_raw",
    "test_fraud": 2122,
    "test_cases": 414,
-   "dollars_stoppable": 0.9376103347,
-   "recall_at_budget": 0.5254476909,
-   "dollar_recall": 0.7602449302,
-   "pr_auc": 0.430726156,
-   "case_recall": 0.7584541063
+   "dollars_stoppable": 0.9597640487,
+   "recall_at_budget": 0.5739868049,
+   "dollar_recall": 0.8174665141,
+   "pr_auc": 0.4815912008,
+   "case_recall": 0.8381642512
   },
   {
    "scenario": "app_scam_mules",
@@ -1065,11 +1065,11 @@
    "model": "gb_pit",
    "test_fraud": 2122,
    "test_cases": 414,
-   "dollars_stoppable": 0.9998528143,
-   "recall_at_budget": 0.8605089538,
-   "dollar_recall": 0.8473405955,
-   "pr_auc": 0.5916336147,
-   "case_recall": 0.9975845411
+   "dollars_stoppable": 0.9997663018,
+   "recall_at_budget": 0.8454288407,
+   "dollar_recall": 0.8939867944,
+   "pr_auc": 0.6694282351,
+   "case_recall": 1.0
   },
   {
    "scenario": "ato_payout_change",
@@ -1077,10 +1077,10 @@
    "model": "hand_rules",
    "test_fraud": 1369,
    "test_cases": 244,
-   "dollars_stoppable": 0.7483800518,
-   "recall_at_budget": 0.2030679328,
-   "dollar_recall": 0.90333787,
-   "pr_auc": 0.0437807279,
+   "dollars_stoppable": 0.7220056662,
+   "recall_at_budget": 0.2016070124,
+   "dollar_recall": 0.8528391843,
+   "pr_auc": 0.0522346049,
    "case_recall": 0.7172131148
   },
   {
@@ -1089,11 +1089,11 @@
    "model": "isolation_forest",
    "test_fraud": 1369,
    "test_cases": 244,
-   "dollars_stoppable": 0.6275294349,
-   "recall_at_budget": 0.2205989774,
-   "dollar_recall": 0.6714259921,
-   "pr_auc": 0.0441795448,
-   "case_recall": 0.6106557377
+   "dollars_stoppable": 0.6099642096,
+   "recall_at_budget": 0.2242512783,
+   "dollar_recall": 0.6728655377,
+   "pr_auc": 0.0453859086,
+   "case_recall": 0.6229508197
   },
   {
    "scenario": "ato_payout_change",
@@ -1101,11 +1101,11 @@
    "model": "gb_raw",
    "test_fraud": 1369,
    "test_cases": 244,
-   "dollars_stoppable": 0.8777184352,
-   "recall_at_budget": 0.3754565376,
-   "dollar_recall": 0.7546813944,
-   "pr_auc": 0.1703439016,
-   "case_recall": 0.7336065574
+   "dollars_stoppable": 0.9742362431,
+   "recall_at_budget": 0.5785244704,
+   "dollar_recall": 0.8308246514,
+   "pr_auc": 0.3742878872,
+   "case_recall": 0.9795081967
   },
   {
    "scenario": "ato_payout_change",
@@ -1113,10 +1113,10 @@
    "model": "gb_pit",
    "test_fraud": 1369,
    "test_cases": 244,
-   "dollars_stoppable": 0.9821603067,
-   "recall_at_budget": 0.7282688093,
-   "dollar_recall": 0.7831526179,
-   "pr_auc": 0.4427058795,
+   "dollars_stoppable": 0.9970409706,
+   "recall_at_budget": 0.7728268809,
+   "dollar_recall": 0.7063413051,
+   "pr_auc": 0.4704726714,
    "case_recall": 0.9918032787
   },
   {
@@ -1128,7 +1128,7 @@
    "dollars_stoppable": 0.1080614535,
    "recall_at_budget": 0.0006831534,
    "dollar_recall": 0.0021577766,
-   "pr_auc": 0.0322540145,
+   "pr_auc": 0.0326738465,
    "case_recall": 0.0476190476
   },
   {
@@ -1137,11 +1137,11 @@
    "model": "isolation_forest",
    "test_fraud": 7319,
    "test_cases": 84,
-   "dollars_stoppable": 0.2242361471,
-   "recall_at_budget": 0.004372182,
-   "dollar_recall": 0.0085447954,
-   "pr_auc": 0.0554329252,
-   "case_recall": 0.2261904762
+   "dollars_stoppable": 0.147160366,
+   "recall_at_budget": 0.0034157672,
+   "dollar_recall": 0.0061280856,
+   "pr_auc": 0.0559061319,
+   "case_recall": 0.1547619048
   },
   {
    "scenario": "promo_abuse",
@@ -1149,11 +1149,11 @@
    "model": "gb_raw",
    "test_fraud": 7319,
    "test_cases": 84,
-   "dollars_stoppable": 0.997324357,
-   "recall_at_budget": 0.3475884684,
-   "dollar_recall": 0.3969445883,
-   "pr_auc": 0.4452728857,
-   "case_recall": 0.9880952381
+   "dollars_stoppable": 1.0,
+   "recall_at_budget": 0.4044268343,
+   "dollar_recall": 0.4007422752,
+   "pr_auc": 0.5341330993,
+   "case_recall": 1.0
   },
   {
    "scenario": "promo_abuse",
@@ -1162,9 +1162,9 @@
    "test_fraud": 7319,
    "test_cases": 84,
    "dollars_stoppable": 1.0,
-   "recall_at_budget": 0.5171471513,
-   "dollar_recall": 0.1103055412,
-   "pr_auc": 0.7597826647,
+   "recall_at_budget": 0.5234321629,
+   "dollar_recall": 0.1482824098,
+   "pr_auc": 0.8072500517,
    "case_recall": 1.0
   },
   {
@@ -1174,9 +1174,9 @@
    "test_fraud": 4020,
    "test_cases": 40,
    "dollars_stoppable": 0.0,
-   "recall_at_budget": 0.0077114428,
-   "dollar_recall": 0.0938222527,
-   "pr_auc": 0.0133009352,
+   "recall_at_budget": 0.0052238806,
+   "dollar_recall": 0.0564104709,
+   "pr_auc": 0.0138358816,
    "case_recall": 0.0
   },
   {
@@ -1185,11 +1185,11 @@
    "model": "isolation_forest",
    "test_fraud": 4020,
    "test_cases": 40,
-   "dollars_stoppable": 0.1383894657,
-   "recall_at_budget": 0.0009950249,
-   "dollar_recall": 0.0032671466,
-   "pr_auc": 0.0190167222,
-   "case_recall": 0.025
+   "dollars_stoppable": 0.2181564953,
+   "recall_at_budget": 0.0019900498,
+   "dollar_recall": 0.0032739733,
+   "pr_auc": 0.0182751631,
+   "case_recall": 0.05
   },
   {
    "scenario": "cnp_card_testing",
@@ -1209,11 +1209,11 @@
    "model": "gb_pit",
    "test_fraud": 4020,
    "test_cases": 40,
-   "dollars_stoppable": 0.9294758167,
-   "recall_at_budget": 0.1708955224,
-   "dollar_recall": 0.3442905499,
-   "pr_auc": 0.3447405643,
-   "case_recall": 0.8
+   "dollars_stoppable": 1.0,
+   "recall_at_budget": 0.813681592,
+   "dollar_recall": 0.7887533047,
+   "pr_auc": 0.8800330522,
+   "case_recall": 1.0
   },
   {
    "scenario": "app_scam_mules",
@@ -1221,11 +1221,11 @@
    "model": "hand_rules",
    "test_fraud": 1924,
    "test_cases": 377,
-   "dollars_stoppable": 0.8094796642,
-   "recall_at_budget": 0.3243243243,
-   "dollar_recall": 0.1586506117,
-   "pr_auc": 0.1278490649,
-   "case_recall": 0.7029177719
+   "dollars_stoppable": 0.633241461,
+   "recall_at_budget": 0.2588357588,
+   "dollar_recall": 0.1260812832,
+   "pr_auc": 0.1014709503,
+   "case_recall": 0.7347480106
   },
   {
    "scenario": "app_scam_mules",
@@ -1234,10 +1234,10 @@
    "test_fraud": 1924,
    "test_cases": 377,
    "dollars_stoppable": 0.0699690358,
-   "recall_at_budget": 0.0566528067,
+   "recall_at_budget": 0.0514553015,
    "dollar_recall": 0.0320494205,
-   "pr_auc": 0.0128913008,
-   "case_recall": 0.275862069
+   "pr_auc": 0.0124780901,
+   "case_recall": 0.2519893899
   },
   {
    "scenario": "app_scam_mules",
@@ -1245,11 +1245,11 @@
    "model": "gb_raw",
    "test_fraud": 1924,
    "test_cases": 377,
-   "dollars_stoppable": 0.9533985546,
-   "recall_at_budget": 0.5291060291,
-   "dollar_recall": 0.8478369094,
-   "pr_auc": 0.4137319565,
-   "case_recall": 0.7718832891
+   "dollars_stoppable": 0.9575154812,
+   "recall_at_budget": 0.5795218295,
+   "dollar_recall": 0.8464071665,
+   "pr_auc": 0.475139234,
+   "case_recall": 0.8328912467
   },
   {
    "scenario": "app_scam_mules",
@@ -1257,11 +1257,11 @@
    "model": "gb_pit",
    "test_fraud": 1924,
    "test_cases": 377,
-   "dollars_stoppable": 0.9992090957,
-   "recall_at_budget": 0.8659043659,
-   "dollar_recall": 0.9034197114,
-   "pr_auc": 0.7266341267,
-   "case_recall": 1.0
+   "dollars_stoppable": 0.9990313461,
+   "recall_at_budget": 0.8497920998,
+   "dollar_recall": 0.8883604487,
+   "pr_auc": 0.6174278142,
+   "case_recall": 0.9973474801
   },
   {
    "scenario": "ato_payout_change",
@@ -1269,11 +1269,11 @@
    "model": "hand_rules",
    "test_fraud": 2255,
    "test_cases": 221,
-   "dollars_stoppable": 0.7473362523,
-   "recall_at_budget": 0.1037694013,
-   "dollar_recall": 0.8712423263,
-   "pr_auc": 0.0585806659,
-   "case_recall": 0.6923076923
+   "dollars_stoppable": 0.7337093618,
+   "recall_at_budget": 0.1073170732,
+   "dollar_recall": 0.84780695,
+   "pr_auc": 0.0722487796,
+   "case_recall": 0.7104072398
   },
   {
    "scenario": "ato_payout_change",
@@ -1281,11 +1281,11 @@
    "model": "isolation_forest",
    "test_fraud": 2255,
    "test_cases": 221,
-   "dollars_stoppable": 0.6257261849,
-   "recall_at_budget": 0.1152993348,
-   "dollar_recall": 0.6766345779,
-   "pr_auc": 0.0365402453,
-   "case_recall": 0.6334841629
+   "dollars_stoppable": 0.5846456335,
+   "recall_at_budget": 0.1144124169,
+   "dollar_recall": 0.6659211292,
+   "pr_auc": 0.0331712187,
+   "case_recall": 0.6380090498
   },
   {
    "scenario": "ato_payout_change",
@@ -1293,11 +1293,11 @@
    "model": "gb_raw",
    "test_fraud": 2255,
    "test_cases": 221,
-   "dollars_stoppable": 0.8577054248,
-   "recall_at_budget": 0.2594235033,
-   "dollar_recall": 0.7076018672,
-   "pr_auc": 0.1880778187,
-   "case_recall": 0.7601809955
+   "dollars_stoppable": 0.9756004227,
+   "recall_at_budget": 0.3924611973,
+   "dollar_recall": 0.7748798241,
+   "pr_auc": 0.2610958027,
+   "case_recall": 0.9728506787
   },
   {
    "scenario": "ato_payout_change",
@@ -1305,11 +1305,11 @@
    "model": "gb_pit",
    "test_fraud": 2255,
    "test_cases": 221,
-   "dollars_stoppable": 0.9462975782,
-   "recall_at_budget": 0.4066518847,
-   "dollar_recall": 0.7484066762,
-   "pr_auc": 0.113933551,
-   "case_recall": 0.9773755656
+   "dollars_stoppable": 0.982371371,
+   "recall_at_budget": 0.532594235,
+   "dollar_recall": 0.7592785616,
+   "pr_auc": 0.3413200492,
+   "case_recall": 0.9909502262
   },
   {
    "scenario": "promo_abuse",
@@ -1320,7 +1320,7 @@
    "dollars_stoppable": 0.1744530429,
    "recall_at_budget": 0.00176319,
    "dollar_recall": 0.0046813796,
-   "pr_auc": 0.0293766369,
+   "pr_auc": 0.0296088265,
    "case_recall": 0.1265822785
   },
   {
@@ -1329,11 +1329,11 @@
    "model": "isolation_forest",
    "test_fraud": 7373,
    "test_cases": 79,
-   "dollars_stoppable": 0.3951466514,
-   "recall_at_budget": 0.0097653601,
-   "dollar_recall": 0.0256042801,
-   "pr_auc": 0.0547292435,
-   "case_recall": 0.4810126582
+   "dollars_stoppable": 0.3795738989,
+   "recall_at_budget": 0.0090872101,
+   "dollar_recall": 0.0236935129,
+   "pr_auc": 0.0550916031,
+   "case_recall": 0.4430379747
   },
   {
    "scenario": "promo_abuse",
@@ -1342,9 +1342,9 @@
    "test_fraud": 7373,
    "test_cases": 79,
    "dollars_stoppable": 1.0,
-   "recall_at_budget": 0.3160179032,
-   "dollar_recall": 0.3977261871,
-   "pr_auc": 0.3810160279,
+   "recall_at_budget": 0.3664722637,
+   "dollar_recall": 0.3707843699,
+   "pr_auc": 0.4692280329,
    "case_recall": 1.0
   },
   {
@@ -1354,9 +1354,9 @@
    "test_fraud": 7373,
    "test_cases": 79,
    "dollars_stoppable": 1.0,
-   "recall_at_budget": 0.5193272752,
-   "dollar_recall": 0.1777013471,
-   "pr_auc": 0.7960483445,
+   "recall_at_budget": 0.5152583752,
+   "dollar_recall": 0.1476067641,
+   "pr_auc": 0.8044066494,
    "case_recall": 1.0
   },
   {
@@ -1366,9 +1366,9 @@
    "test_fraud": 3615,
    "test_cases": 47,
    "dollars_stoppable": 0.0,
-   "recall_at_budget": 0.0069156293,
-   "dollar_recall": 0.0856574476,
-   "pr_auc": 0.0108253209,
+   "recall_at_budget": 0.0060857538,
+   "dollar_recall": 0.0768482173,
+   "pr_auc": 0.0112847641,
    "case_recall": 0.0
   },
   {
@@ -1378,9 +1378,9 @@
    "test_fraud": 3615,
    "test_cases": 47,
    "dollars_stoppable": 0.2228761129,
-   "recall_at_budget": 0.0088520055,
-   "dollar_recall": 0.0094804364,
-   "pr_auc": 0.0148837535,
+   "recall_at_budget": 0.0094052559,
+   "dollar_recall": 0.0119868672,
+   "pr_auc": 0.0143117325,
    "case_recall": 0.0212765957
   },
   {
@@ -1401,11 +1401,11 @@
    "model": "gb_pit",
    "test_fraud": 3615,
    "test_cases": 47,
-   "dollars_stoppable": 0.9646899049,
-   "recall_at_budget": 0.3250345781,
-   "dollar_recall": 0.358013943,
-   "pr_auc": 0.3873596508,
-   "case_recall": 0.8936170213
+   "dollars_stoppable": 1.0,
+   "recall_at_budget": 0.8163208852,
+   "dollar_recall": 0.7378776099,
+   "pr_auc": 0.8171686862,
+   "case_recall": 1.0
   },
   {
    "scenario": "app_scam_mules",
@@ -1413,11 +1413,11 @@
    "model": "hand_rules",
    "test_fraud": 1947,
    "test_cases": 390,
-   "dollars_stoppable": 0.7928531399,
-   "recall_at_budget": 0.3441191577,
-   "dollar_recall": 0.1866675639,
-   "pr_auc": 0.1511116369,
-   "case_recall": 0.741025641
+   "dollars_stoppable": 0.6234533903,
+   "recall_at_budget": 0.2835130971,
+   "dollar_recall": 0.1728095096,
+   "pr_auc": 0.123888254,
+   "case_recall": 0.7461538462
   },
   {
    "scenario": "app_scam_mules",
@@ -1425,11 +1425,11 @@
    "model": "isolation_forest",
    "test_fraud": 1947,
    "test_cases": 390,
-   "dollars_stoppable": 0.053193263,
-   "recall_at_budget": 0.0688238315,
-   "dollar_recall": 0.0166909414,
-   "pr_auc": 0.0137029143,
-   "case_recall": 0.3307692308
+   "dollars_stoppable": 0.0656949111,
+   "recall_at_budget": 0.0595788392,
+   "dollar_recall": 0.0191550019,
+   "pr_auc": 0.0129550176,
+   "case_recall": 0.2820512821
   },
   {
    "scenario": "app_scam_mules",
@@ -1437,11 +1437,11 @@
    "model": "gb_raw",
    "test_fraud": 1947,
    "test_cases": 390,
-   "dollars_stoppable": 0.929788134,
-   "recall_at_budget": 0.5464817668,
-   "dollar_recall": 0.814238783,
-   "pr_auc": 0.4365059436,
-   "case_recall": 0.7948717949
+   "dollars_stoppable": 0.9403914142,
+   "recall_at_budget": 0.5937339497,
+   "dollar_recall": 0.8515434155,
+   "pr_auc": 0.4637249109,
+   "case_recall": 0.8512820513
   },
   {
    "scenario": "app_scam_mules",
@@ -1449,11 +1449,11 @@
    "model": "gb_pit",
    "test_fraud": 1947,
    "test_cases": 390,
-   "dollars_stoppable": 0.9975161483,
-   "recall_at_budget": 0.8418079096,
-   "dollar_recall": 0.8684992583,
-   "pr_auc": 0.6057810836,
-   "case_recall": 0.9974358974
+   "dollars_stoppable": 0.9998135233,
+   "recall_at_budget": 0.8561890087,
+   "dollar_recall": 0.9029721865,
+   "pr_auc": 0.7394730726,
+   "case_recall": 1.0
   },
   {
    "scenario": "ato_payout_change",
@@ -1461,11 +1461,11 @@
    "model": "hand_rules",
    "test_fraud": 2543,
    "test_cases": 220,
-   "dollars_stoppable": 0.7352107762,
-   "recall_at_budget": 0.0900511207,
-   "dollar_recall": 0.8794272734,
-   "pr_auc": 0.0385157097,
-   "case_recall": 0.6636363636
+   "dollars_stoppable": 0.7121376257,
+   "recall_at_budget": 0.0959496657,
+   "dollar_recall": 0.842269632,
+   "pr_auc": 0.0434525003,
+   "case_recall": 0.7045454545
   },
   {
    "scenario": "ato_payout_change",
@@ -1473,11 +1473,11 @@
    "model": "isolation_forest",
    "test_fraud": 2543,
    "test_cases": 220,
-   "dollars_stoppable": 0.5568408583,
-   "recall_at_budget": 0.0990955564,
-   "dollar_recall": 0.5482954706,
-   "pr_auc": 0.0278570981,
-   "case_recall": 0.6
+   "dollars_stoppable": 0.5343367989,
+   "recall_at_budget": 0.0896578844,
+   "dollar_recall": 0.5171231856,
+   "pr_auc": 0.0250979115,
+   "case_recall": 0.5636363636
   },
   {
    "scenario": "ato_payout_change",
@@ -1485,11 +1485,11 @@
    "model": "gb_raw",
    "test_fraud": 2543,
    "test_cases": 220,
-   "dollars_stoppable": 0.8542450839,
-   "recall_at_budget": 0.2587495085,
-   "dollar_recall": 0.6664099832,
-   "pr_auc": 0.134824181,
-   "case_recall": 0.7090909091
+   "dollars_stoppable": 0.9874044718,
+   "recall_at_budget": 0.3594180102,
+   "dollar_recall": 0.7761383314,
+   "pr_auc": 0.3112791539,
+   "case_recall": 0.9727272727
   },
   {
    "scenario": "ato_payout_change",
@@ -1497,11 +1497,11 @@
    "model": "gb_pit",
    "test_fraud": 2543,
    "test_cases": 220,
-   "dollars_stoppable": 0.9402928179,
-   "recall_at_budget": 0.2878489972,
-   "dollar_recall": 0.7325316524,
-   "pr_auc": 0.3156693543,
-   "case_recall": 0.95
+   "dollars_stoppable": 0.9602274438,
+   "recall_at_budget": 0.6319307904,
+   "dollar_recall": 0.6313571002,
+   "pr_auc": 0.2872987615,
+   "case_recall": 0.9545454545
   },
   {
    "scenario": "promo_abuse",
@@ -1512,7 +1512,7 @@
    "dollars_stoppable": 0.172462406,
    "recall_at_budget": 0.0016968326,
    "dollar_recall": 0.0059210526,
-   "pr_auc": 0.0299977211,
+   "pr_auc": 0.0300208445,
    "case_recall": 0.1034482759
   },
   {
@@ -1521,11 +1521,11 @@
    "model": "isolation_forest",
    "test_fraud": 7072,
    "test_cases": 87,
-   "dollars_stoppable": 0.5747180451,
-   "recall_at_budget": 0.0425622172,
-   "dollar_recall": 0.1089285714,
-   "pr_auc": 0.0580871824,
-   "case_recall": 0.6666666667
+   "dollars_stoppable": 0.5972744361,
+   "recall_at_budget": 0.0441176471,
+   "dollar_recall": 0.1126879699,
+   "pr_auc": 0.0587379237,
+   "case_recall": 0.6781609195
   },
   {
    "scenario": "promo_abuse",
@@ -1533,11 +1533,11 @@
    "model": "gb_raw",
    "test_fraud": 7072,
    "test_cases": 87,
-   "dollars_stoppable": 0.9889097744,
-   "recall_at_budget": 0.3478506787,
-   "dollar_recall": 0.4426691729,
-   "pr_auc": 0.4323472166,
-   "case_recall": 0.9770114943
+   "dollars_stoppable": 0.9956766917,
+   "recall_at_budget": 0.407239819,
+   "dollar_recall": 0.4262218045,
+   "pr_auc": 0.5264366222,
+   "case_recall": 0.9885057471
   },
   {
    "scenario": "promo_abuse",
@@ -1546,9 +1546,9 @@
    "test_fraud": 7072,
    "test_cases": 87,
    "dollars_stoppable": 1.0,
-   "recall_at_budget": 0.5386029412,
-   "dollar_recall": 0.1922932331,
-   "pr_auc": 0.816560877,
+   "recall_at_budget": 0.5291289593,
+   "dollar_recall": 0.1131578947,
+   "pr_auc": 0.7958494589,
    "case_recall": 1.0
   },
   {
@@ -1558,9 +1558,9 @@
    "test_fraud": 3653,
    "test_cases": 58,
    "dollars_stoppable": 0.0,
-   "recall_at_budget": 0.0060224473,
-   "dollar_recall": 0.0827062357,
-   "pr_auc": 0.0111722722,
+   "recall_at_budget": 0.0046537093,
+   "dollar_recall": 0.0661907325,
+   "pr_auc": 0.0113891379,
    "case_recall": 0.0
   },
   {
@@ -1570,9 +1570,9 @@
    "test_fraud": 3653,
    "test_cases": 58,
    "dollars_stoppable": 0.0546994308,
-   "recall_at_budget": 0.0010949904,
-   "dollar_recall": 0.0038768679,
-   "pr_auc": 0.0125669661,
+   "recall_at_budget": 0.0005474952,
+   "dollar_recall": 0.0012520286,
+   "pr_auc": 0.0122075851,
    "case_recall": 0.0172413793
   },
   {
@@ -1594,9 +1594,9 @@
    "test_fraud": 3653,
    "test_cases": 58,
    "dollars_stoppable": 1.0,
-   "recall_at_budget": 0.7298111142,
-   "dollar_recall": 0.6793606267,
-   "pr_auc": 0.7252266315,
+   "recall_at_budget": 0.8196003285,
+   "dollar_recall": 0.6660799178,
+   "pr_auc": 0.8282518228,
    "case_recall": 1.0
   },
   {
@@ -1605,11 +1605,11 @@
    "model": "hand_rules",
    "test_fraud": 2072,
    "test_cases": 405,
-   "dollars_stoppable": 0.8210003179,
-   "recall_at_budget": 0.3243243243,
-   "dollar_recall": 0.1655647772,
-   "pr_auc": 0.1471882786,
-   "case_recall": 0.6790123457
+   "dollars_stoppable": 0.6688851499,
+   "recall_at_budget": 0.2731660232,
+   "dollar_recall": 0.1317704049,
+   "pr_auc": 0.1183198397,
+   "case_recall": 0.7185185185
   },
   {
    "scenario": "app_scam_mules",
@@ -1617,11 +1617,11 @@
    "model": "isolation_forest",
    "test_fraud": 2072,
    "test_cases": 405,
-   "dollars_stoppable": 0.0816502617,
-   "recall_at_budget": 0.0526061776,
-   "dollar_recall": 0.019825588,
-   "pr_auc": 0.0137319395,
-   "case_recall": 0.2543209877
+   "dollars_stoppable": 0.1003839333,
+   "recall_at_budget": 0.0453667954,
+   "dollar_recall": 0.0326009596,
+   "pr_auc": 0.0130365456,
+   "case_recall": 0.2172839506
   },
   {
    "scenario": "app_scam_mules",
@@ -1629,11 +1629,11 @@
    "model": "gb_raw",
    "test_fraud": 2072,
    "test_cases": 405,
-   "dollars_stoppable": 0.9146049574,
-   "recall_at_budget": 0.5241312741,
-   "dollar_recall": 0.719559737,
-   "pr_auc": 0.4278257889,
-   "case_recall": 0.7580246914
+   "dollars_stoppable": 0.9335922309,
+   "recall_at_budget": 0.5786679537,
+   "dollar_recall": 0.763319923,
+   "pr_auc": 0.4734782669,
+   "case_recall": 0.8197530864
   },
   {
    "scenario": "app_scam_mules",
@@ -1641,11 +1641,11 @@
    "model": "gb_pit",
    "test_fraud": 2072,
    "test_cases": 405,
-   "dollars_stoppable": 0.9990906282,
-   "recall_at_budget": 0.8629343629,
-   "dollar_recall": 0.8520056072,
-   "pr_auc": 0.6757655255,
-   "case_recall": 1.0
+   "dollars_stoppable": 0.9938297289,
+   "recall_at_budget": 0.8436293436,
+   "dollar_recall": 0.8455087952,
+   "pr_auc": 0.7035500869,
+   "case_recall": 0.9975308642
   },
   {
    "scenario": "ato_payout_change",
@@ -1653,11 +1653,11 @@
    "model": "hand_rules",
    "test_fraud": 1393,
    "test_cases": 239,
-   "dollars_stoppable": 0.773831175,
-   "recall_at_budget": 0.2045944006,
-   "dollar_recall": 0.9002057443,
-   "pr_auc": 0.0461055429,
-   "case_recall": 0.7405857741
+   "dollars_stoppable": 0.7350821013,
+   "recall_at_budget": 0.20028715,
+   "dollar_recall": 0.8434614375,
+   "pr_auc": 0.0546729852,
+   "case_recall": 0.7112970711
   },
   {
    "scenario": "ato_payout_change",
@@ -1665,10 +1665,10 @@
    "model": "isolation_forest",
    "test_fraud": 1393,
    "test_cases": 239,
-   "dollars_stoppable": 0.6611075958,
-   "recall_at_budget": 0.2376166547,
-   "dollar_recall": 0.7002690777,
-   "pr_auc": 0.0682046003,
+   "dollars_stoppable": 0.6505939619,
+   "recall_at_budget": 0.2361809045,
+   "dollar_recall": 0.6896382425,
+   "pr_auc": 0.0650454549,
    "case_recall": 0.6694560669
   },
   {
@@ -1677,11 +1677,11 @@
    "model": "gb_raw",
    "test_fraud": 1393,
    "test_cases": 239,
-   "dollars_stoppable": 0.8364327402,
-   "recall_at_budget": 0.3589375449,
-   "dollar_recall": 0.7184582839,
-   "pr_auc": 0.1854428388,
-   "case_recall": 0.719665272
+   "dollars_stoppable": 0.9806430594,
+   "recall_at_budget": 0.5778894472,
+   "dollar_recall": 0.7538925067,
+   "pr_auc": 0.3040883513,
+   "case_recall": 0.9832635983
   },
   {
    "scenario": "ato_payout_change",
@@ -1689,11 +1689,11 @@
    "model": "gb_pit",
    "test_fraud": 1393,
    "test_cases": 239,
-   "dollars_stoppable": 0.9906251675,
-   "recall_at_budget": 0.7573582197,
-   "dollar_recall": 0.853258195,
-   "pr_auc": 0.4553275986,
-   "case_recall": 1.0
+   "dollars_stoppable": 0.9728605688,
+   "recall_at_budget": 0.6410624551,
+   "dollar_recall": 0.7231798706,
+   "pr_auc": 0.3176559916,
+   "case_recall": 0.9581589958
   },
   {
    "scenario": "promo_abuse",
@@ -1704,7 +1704,7 @@
    "dollars_stoppable": 0.146082426,
    "recall_at_budget": 0.0006559835,
    "dollar_recall": 0.0024714448,
-   "pr_auc": 0.0446363194,
+   "pr_auc": 0.0447411678,
    "case_recall": 0.0707070707
   },
   {
@@ -1713,11 +1713,11 @@
    "model": "isolation_forest",
    "test_fraud": 10671,
    "test_cases": 99,
-   "dollars_stoppable": 0.201990515,
-   "recall_at_budget": 0.0038421891,
-   "dollar_recall": 0.0088838421,
-   "pr_auc": 0.0738315251,
-   "case_recall": 0.2828282828
+   "dollars_stoppable": 0.2055306927,
+   "recall_at_budget": 0.0037484772,
+   "dollar_recall": 0.0086166589,
+   "pr_auc": 0.0740402622,
+   "case_recall": 0.2727272727
   },
   {
    "scenario": "promo_abuse",
@@ -1725,11 +1725,11 @@
    "model": "gb_raw",
    "test_fraud": 10671,
    "test_cases": 99,
-   "dollars_stoppable": 0.9837686193,
-   "recall_at_budget": 0.2714834598,
-   "dollar_recall": 0.3653730546,
-   "pr_auc": 0.4785956911,
-   "case_recall": 0.9595959596
+   "dollars_stoppable": 1.0,
+   "recall_at_budget": 0.3091556555,
+   "dollar_recall": 0.3209538441,
+   "pr_auc": 0.5780945017,
+   "case_recall": 1.0
   },
   {
    "scenario": "promo_abuse",
@@ -1737,11 +1737,11 @@
    "model": "gb_pit",
    "test_fraud": 10671,
    "test_cases": 99,
-   "dollars_stoppable": 0.9942555608,
-   "recall_at_budget": 0.3753162778,
-   "dollar_recall": 0.078885846,
-   "pr_auc": 0.8151751814,
-   "case_recall": 0.9696969697
+   "dollars_stoppable": 0.9963262307,
+   "recall_at_budget": 0.3754099897,
+   "dollar_recall": 0.069601229,
+   "pr_auc": 0.8348750642,
+   "case_recall": 0.9797979798
   },
   {
    "scenario": "cnp_card_testing",
@@ -1750,9 +1750,9 @@
    "test_fraud": 3499,
    "test_cases": 39,
    "dollars_stoppable": 0.0,
-   "recall_at_budget": 0.0077164904,
-   "dollar_recall": 0.0901560734,
-   "pr_auc": 0.010663016,
+   "recall_at_budget": 0.004858531,
+   "dollar_recall": 0.0512232363,
+   "pr_auc": 0.0110026861,
    "case_recall": 0.0
   },
   {
@@ -1762,9 +1762,9 @@
    "test_fraud": 3499,
    "test_cases": 39,
    "dollars_stoppable": 0.1614160442,
-   "recall_at_budget": 0.0031437554,
-   "dollar_recall": 0.0024055277,
-   "pr_auc": 0.0127758944,
+   "recall_at_budget": 0.0022863675,
+   "dollar_recall": 0.002390713,
+   "pr_auc": 0.0120462531,
    "case_recall": 0.0256410256
   },
   {
@@ -1786,9 +1786,9 @@
    "test_fraud": 3499,
    "test_cases": 39,
    "dollars_stoppable": 1.0,
-   "recall_at_budget": 0.5861674764,
-   "dollar_recall": 0.64680762,
-   "pr_auc": 0.5345386972,
+   "recall_at_budget": 0.784224064,
+   "dollar_recall": 0.7712399473,
+   "pr_auc": 0.7771998947,
    "case_recall": 1.0
   },
   {
@@ -1797,47 +1797,47 @@
    "model": "hand_rules",
    "test_fraud": 2073,
    "test_cases": 405,
-   "dollars_stoppable": 0.8340330722,
-   "recall_at_budget": 0.355523396,
-   "dollar_recall": 0.1643664912,
-   "pr_auc": 0.1597840112,
-   "case_recall": 0.7580246914
-  },
-  {
-   "scenario": "app_scam_mules",
-   "seed": 9,
-   "model": "isolation_forest",
-   "test_fraud": 2073,
-   "test_cases": 405,
-   "dollars_stoppable": 0.0264586425,
-   "recall_at_budget": 0.0482392668,
-   "dollar_recall": 0.005880395,
-   "pr_auc": 0.0139146866,
-   "case_recall": 0.2419753086
-  },
-  {
-   "scenario": "app_scam_mules",
-   "seed": 9,
-   "model": "gb_raw",
-   "test_fraud": 2073,
-   "test_cases": 405,
-   "dollars_stoppable": 0.9344270965,
-   "recall_at_budget": 0.5359382537,
-   "dollar_recall": 0.7846956421,
-   "pr_auc": 0.4398405317,
+   "dollars_stoppable": 0.5896185754,
+   "recall_at_budget": 0.2870236372,
+   "dollar_recall": 0.1370971508,
+   "pr_auc": 0.1285101439,
    "case_recall": 0.775308642
   },
   {
    "scenario": "app_scam_mules",
    "seed": 9,
+   "model": "isolation_forest",
+   "test_fraud": 2073,
+   "test_cases": 405,
+   "dollars_stoppable": 0.0263665025,
+   "recall_at_budget": 0.0448625181,
+   "dollar_recall": 0.0057949656,
+   "pr_auc": 0.0133911969,
+   "case_recall": 0.224691358
+  },
+  {
+   "scenario": "app_scam_mules",
+   "seed": 9,
+   "model": "gb_raw",
+   "test_fraud": 2073,
+   "test_cases": 405,
+   "dollars_stoppable": 0.9578243903,
+   "recall_at_budget": 0.5856246985,
+   "dollar_recall": 0.8165335377,
+   "pr_auc": 0.4781607931,
+   "case_recall": 0.8567901235
+  },
+  {
+   "scenario": "app_scam_mules",
+   "seed": 9,
    "model": "gb_pit",
    "test_fraud": 2073,
    "test_cases": 405,
-   "dollars_stoppable": 0.9990219146,
-   "recall_at_budget": 0.8644476604,
-   "dollar_recall": 0.8747234629,
-   "pr_auc": 0.6513476874,
-   "case_recall": 0.9975308642
+   "dollars_stoppable": 0.9997782624,
+   "recall_at_budget": 0.8224794983,
+   "dollar_recall": 0.8312057845,
+   "pr_auc": 0.5257765091,
+   "case_recall": 0.9950617284
   },
   {
    "scenario": "ato_payout_change",
@@ -1845,11 +1845,11 @@
    "model": "hand_rules",
    "test_fraud": 1575,
    "test_cases": 231,
-   "dollars_stoppable": 0.7157031713,
-   "recall_at_budget": 0.1676190476,
-   "dollar_recall": 0.881575671,
-   "pr_auc": 0.0374076804,
-   "case_recall": 0.7532467532
+   "dollars_stoppable": 0.7141196722,
+   "recall_at_budget": 0.166984127,
+   "dollar_recall": 0.8364842432,
+   "pr_auc": 0.0446943988,
+   "case_recall": 0.7359307359
   },
   {
    "scenario": "ato_payout_change",
@@ -1857,11 +1857,11 @@
    "model": "isolation_forest",
    "test_fraud": 1575,
    "test_cases": 231,
-   "dollars_stoppable": 0.588543303,
-   "recall_at_budget": 0.1676190476,
-   "dollar_recall": 0.6181750004,
-   "pr_auc": 0.0432645886,
-   "case_recall": 0.5800865801
+   "dollars_stoppable": 0.5532646112,
+   "recall_at_budget": 0.1555555556,
+   "dollar_recall": 0.586391196,
+   "pr_auc": 0.0339066721,
+   "case_recall": 0.5411255411
   },
   {
    "scenario": "ato_payout_change",
@@ -1869,11 +1869,11 @@
    "model": "gb_raw",
    "test_fraud": 1575,
    "test_cases": 231,
-   "dollars_stoppable": 0.8560750614,
-   "recall_at_budget": 0.366984127,
-   "dollar_recall": 0.7260847294,
-   "pr_auc": 0.1748044173,
-   "case_recall": 0.7532467532
+   "dollars_stoppable": 0.9921317341,
+   "recall_at_budget": 0.5866666667,
+   "dollar_recall": 0.7822542206,
+   "pr_auc": 0.347296025,
+   "case_recall": 0.9567099567
   },
   {
    "scenario": "ato_payout_change",
@@ -1881,11 +1881,11 @@
    "model": "gb_pit",
    "test_fraud": 1575,
    "test_cases": 231,
-   "dollars_stoppable": 0.9996986907,
-   "recall_at_budget": 0.6082539683,
-   "dollar_recall": 0.8066864219,
-   "pr_auc": 0.4957093049,
-   "case_recall": 1.0
+   "dollars_stoppable": 0.9846921033,
+   "recall_at_budget": 0.8088888889,
+   "dollar_recall": 0.8814235516,
+   "pr_auc": 0.598525186,
+   "case_recall": 0.9956709957
   },
   {
    "scenario": "promo_abuse",
@@ -1896,7 +1896,7 @@
    "dollars_stoppable": 0.1554451346,
    "recall_at_budget": 0.0009872887,
    "dollar_recall": 0.0036438923,
-   "pr_auc": 0.0352772481,
+   "pr_auc": 0.035882774,
    "case_recall": 0.0697674419
   },
   {
@@ -1906,9 +1906,9 @@
    "test_fraud": 8103,
    "test_cases": 86,
    "dollars_stoppable": 0.5715113872,
-   "recall_at_budget": 0.0373935579,
-   "dollar_recall": 0.0969772257,
-   "pr_auc": 0.0676264351,
+   "recall_at_budget": 0.0340614587,
+   "dollar_recall": 0.0880331263,
+   "pr_auc": 0.0681581398,
    "case_recall": 0.6976744186
   },
   {
@@ -1918,9 +1918,9 @@
    "test_fraud": 8103,
    "test_cases": 86,
    "dollars_stoppable": 0.9927122153,
-   "recall_at_budget": 0.3404911761,
-   "dollar_recall": 0.4653416149,
-   "pr_auc": 0.5080911437,
+   "recall_at_budget": 0.3845489325,
+   "dollar_recall": 0.4255072464,
+   "pr_auc": 0.5898925516,
    "case_recall": 0.988372093
   },
   {
@@ -1930,9 +1930,9 @@
    "test_fraud": 8103,
    "test_cases": 86,
    "dollars_stoppable": 1.0,
-   "recall_at_budget": 0.4877205973,
-   "dollar_recall": 0.1471635611,
-   "pr_auc": 0.789601978,
+   "recall_at_budget": 0.4899419968,
+   "dollar_recall": 0.1687784679,
+   "pr_auc": 0.8310094458,
    "case_recall": 1.0
   }
  ]

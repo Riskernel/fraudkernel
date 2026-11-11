@@ -191,6 +191,34 @@ future and checks nothing moves). `tests/test_round4.py::test_known_fraud_is_sta
 test mean with the train mean after the warm-up on a simulated world and also checks that the old cumulative count fails the
 same comparison. The window is a modelling choice made for stationarity, not tuned on any result.
 
+### 3.6d The count and fan-out features are trailing windows too (wave 3)
+
+The same review that found the `known_fraud` drift found it again in two sibling families. `E_n_prior` (the entity's events) and
+`E_distinct_<O>` (distinct partners of `O` seen with `E`) counted everything since the world started. Every simulated entity is
+live from the first day, so both grow roughly in step with world time: on `cnp_card_testing` seed 3 the test-row means of
+`account_id_n_prior` and `device_id_distinct_account_id` were about 2.6 times their train means, and a classifier that tried to
+tell train rows from test rows on the point-in-time columns reached AUC 0.988 (`scripts/adversarial_validation.py`). Both
+families are now trailing 30-day counts, `TRAILING_WINDOW` in `features/pit.py`, with the same pattern as `known_fraud`:
+
+- `E_n_prior` is the number of the entity's events with time in `[t - 30 d, t)`. It is the same quantity as `E_cnt_30d` would be;
+  the column keeps its name so recorded cassettes, saved models and the held branch keep working. Rows in the first 30 days of
+  the world see a shorter history, so these columns have a warm-up like every windowed count (`docs/bench.md` lists it).
+- `E_distinct_<O>` is the number of distinct partners `O` among the entity's events with time in `[t - 30 d, t)`. A partner seen
+  at day 0 and again at day 25 is still counted at day 40 (its last sighting is inside the window); a partner last seen 31 days ago
+  is not. The count is exact and vectorised: each event is the first of its entity-partner pair inside the window of every query
+  time in `(max(t_x, p_x + 30 d), t_x + 30 d]` (`p_x` is the previous event of the same pair), so the distinct count at `t` is the
+  number of such intervals of the entity that contain `t`, two `searchsorted` calls over sorted interval ends and starts.
+- Both bounds follow the leakage rule: events at or after `t` are never read, and an event exactly 30 days earlier still counts.
+  `tests/ml/test_features_leakage.py` checks both families against a row-by-row reference and at the window edges.
+- `E_amt_ratio` (amount over the entity's prior mean) and `E_secs_since_prev` still look at the full history; they are ratios and
+  gaps, not growing counts, and the drift guard in `tests/test_round4.py` covers every column.
+- `build_features(..., cumulative_counts=True)` restores the old since-world-start columns. The Algogen™ recipes' recorded
+  LLM responses (cassettes) quote the quantiles of those columns in their prompts, so the R1 and R2 recipes call it with the
+  flag until the cassettes are re-recorded (which is a paid run, not done here). Nothing else uses it.
+
+The window is a modelling choice made for stationarity, not tuned on any result. Reference scores in `results/bench_v1.md` and
+the README numbers must be regenerated after this change; they were produced with the cumulative columns.
+
 ### 3.7 `credit_bust_out` and `refund_abuse`
 
 Both were added in v0.2. Every value below is **illustrative**, set for plausibility and fixed before any notebook that uses

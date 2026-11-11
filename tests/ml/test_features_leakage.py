@@ -74,7 +74,7 @@ def test_matches_slow_reference_on_counts_and_amounts():
     for i in (0, 5, 100, 400, 799):
         m = (df["account_id"].to_numpy() == df["account_id"].iat[i]) & (t < t[i])
         w = m & (t >= t[i] - 3600)
-        assert X["account_id_n_prior"].iat[i] == m.sum()
+        assert X["account_id_n_prior"].iat[i] == (m & (t >= t[i] - 30 * 86400.0)).sum()
         assert X["account_id_cnt_1h"].iat[i] == w.sum()
         assert X["account_id_amt_1h"].iat[i] == pytest.approx(df["amount"].to_numpy()[w].sum())
 
@@ -151,3 +151,60 @@ def test_negative_sentinel_ids_are_missing_not_a_global_entity():
     )
     X = build_features(df)
     assert X["referrer_id_n_prior"].isna().all()
+
+
+def _brute_trailing(df: pd.DataFrame, e: str, o: str, window: float):
+    """Slow reference: events and distinct partners of the same entity in [t - window, t)."""
+    t = df["event_time"].to_numpy()
+    n, d = [], []
+    for i in range(len(df)):
+        m = (df[e].to_numpy() == df[e].iat[i]) & (t < t[i]) & (t >= t[i] - window)
+        n.append(m.sum())
+        d.append(df.loc[m, o].nunique())
+    return np.array(n, dtype="float64"), np.array(d, dtype="float64")
+
+
+def test_trailing_30_day_n_prior_and_distinct_match_a_slow_reference():
+    """Both cumulative families are 30-day trailing counts, equal to a row-by-row reference on a random table."""
+    rng = np.random.default_rng(11)
+    n = 600
+    df = pd.DataFrame(
+        {
+            "event_time": np.sort(rng.uniform(0, 90 * 86400.0, n)),
+            "amount": 1.0,
+            "account_id": rng.integers(0, 8, n),
+            "device_id": rng.integers(0, 12, n),
+        }
+    )
+    X = build_features(df, entities=["account_id", "device_id"])
+    nref, dref = _brute_trailing(df, "account_id", "device_id", 30 * 86400.0)
+    assert X["account_id_n_prior"].to_numpy().tolist() == nref.tolist()
+    assert X["account_id_distinct_device_id"].to_numpy().tolist() == dref.tolist()
+    assert max(dref) >= 2 and dref.min() == 0
+
+
+def test_trailing_window_edges_are_inclusive_below_and_strict_above():
+    """An event exactly 30 days earlier still counts; one a second older does not; one at the same time does not."""
+    day = 86400.0
+    t = [0.0, 1.0, 30 * day, 30 * day + 1.0, 60 * day + 1.0, 60 * day + 1.0]
+    df = pd.DataFrame(
+        {
+            "event_time": t,
+            "amount": 1.0,
+            "account_id": [1] * 6,
+            "device_id": [10, 11, 12, 13, 14, 15],
+        }
+    )
+    X = build_features(df, entities=["account_id", "device_id"])
+    # row 2 (t = 30d): window [0, 30d) holds t=0 and t=1.  row 3 (30d+1): [1, 30d+1) holds 1 and 30d, t=0 just fell off.
+    # row 4 (60d+1): [30d+1, 60d+1) holds only 30d+1.  row 5 shares row 4's time, so it never sees row 4.
+    assert X["account_id_n_prior"].tolist() == [0.0, 1.0, 2.0, 2.0, 1.0, 1.0]
+    assert X["account_id_distinct_device_id"].tolist() == [0.0, 1.0, 2.0, 2.0, 1.0, 1.0]
+    # a repeat of the same partner inside the window is one distinct partner, not two
+    df2 = df.assign(device_id=[10, 10, 10, 10, 10, 10])
+    X2 = build_features(df2, entities=["account_id", "device_id"])
+    assert X2["account_id_distinct_device_id"].tolist() == [0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    # a partner seen at t=0 and again at 25 days is still in the window at 40 days
+    df3 = pd.DataFrame({"event_time": [0.0, 25 * day, 40 * day], "amount": 1.0, "account_id": 1, "device_id": [7, 7, 8]})
+    X3 = build_features(df3, entities=["account_id", "device_id"])
+    assert X3["account_id_distinct_device_id"].tolist() == [0.0, 1.0, 1.0]

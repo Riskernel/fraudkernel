@@ -216,7 +216,12 @@ class LLMClient:
         if charge:
             self.spent_usd += usd
         return LLMResponse(
-            e["text"], source, e.get("input_tokens", 0), e.get("output_tokens", 0), usd if charge else 0.0, self.model,
+            e["text"],
+            source,
+            e.get("input_tokens", 0),
+            e.get("output_tokens", 0),
+            usd if charge else 0.0,
+            self.model,
             float(e.get("latency_s", 0.0)),
         )
 

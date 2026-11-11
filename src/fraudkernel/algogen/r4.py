@@ -340,7 +340,7 @@ class GBM:
         self.columns: list[str] = []
 
     def fit(self, X: pd.DataFrame, y: np.ndarray) -> GBM:
-        self.columns = [c for c in X.columns if X[c].notna().any()]
+        self.columns = [c for c in X.columns if bool(X[c].notna().any())]
         self.model.fit(X[self.columns], y)
         return self
 

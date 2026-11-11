@@ -6,6 +6,7 @@ Run from the repo root with no API key set: ``python scripts/build_algogen_noteb
 from __future__ import annotations
 
 import os
+import subprocess
 from pathlib import Path
 
 import nbformat as nbf
@@ -446,6 +447,8 @@ for name, r in rep.arms.iterrows():
     print(f"{name:42s} caught {int(r.caught):2d} of {int(r.fraud)} frauds with {int(r.alerts)} alerts "
           f"(recall {r.recall:.2f}, 95% Wilson interval {r.recall_low:.2f} to {r.recall_high:.2f})")
 print()
+if rep.n_admitted_rules == 0:
+    print("Arm (b) raises no alerts: the gate admitted none of the proposed rules (section 5), so its recall is zero by construction.")
 print("PR-AUC pools scores across queues. The scoring model answers each queue in a separate call, so its scale can")
 print("differ between queues; treat its PR-AUC as indicative. A rule indicator has one threshold, so PR-AUC is undefined (nan).")
 """),
@@ -554,7 +557,7 @@ print(f"gated rules: {rep.n_admitted_rules} admitted of {rep.n_proposed_rules}, 
     md(
         """
 Read it plainly. Whatever the scoring arm returned was used as given: the code could rank scores, not vouch for them, and
-repeat calls disagreed. The proposing arm produced text that code could read, test and refuse, so its failures were visible
+repeat calls did not always agree (one repeat came back with no usable scores, and the others differed by a few hundredths). The proposing arm produced text that code could read, test and refuse, so its failures were visible
 before any alert was raised, and the numbers above say how many proposals survived. A different recording, floor, budget or
 world would change every figure; the structure of the comparison is what carries over.
 
@@ -646,6 +649,11 @@ dropped = audit[(audit.narrator == "llm (recorded)") & ~audit.kept]
 print(f"{len(dropped)} sentence(s) dropped across all cases by the recorded model:")
 dropped[["case", "reason", "offending", "sentence"]]
 """),
+    md("""
+In this recording every dropped sentence is of the unreadable-form kind: the model wrote a bare row label such as `E1`
+inside the sentence, outside the brackets. Rule 3 refuses that form, so the numbers in the sentence were never compared with the
+rows. The check refuses; it does not guess what the model meant.
+"""),
     md("## 4. All narrators, all cases"),
     code("""
 report.summary.drop(columns=["rejected"]).round(2)
@@ -715,8 +723,8 @@ a weak spot is a separate decision.
 import pandas as pd
 from fraudkernel.algogen import LLMClient
 from fraudkernel.algogen.demo import CASSETTES
-from fraudkernel.algogen.detector import fit_detector, wrap_detector
-from fraudkernel.algogen.r6 import (ATTACK_FIELDS, FIELD_NOTES, HELD_FIXED, R6_SYSTEM, R6Config, grid_variant_proposer,
+from fraudkernel.algogen.detector import fit_detector
+from fraudkernel.algogen.r6 import (HELD_FIXED, R6_SYSTEM, R6Config, grid_variant_proposer,
                                     llm_variant_proposer, run_r6, scripted_bad_variant_proposer, variant_prompt)
 from fraudkernel.eval.splits import honest_split
 from fraudkernel.sim import make
@@ -830,7 +838,17 @@ hard dollar cap that defaults to one dollar.
 ]
 
 
+def tidy(source: str) -> str:
+    """Run a code cell through ruff format so the shipped notebooks pass the repo's format gate."""
+    cmd = ["ruff", "format", "--stdin-filename", "cell.py", "-"]
+    out = subprocess.run(cmd, input=source, capture_output=True, text=True, check=False)
+    return (out.stdout if out.returncode == 0 and out.stdout.strip() else source).rstrip("\n")
+
+
 def build(name: str, cells: list, run: bool = True) -> None:
+    for cell in cells:
+        if cell.cell_type == "code":
+            cell.source = tidy(cell.source)
     nb = nbf.v4.new_notebook(
         cells=cells, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}}
     )

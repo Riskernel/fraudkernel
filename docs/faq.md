@@ -34,7 +34,7 @@ at another provider.
 ## Why can the model lose in the recipe notebooks?
 
 Because the judges are code and treat every proposer the same. An enumerator or a scripted adversary can beat the model on a
-given run, and the report says so. See [Algogen™ recipes](algogen.md).
+given run, and the report says so. See [Algogen recipes](algogen.md).
 
 ## Can I use this to build a better fraud scheme?
 

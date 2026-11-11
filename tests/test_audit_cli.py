@@ -237,5 +237,5 @@ def test_simulated_file_round_trips_through_audit(tmp_path):
 def test_recipes_command(capsys):
     assert main(["recipes"]) == 0
     out = capsys.readouterr().out
-    assert "Algogen™ recipes" in out and "R1" in out and "R3" in out
+    assert "Algogen recipes" in out and "R1" in out and "R3" in out
     assert "R4" not in out and PAT not in out.lower()

@@ -1,6 +1,6 @@
 """Recipe R2: a feature proposer and a point-in-time leakage guard.
 
-The Algogen™ pattern again: a generative model proposes features as *typed specs*, and deterministic
+The Algogen pattern again: a generative model proposes features as *typed specs*, and deterministic
 code decides. Code compiles each spec with a point-in-time aggregator (only strictly earlier events,
 never a label), proves that by rewriting the future and the labels and checking nothing moved, and
 keeps a feature only if its lift on a held-out future window has a confidence interval above zero.

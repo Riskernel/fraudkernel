@@ -6,9 +6,10 @@ Alert budget
 :   The number of alerts a team can review in a period, usually a share of events or a daily count. Recall at a budget asks
     how much fraud falls inside the top-ranked alerts that fit it.
 
-Algogen™ recipe
-:   A fraudkernel recipe that follows the Algogen™ pattern: a proposer suggests, deterministic code decides. See
-    [Algogen™ recipes](algogen.md).
+Algogen recipe
+:   A fraudkernel recipe that follows the Algogen pattern: a proposer suggests, deterministic code decides. Algogen is a
+    method or category term, so "an Algogen" and "Algogens" are fine; it is never a product or company name, and it
+    takes no ™ or ® sign. See [Algogen recipes](algogen.md).
 
 APP scam
 :   Authorised push payment scam. The victim sends the payment themselves, so it looks normal on the account side.

@@ -69,9 +69,9 @@ would mislead.
 
 **Skills.** statistics, HTML and SVG.
 
-## 5. More providers and a cassette inspector for Algogen™ recipes
+## 5. More providers and a cassette inspector for Algogen recipes
 
-**Why.** The Algogen™ recipes should work with any OpenAI-compatible endpoint, and a reader should be able to see what a
+**Why.** The Algogen recipes should work with any OpenAI-compatible endpoint, and a reader should be able to see what a
 recorded cassette contains without running code.
 
 **What.** Tests and a short guide for pointing the LLM client at a local or hosted OpenAI-compatible server, plus a

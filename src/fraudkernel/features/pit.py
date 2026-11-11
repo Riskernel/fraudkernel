@@ -77,7 +77,7 @@ def _known_fraud(code, t, t0, obs, ltime, window=KNOWN_FRAUD_WINDOW):
 def _distinct_other(code_e, code_o, t, t0, span):
     """Distinct ``o`` seen with entity ``e`` strictly before ``t``, since the world started.
 
-    Used only by the Algogen™ feature grammar's ``distinct`` aggregation, whose window is ``all`` by definition. The
+    Used only by the Algogen feature grammar's ``distinct`` aggregation, whose window is ``all`` by definition. The
     ``E_distinct_<O>`` columns of ``build_features`` use ``_distinct_trailing``.
     """
     valid = (code_e >= 0) & (code_o >= 0)

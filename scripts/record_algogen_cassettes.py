@@ -1,4 +1,4 @@
-"""Record the Algogen™ recipe cassettes through the local subscription gateway (no paid key).
+"""Record the Algogen recipe cassettes through the local subscription gateway (no paid key).
 
 Needs ``ANTHROPIC_BASE_URL`` (the gateway) and ``ANTHROPIC_AUTH_TOKEN`` in the environment. Never prints
 credentials. The gateway prepends a fixed preamble of about 490 tokens to each prompt; that is written

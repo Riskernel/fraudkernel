@@ -5,7 +5,7 @@ repo_url: https://github.com/ashachar/fraudkernel
 repo_name: ashachar/fraudkernel
 copyright: >-
   fraudkernel by Amir Shachar, founder of <a href="https://riskernel.com/?r=gh-fraudkernel">Riskernel</a>.
-  Code MIT, docs and notebook prose CC BY 4.0. Algogen™ is a trademark.
+  Code MIT, docs and notebook prose CC BY 4.0.
 theme:
   name: material
   logo: assets/brand/favicon.svg
@@ -88,7 +88,7 @@ nav:
       - Honest evaluation: evaluation.md
       - Benchmark task fk-bench-v1: bench.md
       - Simulator design notes: design.md
-  - Algogen™ recipes:
+  - Algogen recipes:
       - Overview: algogen.md
       - "R1 rule proposer": notebooks/algogen_r1_rule_proposer.ipynb
       - "R2 feature proposer": notebooks/algogen_r2_feature_proposer.ipynb

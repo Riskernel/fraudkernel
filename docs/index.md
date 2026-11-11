@@ -18,7 +18,7 @@ hide:
 </div>
 
 fraudkernel is an open-source lab for production fraud data science. It gives you a synthetic fraud world where labels
-arrive late, noisy or never, an honest backtest that respects that, and Algogen™ recipes where a model proposes and
+arrive late, noisy or never, an honest backtest that respects that, and Algogen recipes where a model proposes and
 deterministic code decides. Every case in the library is a real, publicly reported pattern rebuilt as a runnable world.
 
 By Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel).
@@ -26,7 +26,7 @@ By Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel)
 <div class="fl-actions" markdown>
 [Quickstart](quickstart.md){ .md-button .md-button--primary }
 [The six traps](concepts.md){ .md-button }
-[Algogen™ recipes](algogen.md){ .md-button }
+[Algogen recipes](algogen.md){ .md-button }
 </div>
 
 ## What you get
@@ -45,10 +45,10 @@ A time split that respects label maturity next to the usual random split, with r
 cost. See [Honest evaluation](evaluation.md).
 </div>
 <div class="fl-card" markdown>
-**Algogen™ recipes**
+**Algogen recipes**
 
 Rule proposer, feature proposer and case-to-scenario, each judged by code and each runnable with no API key from recorded
-responses. See [Algogen™ recipes](algogen.md).
+responses. See [Algogen recipes](algogen.md).
 </div>
 <div class="fl-card" markdown>
 **Real cases**
@@ -74,5 +74,5 @@ The same seed returns the same data. More in the [Quickstart](quickstart.md).
 - Want to see numbers: the README results table and the [Honest evaluation](evaluation.md) page come from one results file.
 - Want to extend it: [Contributing](contributing.md), [Roadmap](roadmap.md).
 
-Code is MIT licensed; prose and notebooks' text are CC BY 4.0. Algogen™ is a trademark; see
+Code is MIT licensed; prose and notebooks' text are CC BY 4.0. Names: see
 [TRADEMARKS.md](https://github.com/ashachar/fraudkernel/blob/main/TRADEMARKS.md).

@@ -90,8 +90,8 @@ def test_community_copy_obeys_brand_rules():
     ]
     for f in files:
         t = f.read_text()
-        assert not re.search(r"\ban algogen\b|\balgogens\b|pat[e]nt", t, re.I), f"{f.name} breaks a brand rule"
-        assert not re.search(r"Algogen(?!™)", t), f"{f.name}: Algogen without the trademark sign"
+        assert not re.search(r"pat[e]nt", t, re.I), f"{f.name} breaks a brand rule"
+        assert not re.search(r"algogen\s*(?:\u2122|\u00ae|&trade;|&reg;)", t, re.I), f"{f.name}: mark sign on Algogen"
 
 
 def test_release_workflow_uses_oidc_trusted_publishing():

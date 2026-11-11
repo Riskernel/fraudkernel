@@ -1,4 +1,4 @@
-"""Build and execute the three Algogen™ recipe notebooks (outputs are stored so docs can render them).
+"""Build and execute the three Algogen recipe notebooks (outputs are stored so docs can render them).
 
 Run from the repo root with no API key set: ``python scripts/build_algogen_notebooks.py``.
 """
@@ -28,10 +28,10 @@ def code(s: str):
 
 R1 = [
     md("""
-# Algogen™ recipe R1: a rule proposer and an honest backtest gate
+# Algogen recipe R1: a rule proposer and an honest backtest gate
 
 Fraud teams ask a language model for rules all the time. The risk is not the proposal. The risk is how it is judged.
-This notebook shows the Algogen™ pattern on that problem: **a model proposes, deterministic code decides.**
+This notebook shows the Algogen pattern on that problem: **a model proposes, deterministic code decides.**
 
 Three proposers compete, and they do not see the same thing: a model replayed from a recorded answer (no API key needed; it sees
 only a summary of the data, quantiles and medians), a plain enumerator (it reads the labelled training rows and ranks candidates
@@ -157,10 +157,10 @@ and your own key. The client has a hard dollar cap that defaults to one dollar.
 
 R2 = [
     md("""
-# Algogen™ recipe R2: a feature proposer and a point-in-time leakage guard
+# Algogen recipe R2: a feature proposer and a point-in-time leakage guard
 
 Feature ideas are cheap to generate and easy to get wrong: one accidental peek at the future or at a label and the
-backtest looks wonderful and production disappoints. The Algogen™ pattern fixes who does what: **a model proposes
+backtest looks wonderful and production disappoints. The Algogen pattern fixes who does what: **a model proposes
 typed feature specs, deterministic code compiles and judges them.**
 
 For each spec the code (1) validates it against a closed grammar, (2) compiles it using only strictly earlier events,
@@ -287,10 +287,10 @@ and your own key. The client has a hard dollar cap that defaults to one dollar.
 
 R2 = [
     md("""
-# Algogen™ recipe R2: a feature proposer and a point-in-time leakage guard
+# Algogen recipe R2: a feature proposer and a point-in-time leakage guard
 
 Feature ideas are cheap to generate and easy to get wrong: one accidental peek at the future or at a label and the
-backtest looks wonderful and production disappoints. The Algogen™ pattern fixes who does what: **a model proposes
+backtest looks wonderful and production disappoints. The Algogen pattern fixes who does what: **a model proposes
 typed feature specs, deterministic code compiles and judges them.**
 
 For each spec the code (1) validates it against a closed grammar, (2) compiles it using only strictly earlier events,
@@ -415,9 +415,9 @@ own feature table. Live proposals use `llm_feature_proposer(LLMClient(mode="live
 
 R3 = [
     md("""
-# Algogen™ recipe R3: from a news case to a simulator scenario
+# Algogen recipe R3: from a news case to a simulator scenario
 
-A public write-up of a fraud case describes a pattern in words. The Algogen™ pattern turns that into a runnable world
+A public write-up of a fraud case describes a pattern in words. The Algogen pattern turns that into a runnable world
 without trusting the model: **the model proposes a scenario config, deterministic code checks and renders it.**
 
 Code checks that the scenario exists, that every option is a known one inside a documented range, and that the rendered

@@ -1,8 +1,10 @@
 """Brand and wording guard over every piece of repo copy (README, docs, notebooks, source, scripts).
 
-Rules come from the repo's hard content rules: Algogen is a brand and never a noun; the only allowed use of the
-the filed-claim word never appears in repo copy and Riskernel never owns, uses or implements one; the trademark owner is
-recorded in TRADEMARKS.md. Tests under ``tests/`` are not scanned: they have to spell the banned phrases.
+Rules come from the repo's hard content rules (Amir, card Q236, 2026-11-11): Algogen is the name of a field, a method or
+category term. "Algogens", "an Algogen" and "Algogen recipes" are fine. It never carries a trademark or registered sign
+(also as an HTML entity or a ``\\u2122`` escape), and it is never the name of a product or company (see PRODUCT_NAME below).
+Riskernel is the product brand and carries no mark sign either. The filed-claim word never appears in repo copy and
+Riskernel never owns, uses or implements one. Tests under ``tests/`` are not scanned: they have to spell the banned phrases.
 """
 
 from __future__ import annotations
@@ -37,10 +39,22 @@ SKIP_DIRS = {
 # CLAUDE.md is the agent rulebook: it has to quote the banned phrases it forbids, the same reason tests/ is not scanned.
 SKIP_FILES = {"results.json", "score_table.csv", "timing_1m.json", "CLAUDE.md"}
 
+# Mark signs after a brand name: the characters, HTML entities, escapes and the typed (TM) / (R) forms.
+_MARK = (
+    "(?:\u2122|\u00ae|&trade;|&reg;|&#0*8482;|&#0*174;|&#x0*2122;|&#x0*ae;|\\\\u2122|\\\\u00ae"
+    "|\\(tm\\)|\\(r\\)|<sup>\\s*(?:tm|r)\\s*</sup>)"
+)
+# Algogen used as the name of a product, company or service. Matched on lower-cased text, so "algogens" (plural) and
+# "algogen recipes" / "algogen pattern" / "fraudkernel.algogen" never match.
+PRODUCT_NAME = (
+    r"\balgogen,?\s+(?:inc|llc|ltd|corp|corporation|company|gmbh|labs?|ai|engine|platform|product|api|sdk|app|cloud|suite|service|software|solution)\b"
+    r"|\b(?:by|from) algogen\b"
+)
+
 BANNED = {
-    "algogen as a singular noun": r"\b(?:an|the|one|each|every|this|that) algogen\b(?![™_.\w(-])(?! engine)",
-    "algogen plural": r"\balgogens\b",
-    "algogen is/are": r"\balgogen (?:is|are)\b",
+    "Algogen mark sign": r"algogen\s*" + _MARK,
+    "Riskernel mark sign": r"riskernel\s*" + _MARK,
+    "Algogen as a product or company name": PRODUCT_NAME,
     "definition": r"algorithm\s*\+\s*generator|algorithm[- ]plus[- ]generator",
     "algogens.org wording": r"what is an algogen",
     "closed math": r"semi-discrete",
@@ -76,9 +90,6 @@ def violations(text: str) -> list[str]:
     hits = [name for name, pat in BANNED.items() if re.search(pat, low)]
     if re.search(r"pat[e]nt", low):
         hits.append("the filed-claim word appears in repo copy")
-    # Algogen with a capital A is the brand: it must be followed by the trademark sign or the word "engine".
-    for m in re.finditer(r"\bAlgogen\b(?!™)(?! engine)", text):
-        hits.append(f"unmarked brand use at offset {m.start()}: {text[m.start() : m.start() + 30]!r}")
     return hits
 
 
@@ -96,49 +107,58 @@ def test_no_banned_wording(path):
     assert not violations(text_of(path)), f"{path.relative_to(ROOT)}: {violations(text_of(path))}"
 
 
-def test_first_brand_use_carries_the_trademark_sign():
-    for path in FILES:
-        if path.suffix not in {".md", ".ipynb"}:
-            continue
-        t = text_of(path)
-        # a file may name the lowercase module path first (fraudkernel.algogen); the prose brand still needs the sign
-        brand = re.search(r"Algogen", t)
-        if brand:
-            assert t[brand.start() : brand.start() + 8] == "Algogen™", f"{path.relative_to(ROOT)}: first brand use unmarked"
-
-
 def test_readme_carries_the_required_brand_lines():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "by Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel)" in readme
     assert INVENTOR_LINE not in readme
     assert "47 ms" not in readme
-    assert "## Algogen™ and Riskernel" in readme
+    assert "## Algogen and Riskernel" in readme
     links = re.findall(r"https://riskernel\.com[^\s)]*", readme)
     assert links and all("?r=gh-fraudkernel" in link for link in links), links
 
 
-def test_trademarks_file_names_the_owner():
+def test_readme_mentions_algogen_and_riskernel():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert re.search(r"\bAlgogens?\b", readme)
+    assert "Riskernel" in readme
+
+
+def test_trademarks_file_makes_no_algogen_mark_claim_and_names_no_owner():
     t = (ROOT / "TRADEMARKS.md").read_text(encoding="utf-8")
-    assert "Algogen™" in t
-    assert "\u00ae" not in t, "no registration is claimed"
-    assert re.search(r"^Owner: Opsuite AI, Inc\.$", t, flags=re.MULTILINE)
-    assert "OWNER-TBD" not in t and "Opstimal" not in t
+    assert "algogen" not in t.lower(), "TRADEMARKS.md is a plain names notice; Algogen is not a mark"
+    assert not re.search(_MARK, t, flags=re.I), "no mark sign anywhere in the names notice"
+    assert not re.search(r"^\s*owner\s*:", t, flags=re.I | re.M)
+    assert "opsuite" not in t.lower() and "owner-tbd" not in t.lower()
     assert "fraudkernel is the owner" not in t.lower()
+    assert "Riskernel" in t and "fraudkernel" in t
 
 
 @pytest.mark.parametrize(
     "bad",
     [
-        "An algogen proposes rules.",
-        "algogens are great",
+        "Algogen\u2122 recipes",
+        "Algogen\u00ae recipes",
+        "Algogen &trade; recipes",
+        "Algogen&reg; recipes",
+        "Algogen&#8482; recipes",
+        "Algogen\\u2122 recipes",
+        "Algogen (TM) recipes",
+        "Riskernel\u2122",
+        "Riskernel\u00ae platform",
+        "Algogen Inc",
+        "Algogen, Inc.",
+        "the Algogen engine",
+        "the Algogen platform",
+        "an Algogen product",
+        "the Algogen API",
+        "built by Algogen",
+        "from Algogen",
         "Algogen = algorithm + generator",
         "What is an AlgoGen?",
-        "Algogen proposes things",
         "from Riskernel",
         "Riskernel owns a " + PAT + " here",
         "a " + PAT + " was filed",
         "uses Semi-Discrete Calculus",
-        "the algogen proposes",
     ],
 )
 def test_guard_is_not_vacuous(bad):
@@ -148,8 +168,14 @@ def test_guard_is_not_vacuous(bad):
 @pytest.mark.parametrize(
     "good",
     [
-        "Algogen™ recipes propose; code decides.",
-        "the Algogen engine",
+        "An algogen proposes rules.",
+        "Algogens are great",
+        "Algogen recipes propose; code decides.",
+        "built on Algogens",
+        "Powered by Algogens",
+        "the Algogen pattern",
+        "an Algogen",
+        "by Amir Shachar, founder of Riskernel",
         "import fraudkernel.algogen",
         "notebooks/algogen_r1_rule_proposer.ipynb",
     ],

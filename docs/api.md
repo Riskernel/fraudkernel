@@ -43,7 +43,7 @@ pyarrow, scikit-learn); the `viz`, `ml` and `llm` extras add charts, gradient bo
 
 ::: fraudkernel.baselines
 
-## Algogen™ recipes
+## Algogen recipes
 
 ::: fraudkernel.algogen
 

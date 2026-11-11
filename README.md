@@ -62,7 +62,7 @@ fraudkernel --help             # simulate, audit, recipes
 jupyter notebook notebooks/01_the_creditcard_csv_trap.ipynb
 ```
 
-Every notebook runs with no API key and no data download. The Algogen™ recipe notebooks replay recorded responses.
+Every notebook runs with no API key and no data download. The Algogen recipe notebooks replay recorded responses.
 
 ## What you get
 
@@ -71,7 +71,7 @@ Every notebook runs with no API key and no data download. The Algogen™ recipe 
 | Simulate | Six seeded, deterministic scenarios (card-not-present with card testing, instant payments and APP scams with mule chains, account takeover with a payout-method change, sign-up and promo abuse, credit bust-out, refund abuse), with late labels, label noise and several rails. |
 | Evaluate honestly | `fraudkernel.eval`: a time split that respects label maturity, recall at an alert budget, dollar-weighted recall, false positives per true positive, recall per typology, rolling and expanding-window backtests, PR-AUC and calibration. |
 | Audit your own model | `fraudkernel audit` reads a Parquet or CSV file of your scores, labels, event times and label times, and writes a local HTML report: whole period versus latest period (drift), recall at a daily analyst queue, label-maturity curve, dollar recall, day-clustered bootstrap intervals, a cost-optimal threshold within analyst capacity, and a provenance block. Rows with no label are dropped (or counted as legitimate) by your choice. Your data never leaves your machine. |
-| Let a generative model propose | `fraudkernel.algogen`: Algogen™ recipes where a model proposes and deterministic code decides. See below. |
+| Let a generative model propose | `fraudkernel.algogen`: Algogen recipes where a model proposes and deterministic code decides. See below. |
 | Learn from real cases | Case notebooks that recreate real fraud patterns in the simulator and mark the first detectable signal. Facts about each case come only from the sources the notebook cites. |
 | Benchmark | `fraudkernel.bench` (`fk-bench-v1`): a frozen task spec and one `score()` function, so two people report the same number for the same model. No leaderboard. See [docs/bench.md](docs/bench.md) and the [reference scores](results/bench_v1.md). |
 | Compare baselines | Hand rules, gradient boosting and IsolationForest, with a [reproducible score table](results/score_table.md). |
@@ -101,9 +101,9 @@ critique of each.
 
 The audit also has a worked example on a public dataset (Sparkov, itself simulated data, so it shows the tool and not a finding about real fraud): see the generated table in [Evaluation](docs/evaluation.md) and the report in [results/sparkov/](results/sparkov/).
 
-## Algogen™ and Riskernel
+## Algogen and Riskernel
 
-Algogen™ recipes follow one shape: a generative model proposes something, then deterministic code decides whether it
+Algogen recipes follow one shape: a generative model proposes something, then deterministic code decides whether it
 is admitted. The model never gets the last word. Each recipe compares an LLM proposer with an enumerator and a scripted
 bad proposer. They do not all see the same thing: the enumerator reads the labelled training rows, the model sees summary statistics only (see
 [docs/algogen.md](docs/algogen.md)). The recorded results are reported as they came out. In R1 the gate counts alerted cases, not events, and under that bound the recorded model had 1 of 8 rules admitted and the enumerator 1 of 8 (both a device already carrying fraud labels in the trailing 30 days), the scripted bad proposer 0 of 6 (an event-counting first version admitted 3 of the enumerator's 8). In R2 one of the model's six feature proposals was kept (weakly) and grid search kept none, and a positive control shows the guard can say yes: on `promo_abuse`, where the baseline has no geo-distance feature, the guard keeps all 6 grid-search geo-distance features (nothing removed, no statistic loosened). All of it comes from the notebook outputs.
@@ -119,8 +119,8 @@ Each recipe has a notebook that runs with no API key, from recorded responses. T
 response cache and record-and-replay cassettes. Install it with `pip install 'fraudkernel[llm]'` and list the recipes
 with `fraudkernel recipes`.
 
-Riskernel is my company. fraudkernel is the open lab and stands on its own. The Algogen engine itself is not in this repository, and neither is anything about how
-it works. Algogen™ is a trademark; see [TRADEMARKS.md](TRADEMARKS.md). More about Riskernel: [riskernel.com](https://riskernel.com/?r=gh-fraudkernel).
+Riskernel is my company. fraudkernel is the open lab and stands on its own. Riskernel's own engine, built on Algogens, is not in this repository, and neither is anything about how
+it works. More about Riskernel: [riskernel.com](https://riskernel.com/?r=gh-fraudkernel).
 
 ## Docs
 
@@ -135,5 +135,4 @@ scenarios or cases are the most useful thing you can send.
 
 ## License
 
-Code: MIT ([LICENSE](LICENSE)). Prose and notebook text: CC BY 4.0 ([LICENSE-docs](LICENSE-docs)). Algogen™ marks:
-[TRADEMARKS.md](TRADEMARKS.md).
+Code: MIT ([LICENSE](LICENSE)). Prose and notebook text: CC BY 4.0 ([LICENSE-docs](LICENSE-docs)). Names: [TRADEMARKS.md](TRADEMARKS.md).

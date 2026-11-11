@@ -1,6 +1,6 @@
 """Recipe R1: a rule proposer and an honest backtest gate.
 
-The Algogen™ pattern in one paragraph: a generative model *proposes*, deterministic code *decides*.
+The Algogen pattern in one paragraph: a generative model *proposes*, deterministic code *decides*.
 Here the proposer writes fraud rules in a small closed grammar. A rule is never executed as code:
 it is parsed into typed conditions, screened for forbidden fields, evaluated vectorised on a held
 out future window, and admitted only if its precision beats a fixed floor chosen by the user, with

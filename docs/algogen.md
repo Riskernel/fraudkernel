@@ -1,6 +1,6 @@
-# Algogen™ recipes
+# Algogen recipes
 
-Algogen™ recipes follow one shape, the Algogen™ pattern: **a proposer suggests something, then deterministic code
+Algogen recipes follow one shape, the Algogen pattern: **a proposer suggests something, then deterministic code
 decides.** The proposer can be a language model, a plain enumerator or a scripted adversary. The judges are ordinary code:
 a closed grammar, a time split, a confidence interval. They do not care who proposed.
 
@@ -94,8 +94,8 @@ the model.
 These recipes are the open, self-contained ones: runnable on a laptop, judged by public statistics. They are not a
 substitute for calibration to a particular business, and nothing here depends on or describes any closed system.
 
-## Algogen™ and Riskernel
+## Algogen and Riskernel
 
-Algogen™ is a trademark; see [TRADEMARKS.md](https://github.com/ashachar/fraudkernel/blob/main/TRADEMARKS.md). fraudkernel is by Amir
+fraudkernel is by Amir
 Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel). The recipes above are the open version of the
-Algogen™ pattern for fraud data science. fraudkernel is MIT licensed and has no dependency on Riskernel.
+Algogen pattern for fraud data science, and Riskernel's own engine is built on Algogens. fraudkernel is MIT licensed and has no dependency on Riskernel.

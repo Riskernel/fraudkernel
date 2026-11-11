@@ -1,5 +1,6 @@
-"""Render the README's numbers block from results/results.json (and results/timing_1m.json).
+"""Render the README numbers block (and the Sparkov block in docs/evaluation.md) from the results JSON.
 
+Sources: results/results.json, results/timing_1m.json, results/sparkov/sparkov_audit.json.
     python scripts/render_readme.py          # rewrite the block between the numbers markers in README.md
     python scripts/render_readme.py --check  # exit 1 if README.md is out of date with the JSON
 
@@ -25,45 +26,124 @@ def _f(v: float) -> str:
     return f"{v:.3f}"
 
 
-def render_block(results: dict, timing: dict) -> str:
+def _ms(d: dict) -> str:
+    return f"{d['mean']:.2f} ± {d['sd']:.2f}"
+
+
+def _backend(r: dict) -> str:
+    b = r.get("gradient_boosting_backend")
+    return f"gradient boosting ({b['name']} {b['version']})" if isinstance(b, dict) else "gradient boosting"
+
+
+def _gap(g: dict, paren: bool = False) -> str:
+    """Seed-paired gap: mean, 95% interval across seeds (uncorrected, per cell) and how many seeds were positive."""
+    if g.get("mean") is None:
+        return "n/a"
+    signs = f"{g['n_positive']} of {g['n_seeds']} seeds positive"
+    core = f"{g['mean']:+.2f}" + (" (interval includes 0)" if g["crosses_zero"] else f" [{g['lo']:+.2f}, {g['hi']:+.2f}]")
+    return f"{core} ({signs})" if paren else f"{core}; {signs}"
+
+
+def render_block(results: dict, timing: dict, creditcard: dict | None = None) -> str:
     h = results["headline"]
     n_seeds = len(results["seeds"])
     events = f"{results['n_events']:,}"
     pct = f"{results['budget']:.0%}"
-    app, cnp = h[APP], h[CNP]
+    scs = results["headline_scenarios"]
+    backend = _backend(results)
     alt = (
-        f"Same model, same simulated data, honest time split: {APP} scores AUC {_f(app['auc_honest'])} yet recall "
-        f"{_f(app['recall_honest'])} at a {pct} alert budget; in {CNP} recall is {_f(cnp['recall_honest'])} on the honest "
-        f"split against {_f(cnp['recall_naive'])} on a naive random split"
+        f"Recall at a {pct} alert queue for the same model on the same test rows under four training protocols "
+        f"(honest, matured labels, oracle labels, naive random), mean over {n_seeds} seeds, for {len(scs)} simulated scenarios"
+    )
+    cnp = h["cnp_card_testing"]
+    min_cases = min(min(v for v in h[sc]["test_cases"]["per_seed"] if v is not None) for sc in scs)
+    cnp_case = cnp["unit_gaps"]["case_recall"]["naive_vs_honest"]
+    big = max(scs, key=lambda sc: h[sc]["gaps"]["label_delay"]["mean"])  # call out the largest label-delay cell, not a null
+    hr = results.get("headline_raw")
+    raw_sentence = (
+        f"With label-derived point-in-time features the `creditcard.csv` habit adds {_gap(cnp['gaps']['naive_vs_honest'], True)} in "
+        f"`cnp_card_testing` and {_gap(h['ato_payout_change']['gaps']['naive_vs_honest'], True)} in `ato_payout_change`; with the raw observable "
+        f"columns only it adds {_gap(hr['cnp_card_testing']['gaps']['naive_vs_honest'], True)} and "
+        f"{_gap(hr['ato_payout_change']['gaps']['naive_vs_honest'], True)}, so the effect follows the feature set. "
+        if hr
+        else ""
     )
     caption = (
-        f"*Source: [notebook 01](notebooks/01_the_creditcard_csv_trap.ipynb), gradient boosting, mean of {n_seeds} seeds, "
-        f"{events} simulated events per scenario. In `{APP}` fraud is {app['test_prevalence_honest']:.1%} of the honest test "
-        f"window, so a {pct} alert queue has room for all of it, and a model with AUC {_f(app['auc_honest'])} still misses "
-        f"about a quarter (recall {_f(app['recall_honest'])}). In `{CNP}`, the `creditcard.csv` analog, a random split "
-        f"reports AUC {_f(cnp['auc_naive'])} and recall {_f(cnp['recall_naive'])}; the honest time split gives "
-        f"{_f(cnp['auc_honest'])} and {_f(cnp['recall_honest'])}. The random split is not uniformly optimistic: the gap is "
-        "mixed in the other three scenarios. Either way, it is not the number you will see in production. Dashed boxes mark "
-        "the most any model could catch at that budget.*"
+        f"*Source: [notebook 01](notebooks/01_the_creditcard_csv_trap.ipynb) (a smaller documented world) and the scripted run "
+        f"`scripts/make_results.py`: {backend} model, mean of {n_seeds} seeds, {events} simulated events per scenario, every "
+        f"protocol scored on the same final-period test rows (whole cases, never split between test and training). Each test window "
+        f"holds at least {min_cases:.0f} fraud cases in every scenario and seed. In `cnp_card_testing` honest training gives event-level "
+        f"recall {_ms(cnp['recall_honest'])}; the same rows with final labels give {_ms(cnp['recall_matured'])} and with ground truth "
+        f"{_ms(cnp['recall_oracle'])} ({cnp['test_cases']['mean']:.0f} cases per window on average). The `creditcard.csv` habit "
+        f"(future neighbours in training, final labels) adds {_gap(cnp['gaps']['naive_vs_honest'], True)} at the event level and "
+        f"{_gap(cnp_case, True)} at the case level (share of fraud cases with at least one alert). "
+        f"Label delay alone costs {_gap(h[big]['gaps']['label_delay'], True)} at the event level in `{big}`, the largest mean of the four. {raw_sentence}Intervals are per cell and "
+        "uncorrected for the number of cells; where one includes 0 the table says so. "
+        f"Honest AUC runs from {min(h[sc]['auc_honest']['mean'] for sc in scs):.3f} to "
+        f"{max(h[sc]['auc_honest']['mean'] for sc in scs):.3f}, and it does not rank the worlds the way recall at the queue does. "
+        "Recall at a fixed queue cannot exceed the maximum in the next column, which is below 1 where fraud "
+        "events outnumber the queue.*"
     )
     rows = [
-        f"| `{sc}` | {_f(h[sc]['auc_honest'])} | {_f(h[sc]['auc_naive'])} | {_f(h[sc]['recall_honest'])} | "
-        f"{_f(h[sc]['recall_naive'])} | {_f(h[sc]['max_recall_honest'])} | {_f(h[sc]['dollar_recall_honest'])} |"
-        for sc in results["headline_scenarios"]
+        f"| `{sc}` | {_ms(h[sc]['recall_honest'])} | {_ms(h[sc]['recall_matured'])} | {_ms(h[sc]['recall_oracle'])} | "
+        f"{_ms(h[sc]['recall_naive'])} | {_ms(h[sc]['max_recall'])} | {_gap(h[sc]['gaps']['label_delay'])} | "
+        f"{_gap(h[sc]['gaps']['naive_vs_honest'])} |"
+        for sc in scs
     ]
     table = "\n".join(
         [
-            f"| scenario | AUC honest | AUC naive | recall@{pct} honest | recall@{pct} naive | max recall honest "
-            "| dollar recall honest |",
-            "|---|---|---|---|---|---|---|",
+            f"| scenario | event recall@{pct} honest | matured labels | oracle labels | naive random | max recall at {pct} "
+            "| label delay (matured minus honest) | naive minus honest |",
+            "|---|---|---|---|---|---|---|---|",
             *rows,
         ]
     )
+    rows2 = [
+        f"| `{sc}` | {h[sc]['test_cases']['mean']:.1f} (min {min(h[sc]['test_cases']['per_seed']):.0f}) | "
+        f"{_ms(h[sc]['case_recall_honest'])} | {_gap(h[sc]['unit_gaps']['case_recall']['naive_vs_honest'])} | "
+        f"{_ms(h[sc]['case_before_exit_honest'])} | {_ms(h[sc]['dollar_recall_honest'])} | "
+        f"{_gap(h[sc]['unit_gaps']['dollar_recall']['naive_vs_honest'])} | {h[sc]['auc_honest']['mean']:.3f} | "
+        f"{_ms(h[sc]['pr_auc_honest'])} |"
+        for sc in scs
+    ]
+    table2 = "\n".join(
+        [
+            "| scenario | fraud cases per test window | case recall honest | case recall, naive minus honest "
+            "| cases alerted before the last fraud event, honest | dollar recall (`loss_usd`) honest "
+            "| dollar recall, naive minus honest | AUC honest | PR-AUC honest |",
+            "|---|---|---|---|---|---|---|---|---|",
+            *rows2,
+        ]
+    )
+    hr = results.get("headline_raw")
+    table3 = ""
+    if hr:
+        rows3 = [
+            f"| `{sc}` | {_ms(hr[sc]['recall_honest'])} | {_ms(hr[sc]['recall_matured'])} | {_ms(hr[sc]['recall_oracle'])} | "
+            f"{_ms(hr[sc]['recall_naive'])} | {_gap(hr[sc]['gaps']['label_delay'])} | {_gap(hr[sc]['gaps']['naive_vs_honest'])} | "
+            f"{_gap(hr[sc]['unit_gaps']['dollar_recall']['naive_vs_honest'])} | "
+            f"{_gap(h[sc]['gaps']['naive_vs_honest'])} |"
+            for sc in scs
+        ]
+        table3 = "\n".join(
+            [
+                f"The same protocols with the raw observable columns only (no rolling windows, no label feature), so no gap rests on "
+                f"one feature set. Event recall@{pct}, mean ± sd over {n_seeds} seeds:",
+                "",
+                "| scenario | raw-only honest | matured labels | oracle labels | naive random | label delay (matured minus honest) "
+                "| naive minus honest | dollar recall, naive minus honest | naive minus honest, point-in-time model (table above) |",
+                "|---|---|---|---|---|---|---|---|---|",
+                *rows3,
+            ]
+        )
     table_note = (
-        f"Mean over {n_seeds} seeds, {events} events per scenario, gradient boosting. \"Honest\" is a time split that hides "
-        "labels not yet arrived at the cutoff; \"naive\" is the random split. The `promo_abuse` naive recall sits on its own "
-        "ceiling (its random test set holds more fraud than the alert queue), so do not read that row as a model gap. "
-        "The full table for every baseline is in [results/score_table.md](results/score_table.md); every number here comes "
+        f"Mean ± sd over {n_seeds} seeds, {events} events per scenario, {backend} on point-in-time plus raw observable "
+        'features. "Gap" cells are seed-paired differences with a 95% interval across seeds and a sign count; the intervals are '
+        'per cell and uncorrected for multiple comparisons. "Honest" trains on the past with labels as known at the cutoff; the '
+        "protocols differ in what training may see, never in the test rows. The four scenarios were fixed at v0.1, before "
+        "`credit_bust_out` and `refund_abuse` existed; all six are in "
+        "[results/score_table.md](results/score_table.md) (a smaller run). `app_scam_mules` was re-parameterised after a perfectly "
+        "separable first build (see [design notes](docs/design.md)), so none of its numbers is a headline. Every number here comes "
         "from [results/results.json](results/results.json), written by `scripts/make_results.py`."
     )
     seconds = round(timing["worst_seconds"])
@@ -71,17 +151,107 @@ def render_block(results: dict, timing: dict) -> str:
         f"Speed: the simulator makes a million events in about {seconds} seconds per scenario on one box CPU "
         "([results/timing_1m.json](results/timing_1m.json), `scripts/bench_sim.py`)."
     )
-    return "\n\n".join(
-        [START, f"![{alt}](docs/assets/headline.gif)", caption, table, table_note, speed, END]
+    parts = [
+        START,
+        f"![{alt}](docs/assets/headline.gif)",
+        caption,
+        table,
+        table2,
+        *([table3] if table3 else []),
+        table_note,
+        speed,
+    ]
+    if creditcard:
+        parts.append(render_creditcard(creditcard))
+    return "\n\n".join([*parts, END])
+
+
+def render_creditcard(c: dict) -> str:
+    """One paragraph on the real ULB creditcard.csv, every number read from results/creditcard_split.json."""
+    r, t = c["random"]["recall_at_budget"], c["time"]["recall_at_budget"]
+    g = c["gap_random_minus_time"]["recall"]
+    k = len(c["seeds"])
+    if g["crosses_zero"]:
+        reading = (
+            f"The gap is {g['mean']:+.2f} and its interval across seeds includes 0, so on this file the effect is not detected."
+        )
+    elif g["mean"] > 0:
+        reading = (
+            f"The random split reads {g['mean']:+.2f} higher [{g['lo']:+.2f}, {g['hi']:+.2f}], positive in "
+            f"{g['n_positive']} of {k} seeds; it also tests on a different set of rows, so the gap mixes leakage with a different test window."
+        )
+    else:
+        reading = (
+            f"The random split does not read higher: the gap is {g['mean']:+.2f} [{g['lo']:+.2f}, {g['hi']:+.2f}], "
+            f"positive in {g['n_positive']} of {k} seeds."
+        )
+    t_sd = t.get("sd")
+    one_model = (
+        f"the time-split model is deterministic (the same {t['mean']:.2f} in every seed), "
+        if t_sd is not None and t_sd == 0
+        else "the time split varies only with the model seed, "
+    )
+    caveat = (
+        f"What this file can and cannot test: the two splits test on different rows, {one_model}and the file has final labels "
+        "over two days, so it tests neither label delay nor drift."
+    )
+    return (
+        f"On the real ULB `creditcard.csv` ({c['rows']:,} rows, {c['fraud']} fraud, two days; downloaded at run time, never stored "
+        f"here) `scripts/creditcard_split.py` trains the same baseline twice: a random 70/30 split gives recall at "
+        f"{c['budget']:.0%} of {r['mean']:.2f} (mean of {k} seeds) and a time-ordered split gives {t['mean']:.2f}. {reading} "
+        f"{caveat} ([results/creditcard_split.json](results/creditcard_split.json))."
     )
 
 
-def apply(readme: str, block: str) -> str:
-    if START not in readme or END not in readme:
-        raise SystemExit("README.md has no numbers markers")
-    head, rest = readme.split(START, 1)
-    _, tail = rest.split(END, 1)
+S_START = (
+    "<!-- sparkov:start (generated by scripts/render_readme.py from results/sparkov/sparkov_audit.json; do not edit by hand) -->"
+)
+S_END = "<!-- sparkov:end -->"
+
+
+def render_sparkov(res: dict) -> str:
+    """The Sparkov proof paragraph and table, every number read from the audit JSON that sparkov_proof.py writes."""
+    s, h, sp, cal = res["summary"], res["headline"], res["split_gap"], res["calibration"]
+
+    def ci(d: dict, pct: bool = True) -> str:
+        f = (lambda v: f"{v:.1%}") if pct else (lambda v: f"{v:.3f}")
+        return f"{f(d['estimate'])} (95% CI {f(d['lo'])} to {f(d['hi'])})"
+
+    pct = f"{s['budget']:.0%}"
+    text = (
+        f"A worked example on a public dataset (Sparkov, itself simulated, so this shows the tool, not a finding about real fraud): a gradient-boosting model trained on the first half of Sparkov's `fraudTest.csv` "
+        f"(simulated cards, CC0, downloaded from source, never redistributed here) and graded on the later half, "
+        f"{s['rows']:,} events with {s['fraud']:,} fraud ({s['fraud_rate']:.2%}), {s['start']} to {s['end']}. "
+        "Sparkov carries no label-arrival time, so the label-maturity view is omitted, and the audit found no meaningful period gap. "
+        "The full report is `results/sparkov/sparkov_audit.html` (screenshot: `results/sparkov/sparkov_audit.png`); "
+        "every figure below comes from `results/sparkov/sparkov_audit.json`, written by `scripts/sparkov_proof.py`."
+    )
+    table = "\n".join(
+        [
+            "| measure | value |",
+            "|---|---|",
+            f"| recall at a {s['queue_per_day']}-a-day analyst queue | {ci(h['daily_queue_recall'])} |",
+            f"| recall at a {pct} alert budget, random sample of the period | {sp['random']['estimate']:.1%} |",
+            f"| recall at a {pct} alert budget, latest period (same scores) | {sp['latest']['estimate']:.1%} |",
+            f"| dollar recall | {ci(h['dollar_recall'])} |",
+            f"| PR-AUC (no-skill baseline {h['pr_auc_baseline']:.3f}) | {ci(h['pr_auc'], False)} |",
+            f"| ROC AUC | {ci(h['auc'], False)} |",
+            f"| Brier score / expected calibration error | {cal['brier']:.4f} / {cal['ece']:.4f} |",
+        ]
+    )
+    return "\n\n".join([S_START, text, table, S_END])
+
+
+def apply_block(text: str, start: str, end: str, block: str, name: str) -> str:
+    if start not in text or end not in text:
+        raise SystemExit(f"{name} has no {start.split()[1]} markers")
+    head, rest = text.split(start, 1)
+    _, tail = rest.split(end, 1)
     return head + block + tail
+
+
+def apply(readme: str, block: str) -> str:
+    return apply_block(readme, START, END, block, "README.md")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -90,16 +260,27 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     results = json.loads((ROOT / "results" / "results.json").read_text())
     timing = json.loads((ROOT / "results" / "timing_1m.json").read_text())
-    path = ROOT / "README.md"
-    old = path.read_text(encoding="utf-8")
-    new = apply(old, render_block(results, timing))
-    if a.check:
-        if old != new:
-            print("README.md numbers block is out of date: run python scripts/render_readme.py")
-            return 1
-        return 0
-    path.write_text(new, encoding="utf-8")
-    return 0
+    sparkov = json.loads((ROOT / "results" / "sparkov" / "sparkov_audit.json").read_text())
+    cc_path = ROOT / "results" / "creditcard_split.json"
+    creditcard = json.loads(cc_path.read_text()) if cc_path.exists() else None
+    jobs = [
+        (ROOT / "README.md", lambda t: apply(t, render_block(results, timing, creditcard))),
+        (
+            ROOT / "docs" / "evaluation.md",
+            lambda t: apply_block(t, S_START, S_END, render_sparkov(sparkov), "docs/evaluation.md"),
+        ),
+    ]
+    stale = 0
+    for path, fn in jobs:
+        old = path.read_text(encoding="utf-8")
+        new = fn(old)
+        if a.check:
+            if old != new:
+                print(f"{path.relative_to(ROOT)} numbers block is out of date: run python scripts/render_readme.py")
+                stale = 1
+        else:
+            path.write_text(new, encoding="utf-8")
+    return stale
 
 
 if __name__ == "__main__":

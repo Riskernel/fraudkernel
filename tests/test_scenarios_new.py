@@ -106,9 +106,10 @@ def test_honest_customers_overlap_the_bust_out_story(bust):
     per_user_week = big.groupby(["account_id", big.event_time.dt.isocalendar().week.values]).size()
     assert (per_user_week >= 3).any()  # an honest spending burst: 3+ large charges in one week
     run = bust[(bust.typology == "bust_out") & (bust.hop == 2)]
-    sham = run.counterparty_id >= 5_000_000
+    sham = ~run.counterparty_id.isin(
+        set(legit.counterparty_id)
+    )  # merchants honest traffic never uses (ids are permuted, so no range)
     assert 0.5 < sham.mean() < 0.9  # most, not all, run-up charges hit the ring's sham merchants
-    assert bust[bust.counterparty_id >= 5_000_000].is_fraud.eq(1).all()  # honest traffic never uses them
 
 
 def test_bust_out_zero_fraud_and_tiny_inputs():
@@ -139,7 +140,10 @@ def test_refund_service_refunds_match_purchases_to_the_cent(refund):
 
 def test_refund_service_insider_terminals_are_shared_and_also_serve_honest_refunds(refund):
     ref = refund[refund.event_type == "refund"]
-    term = ref[ref.device_id >= 5 * 10**9]
+    shared = ref.groupby("device_id").account_id.nunique()
+    term = ref[
+        ref.device_id.isin(shared[shared >= 20].index)
+    ]  # terminals: devices many unrelated accounts refund on (ids are permuted)
     fraud_term = term[term.is_fraud == 1]
     assert 0.2 < len(fraud_term) / (ref.is_fraud == 1).sum() < 0.4
     assert fraud_term.device_id.nunique() <= 3

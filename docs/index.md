@@ -12,7 +12,7 @@ hide:
 ![fraudkernel](assets/brand/wordmark.svg#only-light){ width=360 }
 ![fraudkernel](assets/brand/wordmark-dark.svg#only-dark){ width=360 }
 
-**Your fraud model's score looks great on a random split. In production, the labels arrive weeks late.**
+**Your fraud model's score depends on what it was allowed to see in training. In production, the labels arrive weeks late.**
 { .lead }
 
 </div>
@@ -21,8 +21,7 @@ fraudkernel is an open-source lab for production fraud data science. It gives yo
 arrive late, noisy or never, an honest backtest that respects that, and Algogen™ recipes where a model proposes and
 deterministic code decides. Every case in the library is a real, publicly reported pattern rebuilt as a runnable world.
 
-By Amir Shachar, former Head of Fraud Data Science at NICE Actimize, named inventor on 12 patent filings, founder of
-[Riskernel](https://riskernel.com/?r=gh-fraudkernel).
+By Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel).
 
 <div class="fl-actions" markdown>
 [Quickstart](quickstart.md){ .md-button .md-button--primary }
@@ -54,7 +53,7 @@ responses. See [Algogen™ recipes](algogen.md).
 <div class="fl-card" markdown>
 **Real cases**
 
-Nine notebooks, each sourced to public reporting, each rendered here. See the [Case library](cases.md).
+Nine notebooks: the creditcard.csv trap and eight case notebooks, each case sourced to public reporting, each rendered here. See the [Case library](cases.md).
 </div>
 </div>
 

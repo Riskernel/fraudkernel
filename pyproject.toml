@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fraudkernel"
-version = "0.1.0"
+version = "0.2.0"
 description = "Open-source lab for production fraud data science: a realistic synthetic fraud world and an honest backtest."
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -73,4 +73,9 @@ select = ["E", "F", "I", "B", "UP"]
 # notebooks favour short compact cells: long lines, semicolons, lambdas, import order
 "src/fraudkernel/audit/*.py" = ["E501"]  # HTML and SVG templates are long string literals
 "src/fraudkernel/cli.py" = ["E501"]  # argparse help strings
+"scripts/build_*.py" = ["E501"]  # notebook prose strings
+"scripts/render_readme.py" = ["E501"]  # README prose templates
+"scripts/stylized_facts.py" = ["E501"]  # table prose
+"scripts/make_results.py" = ["E501"]
+"scripts/score_table.py" = ["E501"]
 "*.ipynb" = ["E501", "E701", "E702", "E731", "I001", "B905"]

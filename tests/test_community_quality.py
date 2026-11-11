@@ -1,4 +1,5 @@
 """Guards for the community files and the CI workflows (structure, least privilege, brand rules)."""
+
 from __future__ import annotations
 
 import re
@@ -79,11 +80,17 @@ def test_help_wanted_drafts_are_five_and_complete():
 
 
 def test_community_copy_obeys_brand_rules():
-    files = [ROOT / "SECURITY.md", ROOT / "CHANGELOG.md", ROOT / "docs" / "help_wanted_issues.md",
-             *GH.rglob("*.yml"), *GH.rglob("*.md"), GH / "CODEOWNERS"]
+    files = [
+        ROOT / "SECURITY.md",
+        ROOT / "CHANGELOG.md",
+        ROOT / "docs" / "help_wanted_issues.md",
+        *GH.rglob("*.yml"),
+        *GH.rglob("*.md"),
+        GH / "CODEOWNERS",
+    ]
     for f in files:
         t = f.read_text()
-        assert not re.search(r"\ban algogen\b|\balgogens\b|patent", t, re.I), f"{f.name} breaks a brand rule"
+        assert not re.search(r"\ban algogen\b|\balgogens\b|pat[e]nt", t, re.I), f"{f.name} breaks a brand rule"
         assert not re.search(r"Algogen(?!™)", t), f"{f.name}: Algogen without the trademark sign"
 
 

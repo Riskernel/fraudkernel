@@ -19,7 +19,7 @@ SCANNED = [*PKG.glob("*.py"), *CASSETTE_DIR.glob("*.json"), *NOTEBOOKS, ROOT / "
            ROOT / "scripts" / "build_algogen_notebooks.py"]  # fmt: skip
 
 BANNED = [
-    r"\ban algogen\b", r"\balgogens\b", r"\balgogen is\b", r"algorithm \+ generator", r"\bpatent", r"semi-discrete",
+    r"\ban algogen\b", r"\balgogens\b", r"\balgogen is\b", r"algorithm \+ generator", r"\bpat[e]nt", r"semi-discrete",
     r"\bdetachment\b", r"what is an algogen",
 ]  # fmt: skip
 
@@ -32,7 +32,7 @@ def text_of(path: Path) -> str:
 
 
 @pytest.mark.parametrize("path", SCANNED, ids=lambda p: p.name)
-def test_brand_and_patent_wording_guard(path):
+def test_brand_and_filed_claim_wording_guard(path):
     low = text_of(path).lower()
     hits = [b for b in BANNED if re.search(b, low)]
     assert not hits, f"{path.name}: {hits}"

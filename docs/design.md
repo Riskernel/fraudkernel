@@ -27,6 +27,7 @@ train/test split. Real fraud teams face things a random split hides:
 
 ```python
 import fraudkernel
+
 df = fraudkernel.make("cnp_card_testing", seed=0, n_events=100_000)
 ```
 
@@ -58,6 +59,10 @@ Columns (the same in every scenario; a column that does not apply holds `-1`, `0
 | `legacy_score`, `reviewed`, `review_time` | a noisy hand-rule risk score and whether the legacy queue reviewed the event |
 | `observed_label`, `label_source`, `label_time` | what the team learns: label (missing if never learned), where it came from (`review`, `report`, `none`) and when it arrives |
 | `loss_usd` | dollars lost if this fraud event is not stopped |
+
+Column roles (also in the data card as `roles`, and as `fraudkernel.FEATURE_COLUMNS`, `LABEL_PROCESS_COLUMNS`, `TRUTH_COLUMNS`): **truth** is `is_fraud`, `typology`, `case_id`, `hop`, `friendly_fraud`, `loss_usd` (`loss_usd > 0` and `case_id >= 0` hold only on fraud, so each is a perfect label); the **label process** is `observed_label`, `label_source`, `label_time`, `reviewed`, `review_time`; everything else is a feature. `fraudkernel.make(..., view="observable")` returns features plus the two label columns `labels_as_of` needs. Truth exists for scoring; never train on it.
+
+Column roles (also in the data card as `roles`, and as `fraudkernel.FEATURE_COLUMNS`, `LABEL_PROCESS_COLUMNS`, `TRUTH_COLUMNS`): **truth** is `is_fraud`, `typology`, `case_id`, `hop`, `friendly_fraud`, `loss_usd` (`loss_usd > 0` and `case_id >= 0` hold only on fraud, so each is a perfect label); the **label process** is `observed_label`, `label_source`, `label_time`, `reviewed`, `review_time`; everything else is a feature. `fraudkernel.make(..., view="observable")` returns features plus the two label columns `labels_as_of` needs. Truth exists for scoring; never train on it.
 
 `is_fraud` and `typology` are the simulator's truth and exist for scoring. A model trained
 honestly uses only `observed_label` as of the training date; `fraudkernel.sim.labels_as_of(df, t)`
@@ -166,8 +171,25 @@ time and usable for `mule_life_days` 10; operators' devices are shared across ra
 `legit_new_payee_rate` 0.25 (honest one-off or long-tail payees, some of them later-recruited mules),
 `legit_external_rate` 0.04 (exchanges, cards), `legit_new_device_rate` 0.05 (new phone, first login).
 Guard: `test_app_scam_mules_not_near_perfectly_separable` requires honest AUC below 0.99 at seed 0
-(an illustrative ceiling). Result: 3-seed mean honest AUC 0.989 and recall@1% 0.754. The scenario
-is still the easiest of the four on AUC; it is reported as measured.
+(an illustrative ceiling).
+
+**Disclosure.** That ceiling was set after the re-parameterisation, not before: the scenario was first perfectly separable, its mule and payee parameters were changed, and the guard was written to keep it from regressing. It is a regression fence, not a pre-registered claim of realism, so no number that sits on it is a headline here. A second, multivariate guard (`test_shallow_model_on_raw_columns_stays_below_ceiling`) fits a depth-3 tree on the raw observable columns only and requires its AUC to stay below a per-scenario ceiling equal to the value measured at seed 0 plus 0.03 (`GUARD_MEASURED` in `tests/test_wave2_round1.py`; measured: `cnp_card_testing` 0.818, `app_scam_mules` 0.757, `ato_payout_change` 0.835, `promo_abuse` 0.905, `credit_bust_out` 0.895, `refund_abuse` 0.932); the single-column guards cannot see combinations.
+
+### 3.6b Entity ids carry no label (realism fix, wave 2)
+
+The scenario builders allocated ids in blocks (legit accounts first, then attacker accounts; attacker devices from a low dense range), so the raw `account_id` alone had AUC 1.000 in two scenarios. After generation every entity id (`account_id`, `device_id`, `ip_id`, `counterparty_id`, `referrer_id`) now goes through one seeded random bijection that preserves equality across columns (a mule hop that pays an account still points at that account) and drops order. `tests` assert that no id range separates fraud from legit. This changed every world, so every number in the README, docs and notebooks was regenerated; it is a bug fix, not tuning for a headline.
+
+### 3.6c The label feature is a trailing window (run 4)
+
+`E_known_fraud` (per entity, fraud labels that have arrived) first counted every arrived label since world start. A test
+window sits later in time than the train window, so the count had a different distribution there: on `cnp_card_testing`
+seed 3 the mean of `device_id_known_fraud` was 0.063 in train and 0.186 in test, and an external review found that dropping the
+feature lifted recall at 1% from 0.36 to 0.80. It is now the count of fraud labels whose arrival time fell in the trailing
+30 days (`KNOWN_FRAUD_WINDOW`, `[t - 30 d, t)`), which is stationary once the first window has filled. The upper bound is
+still strict: a label that arrives at or after the event time is never read (`tests/ml/test_features_leakage.py` rewrites the
+future and checks nothing moves). `tests/test_round4.py::test_known_fraud_is_stationary_between_train_and_test` compares the
+test mean with the train mean after the warm-up on a simulated world and also checks that the old cumulative count fails the
+same comparison. The window is a modelling choice made for stationarity, not tuned on any result.
 
 ### 3.7 `credit_bust_out` and `refund_abuse`
 
@@ -255,8 +277,35 @@ Illustrative label parameters (median delay in days / probability fraud is ever 
 | friendly fraud | 30 | 1.00 |
 
 Source for the shape: card networks give cardholders a dispute window measured in months, so card
-delays are weeks and capped at 120 days. The exact numbers are illustrative, not measured; read
-them as a plausible setting, not a benchmark of any institution.
+delays are weeks and capped at 120 days. The cap is checked against a primary source: Visa Core Rules and Visa Product and Service Rules
+(public edition, fetched from usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf), Table 11-30, Dispute Condition 10.4 Other Fraud,
+Card-Absent Environment, Dispute Time Limit: "120 calendar days from the Transaction Processing Date" (ID# 0030255). Other conditions have
+shorter or longer limits; the simulator uses one cap. The delay distribution itself is illustrative and was not compared with a published
+industry distribution (none was found in a primary source); read the numbers as a plausible setting, not a benchmark of any institution.
+
+### Test windows and sample size (set before the round-3 run, not tuned)
+
+The shared test set is sampled by whole fraud case (`case_id`); a case that began before the cutoff is never tested. The headline worlds and
+`fk-bench-v1` use 2,000,000 events because a probe of 10 seeds showed that 1,000,000 gives about 25 tested `cnp_card_testing` cases on average, while
+2,000,000 gave a minimum of 38 (mean 44.5) and at least 348 for `app_scam_mules`. Fraud-rate and other realism parameters were not touched.
+
+
+### Stylized facts: simulator against public sources
+
+Generated by `scripts/stylized_facts.py` (1,000,000 events per scenario, seed 0) into `results/stylized_facts.md`; the public columns are
+computed at run time from the open datasets (ULB creditcard via OpenML id 1597, Sparkov `fraudTest.csv`), never stored here. Sources fetched
+for this table: Visa Core Rules (Table 11-30, ID# 0030255, 120 calendar days to dispute) at
+<https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf>; Regulation E, 12 CFR 1005.11(c) at
+<https://www.law.cornell.edu/cfr/text/12/1005.11>; ULB dataset description at <https://www.openml.org/search?type=data&id=1597>; a vendor guide
+(secondary) at <https://chargebacks911.com/chargeback-processing/>. Where the simulator and a source disagree the row says so; nothing was
+retuned to close a gap.
+
+| fact | simulator (per scenario) | public source | agreement |
+|---|---|---|---|
+| event-level fraud rate | `app_scam_mules` 0.51%; `ato_payout_change` 0.55%; `cnp_card_testing` 1.00%; `promo_abuse` 2.98% | ULB 0.17%; Sparkov 0.39% | simulator rates sit above ULB's 0.17% in every scenario and within a few multiples of Sparkov's; rates are per scenario by design, not a claim about any portfolio |
+| legitimate amount median / p90 / p99 (USD) | `app_scam_mules` 76 / 475 / 2818; `ato_payout_change` 0 / 106 / 401; `cnp_card_testing` 50 / 499 / 1913; `promo_abuse` 19 / 63 / 190 | ULB (EUR) 22 / 203 / 1017; Sparkov 47 / 134 / 482 | compare the shape (heavy right tail), not the level; the simulator's amounts are illustrative |
+| fraud amount median / p90 / p99 (USD) | `app_scam_mules` 1489 / 6890 / 13644; `ato_payout_change` 0 / 419 / 1668; `cnp_card_testing` 5 / 392 / 1209; `promo_abuse` 15 / 30 / 35 | ULB (EUR) 9 / 347 / 1357; Sparkov 372 / 1025 / 1160 | published sets show fraud amounts that differ from legitimate ones; the simulator does too, scenario by scenario |
+| fraud label delay median / p90 / max (days) | `app_scam_mules` 2 / 6 / 45; `ato_payout_change` 2 / 9 / 46; `cnp_card_testing` 23 / 60 / 120; `promo_abuse` 17 / 45 / 90 | Visa dispute window 120 calendar days (Table 11-30, ID# 0030255); Regulation E investigation 10 business days, up to 45 days with provisional credit (12 CFR 1005.11(c)); a vendor guide puts a whole chargeback at 30 to 90 days | the simulator's maximum should not exceed the 120-day cap; the medians are illustrative and no published delay distribution was found, so none is claimed |
 
 ## 5. Cost model
 

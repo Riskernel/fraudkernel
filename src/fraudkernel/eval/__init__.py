@@ -1,6 +1,7 @@
 """Honest backtesting for fraud models."""
 
 from .backtest import compare_protocols, run_split
+from .cases import case_recall, dollars_prevented_before_exit, time_to_first_alert
 from .metrics import (
     alert_mask,
     auc,
@@ -22,12 +23,17 @@ from .queue import (
     label_maturity_curve,
     recall_with_matured_labels,
 )
-from .splits import Split, honest_split, random_split
+from .splits import PROTOCOLS, Split, honest_split, random_split, same_test_splits
 from .stats import bootstrap_ci
 from .windows import expanding_backtest, rolling_backtest
 
 __all__ = [
+    "PROTOCOLS",
     "Split",
+    "case_recall",
+    "dollars_prevented_before_exit",
+    "same_test_splits",
+    "time_to_first_alert",
     "ThresholdChoice",
     "alert_mask",
     "auc",

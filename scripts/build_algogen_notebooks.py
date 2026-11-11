@@ -33,8 +33,9 @@ R1 = [
 Fraud teams ask a language model for rules all the time. The risk is not the proposal. The risk is how it is judged.
 This notebook shows the Algogen™ pattern on that problem: **a model proposes, deterministic code decides.**
 
-Three proposers get exactly the same information: a model replayed from a recorded answer (no API key needed), a plain
-enumerator, and a scripted bad proposer that tries every shortcut. The code, not the model, decides what is admitted:
+Three proposers compete, and they do not see the same thing: a model replayed from a recorded answer (no API key needed; it sees
+only a summary of the data, quantiles and medians), a plain enumerator (it reads the labelled training rows and ranks candidates
+by training precision) and a scripted bad proposer that tries every shortcut. So a win for the enumerator reflects its access as much as its method. The code, not the model, decides what is admitted:
 a closed rule grammar, a forbidden-field screen, a time split with label maturity, and a precision floor that you choose
 once, tested with Holm correction and Wilson bounds. Dollar cost is shown as a column and never decides.
 
@@ -96,8 +97,8 @@ bad[["name", "status", "reason", "test_alerts", "test_precision"]].round(3)
     md("""
 The leaks never reach the backtest: a rule on a label column, a case id or a label arrival time is refused by name, and a
 malformed rule (here an attempt to smuggle in code) is refused by the grammar. A rule is never run as code.
-A thin-band overfit still gets tested like every other rule. If it holds up on unseen data it is admitted, because the
-gate judges evidence, not intent.
+A thin-band overfit still gets tested like every other rule. If it holds up on unseen data, counted over cases rather than events,
+it would be admitted, because the gate judges evidence, not intent.
 
 ## 5. Dollar cost is a descriptive column
 
@@ -113,15 +114,37 @@ s = report.summary()
 for name in s.index:
     row = s.loc[name]
     refused = int(row.rejected_grammar + row.rejected_forbidden)
+    assert int(row.admitted) == {"llm (recorded)": 1, "enumerator": 1, "scripted bad": 0}[name], "the closing text below quotes these counts; update it if the gate or the recording changes"
     print(f"{name:16s} proposed {int(row.proposed)}, refused before testing {refused}, "
           f"admitted {int(row.admitted)}; admitted rules together alert {int(row.union_alerts)} times "
           f"with precision {row.union_precision:.2f} and recall {row.union_recall:.2f}")
 """),
+    md("""
+## 7. Positive control: the gate can say yes
+
+A gate that admits nothing cannot be told apart from a gate with no power. So here is the same code, the same precision floor
+and the same 60,000-event size on `promo_abuse`, a world where a referral ring leaves a precise trace in the referrer's
+recent activity (illustrative simulator world, not a measured one). Nothing about the gate changes.
+"""),
+    code("""
+from fraudkernel import make
+promo = make("promo_abuse", seed=0, n_events=60_000)
+control = run_gate(promo, {"enumerator": enumerator_proposer}, precision_floor=RULE_PRECISION_FLOOR, alpha=0.05, correction="holm")
+ok = control.table[control.table.status == "admitted"]
+assert len(ok) > 0, "the positive control must admit at least one rule"
+print(f"promo_abuse: {int(control.summary().loc['enumerator'].admitted)} of {int(control.summary().loc['enumerator'].proposed)} rules admitted")
+ok[["rule", "test_alerts", "test_precision", "wilson_low", "p_adjusted"]].round(3)
+"""),
     md(
         """
-Read it plainly. Whatever the recorded model proposed was judged by the same code as the enumerator, and the table above
-says which rules survived. A different recording, a different floor or a different world would change the counts; the
-point is that nothing admitted depends on trusting the proposer.
+Read it plainly. Every proposer was judged by the same code on the same held-out window, and the gate's precision floor counts
+alerted cases and accounts, not events (one card-testing burst is about 30 events but one trial). In this recording, in this one world,
+**the recorded model had 1 of 8 rules admitted (`device_id_known_fraud >= 1 AND amount >= 50`), the enumerator 1 of 8 (`device_id_known_fraud >= 2`; both use the count of fraud labels a device has collected in the trailing 30 days) and the scripted bad proposer 0 of 6**. An earlier version of the gate counted events and admitted 3 of the enumerator's 8 rules and 1 of the bad proposer's 6; once
+the bound was computed over cases those admissions did not survive, which is the point of the correction. The scripted thin-band
+overfit (log_amount, precision 1.00 on 34 test alerts) fails on the adjusted p-value, and the leaks are refused by name. That 34
+alerts are mostly a few card-testing bursts is why they count for little. The result is the finding, not a hedge, and it is one
+recording in one world, so a different recording, floor or world would change the counts. What does not change is that nothing
+admitted depends on trusting the proposer. Section 7 shows the same gate admitting rules in a world where a precise rule exists.
 
 **Next.** Pass your own event table to `run_gate` (it expects the columns in `fraudkernel.features.schema.Schema`), set your
 own `precision_floor`, and for live proposals build `LLMClient(mode="live")` with `pip install "fraudkernel[llm]"`
@@ -189,7 +212,7 @@ report = run_feature_guard(
     world,
     {"llm (recorded)": llm_feature_proposer(client), "grid search": grid_feature_proposer,
      "scripted bad": scripted_bad_feature_proposer},
-    alpha=0.05, n_boot=200,
+    alpha=0.05,
 )
 print(f"model calls made: {client.calls}; spend: ${client.spent_usd:.2f}")
 print(f"baseline average precision on the test window: {report.base_ap:.3f}")
@@ -204,6 +227,7 @@ report.table[["proposer", "name", "spec", "status", "lift", "lift_low", "lift_hi
 * `rejected_forbidden`: the spec named a label or ground-truth column.
 * `rejected_grammar`: the spec was malformed or asked for a window that does not exist.
 * `rejected_leak`: the spec parsed but failed the point-in-time proof.
+* `constant`: the feature takes one value on every row (for example a window with no data in this world), so it is not tested.
 * `no_lift`: the feature is safe but its lift interval includes zero. Most proposals end here, which is normal.
 * `kept`: the lift interval is above zero at a level corrected for the number of candidates.
 
@@ -216,8 +240,47 @@ kept = report.table[report.table.status == "kept"]
 print(f"features kept: {len(kept)} of {len(report.table)} proposals")
 kept[["proposer", "spec", "lift", "lift_low", "lift_high"]].round(4)
 """),
+    md("""
+## 4. A positive control: the guard can say yes
+
+Remove a known-useful family of features (every rolling count and dollar total, and the trailing-window known-fraud counts) from the baseline, let grid search propose
+features again, and the guard keeps the ones that restore the signal. If it never kept anything, section 2 would be uninformative.
+"""),
+    code("""
+control = run_feature_guard(
+    world, {"grid search, velocity features removed": grid_feature_proposer},
+    drop_from_baseline=lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior") or "known_fraud" in c,
+)
+print(f"baseline without velocity features: average precision {control.base_ap:.3f}")
+control.table[["name", "spec", "status", "lift", "lift_low", "lift_high"]].round(3)
+"""),
+    code("""
+n_kept = int((control.table.status == "kept").sum())
+print(f"positive control: {n_kept} of {len(control.table)} proposals kept")
+assert n_kept >= 1, "the guard kept nothing even when a useful feature family was removed"
+"""),
+    md("""
+A stricter planted-signal check: with the same families removed, a proposer proposes exactly one dropped feature (the account's
+rolling 24-hour event count). Whether it does is printed below, not assumed.
+"""),
+    code("""
+planted = {"name": "planted_account_cnt_24h", "entity": "account_id", "agg": "count", "window": "24h"}
+drop_fn = lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior") or "known_fraud" in c
+check = run_feature_guard(world, {"planted: account 24h count": lambda ctx: [planted]}, drop_from_baseline=drop_fn)
+display(check.table[["name", "spec", "status", "lift", "lift_low", "lift_high"]].round(4))
+row = check.table.iloc[0]
+print(f"planted feature status: {row.status}; lift {row.lift:+.4f} with interval [{row.lift_low:+.4f}, {row.lift_high:+.4f}]")
+if row.status != "kept":
+    print("The guard did not keep a feature the baseline lost: the lift interval includes zero in this world, so this single check does not show recovery.")
+"""),
     md(
         """
+**What this demo shows.** The table above is the result, read plainly: of the 18 proposals one was kept, and it came from the recorded model
+(a 24-hour geo-distance sum per account, weakly: the lower bound of its interval sits barely above zero); grid search kept none of its six.
+One keep in 18 proposals is a finding about this world, one base model and one recording, not a rate. The lift is the mean over three model fits; the interval resamples whole test
+days and draws one of the three fitted models per resample, with 2,000 resamples so the Bonferroni tail still holds several
+draws. Section 4 is the positive control: a case where the right answer is "keep". The planted-feature check under it is weaker: its lift estimate is positive but the interval includes zero, so the guard says `no_lift` at this test size. The control shows the guard can say yes, not that it recovers a specific known feature.
+
 **Next.** Pass your own events to `run_feature_guard`, or compile any kept spec with `compile_feature` and join it to your
 own feature table. Live proposals use `llm_feature_proposer(LLMClient(mode="live"))` after
 `pip install "fraudkernel[llm]"`.
@@ -304,6 +367,9 @@ print("best single signal with a leak:", signal_aucs(frame).round(3).head(1).to_
 """),
     md(
         """
+**What the model contributed here.** Each recorded proposal picks one of the six existing scenarios and sets a maturity parameter, so
+it is closer to case-to-scenario classification plus one parameter than to open-ended world building.
+
 **Next.** Write your own case text, call `propose_scenario(LLMClient(mode="live"), text)` after
 `pip install "fraudkernel[llm]"`, validate, render, and keep only accepted worlds.
 

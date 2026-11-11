@@ -21,14 +21,23 @@ ROOT = Path(__file__).resolve().parents[1]
 BRAND = ROOT / "docs" / "assets" / "brand"
 TOKENS = ROOT / "docs" / "stylesheets" / "tokens.css"
 
-# Type system. Web fonts load from Google Fonts in the docs; the fallbacks are what a chart or an offline
+# Type system. IBM Plex is self-hosted (docs/assets/fonts, SIL OFL); the fallbacks are what a chart or an offline
 # page uses. Display and data share one mono family on purpose: a fraud table is the product.
 TYPE = {
     "body": "'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
     "mono": "'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace",
 }
-FONT_URL = (
-    "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+FONTS = ROOT / "docs" / "assets" / "fonts"
+_FACES = [
+    ("IBM Plex Sans", 400, "IBMPlexSans-Regular"),
+    ("IBM Plex Sans", 500, "IBMPlexSans-Medium"),
+    ("IBM Plex Sans", 600, "IBMPlexSans-SemiBold"),
+    ("IBM Plex Mono", 500, "IBMPlexMono-Medium"),
+    ("IBM Plex Mono", 600, "IBMPlexMono-SemiBold"),
+]
+FONT_CSS = "".join(
+    f'@font-face{{font-family:"{fam}";font-weight:{w};src:url("{(FONTS / n).as_uri()}.woff2") format("woff2")}}'
+    for fam, w, n in _FACES
 )
 
 
@@ -99,7 +108,7 @@ def mark_svg() -> str:
 
 def _page(body: str, w: int, h: int, bg: str) -> str:
     return (
-        f'<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="{FONT_URL}"><style>'
+        f'<!doctype html><meta charset="utf-8"><style>{FONT_CSS}'
         f"html,body{{margin:0;width:{w}px;height:{h}px;background:{bg};overflow:hidden}}"
         f"*{{box-sizing:border-box}}</style>{body}"
     )

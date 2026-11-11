@@ -42,6 +42,27 @@ def _legacy_score(rng: np.random.Generator, amount, geo, sess) -> np.ndarray:
     return 0.5 * z(np.log1p(amount)) + 0.5 * z(np.log1p(geo)) - 0.3 * z(np.log1p(sess)) + 1.5 * rng.standard_normal(amount.size)
 
 
+_ID_KEYS = ("account", "device", "ip", "cp", "ref")
+
+
+def _permute_ids(d: dict[str, np.ndarray], seed: int) -> None:
+    """Relabel every entity id with one seeded random bijection, in place.
+
+    The scenario builders allocate ids block by block (legitimate accounts first, then attacker accounts,
+    attacker devices from a low dense range, ...), so the raw id value alone separated fraud from legit. One joint
+    mapping over the union of ids keeps every equality (a mule hop that pays an account, a referral that points at
+    one) and removes the order, so no id range carries the label. ``-1`` stays "no such entity". It uses its own
+    random stream, so the rest of the world is unchanged.
+    """
+    uniq = np.unique(np.concatenate([d[k][d[k] >= 0] for k in _ID_KEYS]))
+    new = np.random.default_rng([seed, 9173]).permutation(uniq.size).astype(np.int64)
+    for k in _ID_KEYS:
+        a = d[k].copy()
+        m = a >= 0
+        a[m] = new[np.searchsorted(uniq, a[m])]
+        d[k] = a
+
+
 def generate(cfg: SimConfig) -> pd.DataFrame:
     if cfg.scenario not in SCENARIOS:
         raise ValueError(f"unknown scenario {cfg.scenario!r}; choose from {sorted(SCENARIOS)}")
@@ -60,6 +81,7 @@ def generate(cfg: SimConfig) -> pd.DataFrame:
     ff_eligible = ff_eligible[order]
     n = d["t"].size
     assert n == cfg.n_events, (n, cfg.n_events)
+    _permute_ids(d, cfg.seed)
 
     score = _legacy_score(rng, d["amount"], d["geo"].astype(float), d["sess"].astype(float))
     lab = apply_label_process(rng, d["t"], d["typ"], d["case"], d["hop"], score, ff_eligible, cfg, ffr)

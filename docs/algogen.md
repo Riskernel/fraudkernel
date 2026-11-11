@@ -9,20 +9,21 @@ flowchart LR
     P1["language model<br/>(recorded or live)"] --> G
     P2["enumerator<br/>(no AI)"] --> G
     P3["scripted adversary<br/>(tries every shortcut)"] --> G
-    G["same information for every proposer"] --> J["deterministic judges in code"]
+    G["same training window and same judges; each proposer reads what its method reads<br/>(enumerator: labelled rows, model: summary only)"] --> J["deterministic judges in code"]
     J --> A["admitted"]
     J --> X["rejected, with the reason"]
 ```
 
 Three things hold for every recipe:
 
-1. **Every proposer gets the same information.** The report compares them head to head, including where the model loses.
+1. **Proposers are compared head to head, but they do not see the same thing.** In R1 the enumerator reads the labelled training rows and ranks candidates by training precision; the model sees only a summary (quantiles and medians) and no labels per row. So an R1 win for the enumerator reflects its access as much as its method. The report shows both and states where the model's proposals all failed the gate.
 2. **Code decides.** A proposal is data until a judge admits it. A rule is never executed as code; a feature is compiled
    from a typed spec.
 3. **No API key needed.** Each notebook replays recorded responses (cassettes) shipped in the package. The LLM client
    behind them is provider-agnostic (the Anthropic SDK or any OpenAI-compatible endpoint), defaults to Claude Sonnet 5.5,
    keeps a response cache and enforces a hard dollar cap. The cassettes were recorded once through a subscription gateway.
-   Their metadata notes the gateway's own preamble, which counts toward the prompt.
+   Their metadata notes that the gateway adds a fixed preamble of about 490 tokens to every request (so recorded input token
+   counts include it); the recipe does not add it.
 
 `fraudkernel recipes` lists the recipes that ship in your installed version. The install needs the `llm` extra only for live
 calls: `pip install "fraudkernel[llm]"`.
@@ -37,6 +38,13 @@ Fraud teams ask a language model for rules all the time. The risk is not the pro
 | **Code decides** | a forbidden-field screen (late labels, ground truth), a time split with label maturity, and a precision floor you choose once, tested under Holm and Benjamini-Hochberg correction with Wilson bounds |
 | **Shown, never decisive** | dollar cost, as a descriptive column |
 | **Start here** | `fraudkernel.algogen.run_gate`, [notebook R1](notebooks/algogen_r1_rule_proposer.ipynb) |
+
+**Measured, plainly.** The gate's precision floor counts alerted cases and accounts, not events: one card-testing burst is about
+30 events but one trial. With that bound, in the recorded run the model had 1 of 8 rules admitted (a device with a fraud label in the trailing 30 days and amount at least 50), the enumerator 1 of 8 (a device with at
+least two fraud labels in the trailing 30 days), the scripted bad proposer 0 of 6. A first version of the gate counted events and admitted 3 of the enumerator's 8 and 1 of
+the bad proposer's 6 (a thin-band overfit); those admissions did not survive the case-level bound. The model's rules also lost on
+the plain numbers, and part of the reason is access: the enumerator read the labelled training rows, the model saw only summaries.
+The counts come from the notebook output.
 
 !!! limit "What this does not prove"
     One simulated world and one recording of one model. It says nothing about how any model would do on your data, and the
@@ -53,6 +61,13 @@ wonderful while production disappoints.
 | **The proposer suggests** | point-in-time aggregate features as typed specs |
 | **Code decides** | validate against a closed grammar; compile using only strictly earlier events; prove it by rewriting the future and shuffling every label; keep the feature only if its honest-split lift has a confidence interval above zero |
 | **Start here** | `fraudkernel.algogen.run_feature_guard`, [notebook R2](notebooks/algogen_r2_feature_proposer.ipynb) |
+
+**Measured, plainly.** In the recorded run one of the model's six feature proposals was kept (a 24-hour geo-distance sum per account; weakly, its
+interval's lower bound sits barely above zero) and grid search kept none of its six. The lift is the mean over three model fits, and the interval resamples
+whole test days (fraud arrives in bursts) and draws one of the three fitted models per resample, with 2,000 resamples so the
+Bonferroni tail holds several draws. A **positive control** shows the guard can say yes: with the rolling count and dollar-total
+family and the known-fraud counts removed from the baseline (average precision falls from 0.328 to 0.147), grid search proposes features that restore the
+signal and the guard keeps 2 of the 6. A planted-signal check is weaker: when one proposer proposes exactly one of the removed features (the account's 24-hour event count), its lift estimate is positive (+0.014) but the interval includes zero, so the guard returns `no_lift` at this test size; the control shows the guard can say yes, not that it recovers a specific known feature. A feature that takes one value on every row (the recorded model's `referrer_id` sum in this world) gets its own status, `constant`, instead of `no_lift`. The numbers are in the notebook output; the test is `tests/algogen/test_features.py`.
 
 !!! limit "What this does not prove"
     The point-in-time proof is empirical: it catches reads that the tested cut points expose. One simulated world, one
@@ -82,5 +97,4 @@ substitute for calibration to a particular business, and nothing here depends on
 
 Algogen™ is a trademark; see [TRADEMARKS.md](https://github.com/ashachar/fraudkernel/blob/main/TRADEMARKS.md). fraudkernel is by Amir
 Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel). The recipes above are the open version of the
-Algogen™ pattern for fraud data science; Riskernel works on the Algogen engine for production fraud decisions. Amir is
-a named inventor on 12 patent filings. fraudkernel is MIT licensed and has no dependency on Riskernel.
+Algogen™ pattern for fraud data science. fraudkernel is MIT licensed and has no dependency on Riskernel.

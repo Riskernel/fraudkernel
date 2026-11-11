@@ -1,11 +1,11 @@
 """Generate results/results.json, the single source for every number in the README and docs.
 
-    python scripts/make_results.py [--n-events 100000] [--seeds 0 1 2] [--out results]
+    python scripts/make_results.py [--n-events 100000] [--seeds 0 1 ... 9] [--out results]
 
 Runs every scenario at every seed (the simulator seed changes the world and the model seed follows it, as in
 notebook 01), then writes:
 
-* ``results/results.json``      headline table (gradient boosting, mean over seeds), full score table, label maturity
+* ``results/results.json``      headline (gradient boosting: mean, sd, 95% interval and every per-seed value), protocol gaps, score table, label maturity
 * ``results/score_table.csv``   the same mean-over-seeds table as CSV
 * ``results/score_table.md``    and as Markdown
 
@@ -20,6 +20,7 @@ import argparse
 import importlib.util
 import json
 import math
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +29,41 @@ import pandas as pd
 
 HEADLINE_SCENARIOS = ["app_scam_mules", "ato_payout_change", "cnp_card_testing", "promo_abuse"]
 HEADLINE_BASELINE = "gradient_boosting"
-SCHEMA_VERSION = 1
+RAW_BASELINE = (
+    "gradient_boosting_raw"  # the same protocols with raw observable columns only: no headline rests on one feature set
+)
+SCHEMA_VERSION = 2
+PROTOCOL_TAGS = {
+    "honest_time": "honest",
+    "honest_exclude": "honest_exclude",
+    "matured_labels": "matured",
+    "oracle": "oracle",
+    "naive_random": "naive",
+}
+METRIC_KEYS = {
+    "recall_at_budget": "recall",
+    "auc": "auc",
+    "pr_auc": "pr_auc",
+    "dollar_recall": "dollar_recall",
+    "case_recall": "case_recall",
+    "time_to_first_alert_h": "time_to_first_alert_h",
+    "case_within_1h": "case_within_1h",
+    "case_within_24h": "case_within_24h",
+    "case_before_exit": "case_before_exit",
+}
+# metrics that also get seed-paired protocol gaps (the event-level recall gap is `gaps`; these are `unit_gaps`)
+UNIT_GAP_METRICS = {
+    "dollar_recall": "dollar_recall",
+    "case_recall": "case_recall",
+    "case_before_exit": "case_before_exit",
+}
+UNIT_GAPS = [("naive_vs_honest", "naive_random", "honest_time"), ("label_delay", "matured_labels", "honest_time")]
+GAPS = [
+    ("label_delay", "matured_labels", "honest_time"),
+    ("label_noise", "oracle", "matured_labels"),
+    ("naive_vs_honest", "naive_random", "honest_time"),
+    ("immature_exclusion", "honest_exclude", "honest_time"),
+]
 HERE = Path(__file__).resolve().parent
 
 
@@ -36,6 +71,7 @@ def _load_score_table():
     spec = importlib.util.spec_from_file_location("score_table", HERE / "score_table.py")
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
+    sys.modules["score_table"] = mod  # worker processes unpickle _job from here
     spec.loader.exec_module(mod)
     return mod
 
@@ -50,21 +86,86 @@ def _clean(v: Any) -> Any:
     return v
 
 
-def headline(per_seed: pd.DataFrame, budget: float) -> dict[str, dict[str, float | None]]:
-    """Mean over seeds of the gradient-boosting rows, with the notebook's max-recall ceiling and prevalence."""
-    g = per_seed[per_seed.baseline == HEADLINE_BASELINE].copy()
+def _t95(n: int) -> float:
+    from scipy import stats  # scikit-learn depends on scipy; this script is not part of the runtime package
+
+    return float(stats.t.ppf(0.975, n - 1)) if n > 1 else float("nan")
+
+
+def _spread(v: np.ndarray) -> dict[str, Any]:
+    """Mean, sd, 95% t-interval of the mean over seeds, and every per-seed value."""
+    v = np.asarray(v, dtype="float64")
+    ok = v[np.isfinite(v)]
+    n = len(ok)
+    mean = float(ok.mean()) if n else float("nan")
+    sd = float(ok.std(ddof=1)) if n > 1 else float("nan")
+    half = _t95(n) * sd / math.sqrt(n) if n > 1 else float("nan")
+    return {"mean": _clean(mean), "sd": _clean(sd), "lo": _clean(mean - half), "hi": _clean(mean + half),
+            "n_seeds": n, "per_seed": [_clean(x) for x in v]}  # fmt: skip
+
+
+def _paired(da: np.ndarray, db: np.ndarray) -> dict[str, Any]:
+    """Seed-paired difference a minus b: spread, whether its interval includes 0, and how many seeds are above 0."""
+    sp = _spread(da - db)
+    sp["crosses_zero"] = bool(sp["lo"] is None or sp["lo"] <= 0 <= sp["hi"])
+    d = np.asarray(da - db, dtype="float64")
+    sp["n_positive"] = int((d > 0).sum())
+    sp["n_negative"] = int((d < 0).sum())
+    return sp
+
+
+def headline(per_seed: pd.DataFrame, budget: float, baseline: str = HEADLINE_BASELINE) -> dict[str, dict[str, Any]]:
+    """Gradient boosting on the same test rows: spread over seeds per protocol and metric, plus paired protocol gaps.
+
+    ``gaps`` are seed-paired differences (a minus b) with their own 95% interval; ``crosses_zero`` is true when that
+    interval includes 0, so the text must not claim a direction.
+    """
+    g = per_seed[per_seed.baseline == baseline].copy()
     g["max_recall"] = np.minimum(1.0, np.ceil(budget * g["n_test"]) / g["test_fraud"])
     g["test_prevalence"] = g["test_fraud"] / g["n_test"]
-    cols = ["auc", "recall_at_budget", "max_recall", "test_prevalence", "dollar_recall", "fp_per_tp"]
-    m = g.groupby(["scenario", "protocol"])[cols].mean()
-    out: dict[str, dict[str, float | None]] = {}
+    out: dict[str, dict[str, Any]] = {}
     for sc in HEADLINE_SCENARIOS:
-        row: dict[str, float | None] = {}
-        for proto, tag in (("honest_time", "honest"), ("naive_random", "naive")):
-            for c in cols:
-                name = {"recall_at_budget": "recall"}.get(c, c)
-                row[f"{name}_{tag}"] = _clean(m.loc[(sc, proto), c])
+        row: dict[str, Any] = {}
+        gs = g[g.scenario == sc]
+        honest = gs[gs.protocol == "honest_time"].sort_values("seed")
+        row["test_fraud"] = _spread(honest["test_fraud"].to_numpy())
+        row["test_cases"] = _spread(honest["test_cases"].to_numpy()) if "test_cases" in honest else None
+        row["max_recall"] = _spread(honest["max_recall"].to_numpy())
+        row["test_prevalence"] = _spread(honest["test_prevalence"].to_numpy())
+        for proto, tag in PROTOCOL_TAGS.items():
+            d = gs[gs.protocol == proto].sort_values("seed")
+            for col, name in METRIC_KEYS.items():
+                if col in d:
+                    row[f"{name}_{tag}"] = _spread(d[col].to_numpy())
+        row["gaps"] = {}
+        for gname, a, b in GAPS:
+            da = gs[gs.protocol == a].sort_values("seed")["recall_at_budget"].to_numpy()
+            db = gs[gs.protocol == b].sort_values("seed")["recall_at_budget"].to_numpy()
+            row["gaps"][gname] = _paired(da, db)
+        row["unit_gaps"] = {}
+        for mkey, mname in UNIT_GAP_METRICS.items():
+            row["unit_gaps"][mname] = {}
+            for gname, a, b in UNIT_GAPS:
+                da = gs[gs.protocol == a].sort_values("seed")[mkey].to_numpy()
+                db = gs[gs.protocol == b].sort_values("seed")[mkey].to_numpy()
+                row["unit_gaps"][mname][gname] = _paired(da, db)
         out[sc] = row
+    return out
+
+
+def legacy_headline(per_seed: pd.DataFrame) -> dict[str, dict[str, Any]]:
+    """The older comparison (naive on a random 30% of all weeks, honest on the last 40%), kept as a secondary view."""
+    g = per_seed[(per_seed.baseline == HEADLINE_BASELINE) & per_seed.protocol.str.startswith("legacy_")]
+    out: dict[str, dict[str, Any]] = {}
+    if g.empty:
+        return out
+    for sc in HEADLINE_SCENARIOS:
+        gs = g[g.scenario == sc]
+        out[sc] = {
+            f"{name}_{tag}": _spread(gs[gs.protocol == f"legacy_{proto}"].sort_values("seed")[col].to_numpy())
+            for proto, tag in (("honest_time", "honest"), ("naive_random", "naive"))
+            for col, name in (("recall_at_budget", "recall"), ("auc", "auc"))
+        }
     return out
 
 
@@ -83,10 +184,24 @@ def label_maturity(n_events: int) -> dict[str, float]:
     }
 
 
-def build(n_events: int, seeds: tuple[int, ...], budget: float = 0.01) -> tuple[dict[str, Any], pd.DataFrame]:
+def backend() -> dict[str, str]:
+    """Which gradient-boosting library produced the numbers (LightGBM when installed, else scikit-learn)."""
+    try:
+        import lightgbm
+
+        return {"name": "lightgbm", "version": lightgbm.__version__}
+    except ImportError:
+        import sklearn
+
+        return {"name": "sklearn.HistGradientBoostingClassifier", "version": sklearn.__version__}
+
+
+def build(
+    n_events: int, seeds: tuple[int, ...], budget: float = 0.01, scenarios: list[str] | None = None, legacy: bool = True
+) -> tuple[dict[str, Any], pd.DataFrame, pd.DataFrame]:
     st = _load_score_table()
-    scenarios = st.scenario_names()
-    per_seed, mean = st.build_table_seeds(scenarios, seeds, n_events, budget)
+    scenarios = scenarios or st.scenario_names()
+    per_seed, mean = st.build_table_seeds(scenarios, seeds, n_events, budget, legacy)
     results = {
         "schema_version": SCHEMA_VERSION,
         "generator": "scripts/make_results.py",
@@ -94,28 +209,36 @@ def build(n_events: int, seeds: tuple[int, ...], budget: float = 0.01) -> tuple[
         "seeds": list(seeds),
         "budget": budget,
         "headline_model": HEADLINE_BASELINE,
+        "gradient_boosting_backend": backend(),
+        "scenarios": scenarios,
         "headline_scenarios": HEADLINE_SCENARIOS,
         "headline": headline(per_seed, budget),
+        "headline_raw_model": RAW_BASELINE,
+        "headline_raw": headline(per_seed, budget, RAW_BASELINE),
+        "legacy_headline": legacy_headline(per_seed),
         "label_maturity": label_maturity(n_events),
         "score_table": [{k: _clean(v) for k, v in r.items()} for r in mean.to_dict("records")],
     }
-    return results, mean
+    return results, mean, per_seed
 
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--n-events", type=int, default=100_000)
-    ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    ap.add_argument("--seeds", type=int, nargs="+", default=list(range(10)))
     ap.add_argument("--budget", type=float, default=0.01)
     ap.add_argument("--out", default="results")
+    ap.add_argument("--scenarios", nargs="+", default=None, help="default: every scenario")
+    ap.add_argument("--no-legacy", action="store_true", help="skip the older random-30%%-versus-last-40%% rows")
     a = ap.parse_args(argv)
 
-    results, mean = build(a.n_events, tuple(a.seeds), a.budget)
+    results, mean, per_seed = build(a.n_events, tuple(a.seeds), a.budget, a.scenarios, not a.no_legacy)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "results.json").write_text(json.dumps(results, indent=2, allow_nan=False) + "\n")
     st = _load_score_table()
     mean.to_csv(out / "score_table.csv", index=False, float_format="%.6f")
+    per_seed.to_csv(out / "per_seed.csv", index=False, float_format="%.6f")  # every row, so rendering never needs a refit
     (out / "score_table.md").write_text(st.render_markdown(mean, a.budget, a.n_events, a.seeds))
     print(f"wrote {out / 'results.json'}, {out / 'score_table.csv'}, {out / 'score_table.md'}")
 

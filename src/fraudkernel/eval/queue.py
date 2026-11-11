@@ -117,11 +117,21 @@ class ThresholdChoice:
     loss_prevented: float
     review_cost: float
     friction_cost: float
-    curve: pd.DataFrame  # columns: alerts, threshold, net_benefit (thinned to about 200 points)
+    curve: pd.DataFrame  # columns: alerts, threshold, net_benefit; about 200 points, the optimum is one of them
+    max_alerts: int | None = None  # analyst capacity the search was limited to (None = unconstrained)
+    unconstrained_alerts: int = 0  # the best alert count with no capacity limit
+    unconstrained_net_benefit: float = 0.0
+    at_capacity: bool = False  # True when the optimum is the capacity limit: benefit was still rising
 
 
 def cost_optimal_threshold(
-    y: ArrayLike, score: ArrayLike, amount: ArrayLike, cost: CostModel | None = None, *, loss_rate: float = 1.0
+    y: ArrayLike,
+    score: ArrayLike,
+    amount: ArrayLike,
+    cost: CostModel | None = None,
+    *,
+    loss_rate: float = 1.0,
+    max_alerts: int | None = None,
 ) -> ThresholdChoice:
     """Alert on every event with ``score >= threshold`` where net benefit is largest.
 
@@ -130,6 +140,10 @@ def cost_optimal_threshold(
     :class:`~fraudkernel.sim.costs.CostModel` defaults are illustrative; pass your own. Alerting on
     nothing is allowed, so a score that costs more than it saves returns ``alerts == 0`` and
     ``threshold == inf``.
+
+    ``max_alerts`` is the analyst capacity: the search is limited to at most that many alerts, and the unconstrained
+    optimum is reported next to it (``unconstrained_*``). ``loss_rate=1`` assumes every alerted fraud is stopped before
+    the money leaves (pre-authorisation blocking); lower it for post-event review.
     """
     cost = cost or CostModel()
     y = np.asarray(y).astype(bool)
@@ -146,13 +160,20 @@ def cost_optimal_threshold(
     fp = k - np.cumsum(y[order])
     net = saved - k * cost.review_cost_usd - fp * cost.friction_cost_usd
     valid = np.r_[so[1:] < so[:-1], True]  # cut only between distinct scores: half a tie is no threshold
-    best = int(np.argmax(np.where(valid, net, -np.inf)))
+    best_free = int(np.argmax(np.where(valid, net, -np.inf)))
+    allowed = valid if max_alerts is None else valid & (k <= max_alerts)
+    best = int(np.argmax(np.where(allowed, net, -np.inf))) if allowed.any() else best_free
     if net[best] <= 0:
         thr, alerts, nb, sv, rc, fc = math.inf, 0, 0.0, 0.0, 0.0, 0.0
     else:
         alerts = best + 1
         thr, nb, sv = float(so[best]), float(net[best]), float(saved[best])
         rc, fc = alerts * cost.review_cost_usd, float(fp[best]) * cost.friction_cost_usd
-    pick = np.flatnonzero(valid)[:: max(1, y.size // 200)]
+    limit = int(min(y.size, max(0.1 * y.size, 3 * (best_free + 1), (max_alerts or 0) * 2)))
+    pick = np.unique(np.r_[np.linspace(1, limit, 200).astype(int) - 1, best, best_free])
     curve = pd.DataFrame({"alerts": k[pick], "threshold": so[pick], "net_benefit": net[pick]})
-    return ThresholdChoice(thr, alerts, alerts / y.size, nb, sv, rc, fc, curve)
+    at_cap = bool(max_alerts is not None and alerts == max_alerts and best != best_free and net[best_free] > net[best])
+    return ThresholdChoice(
+        thr, alerts, alerts / y.size, nb, sv, rc, fc, curve,
+        max_alerts, best_free + 1 if net[best_free] > 0 else 0, float(max(net[best_free], 0.0)), at_cap,
+    )  # fmt: skip

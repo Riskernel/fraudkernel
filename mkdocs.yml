@@ -10,7 +10,7 @@ theme:
   name: material
   logo: assets/brand/favicon.svg
   favicon: assets/brand/favicon.svg
-  font: false  # IBM Plex is loaded by stylesheets/extra.css, the one place the type system lives
+  font: false  # IBM Plex is self-hosted: stylesheets/fonts.css (@font-face), loaded from extra.css
   palette:
     - scheme: default
       toggle:
@@ -71,6 +71,10 @@ plugins:
       include_source: true
       ignore_h1_titles: true
       include: ["notebooks/*.ipynb", "notebooks/cases/*.ipynb"]
+exclude_docs: |
+  goals_prompts/
+  lessons/
+
 nav:
   - Home: index.md
   - Quickstart: quickstart.md
@@ -78,6 +82,7 @@ nav:
       - Concepts, the six traps: concepts.md
       - Scenarios: scenarios.md
       - Honest evaluation: evaluation.md
+      - Benchmark task fk-bench-v1: bench.md
       - Simulator design notes: design.md
   - Algogen™ recipes:
       - Overview: algogen.md

@@ -8,13 +8,15 @@ Sparkov generator (pipe-delimited files, ``trans_date`` and ``trans_time`` colum
 Sparkov (the simulated credit-card set by Brandon Harris, CC0 on Kaggle; generator on GitHub) is downloaded
 from source and never committed. The script trains scikit-learn gradient boosting on the first half of the
 file by time, scores the second half, writes ``sparkov_scored.parquet`` next to the report (ignored by git,
-see .gitignore), and calls ``fraudkernel audit`` on it. Sparkov carries no label-arrival time, so the audit omits
+see .gitignore), and calls ``fraudkernel audit`` on it, then writes ``sparkov_audit.json``, the one source the
+README and docs cite. Sparkov carries no label-arrival time, so the audit omits
 the label-maturity section for this file; the simulator demo (scripts/audit_demo.py) covers that view.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
@@ -90,9 +92,7 @@ def score_holdout(df: pd.DataFrame, train_frac: float = 0.5, seed: int = 0) -> p
     for half, labels in (("train (first)", df[LABEL].iloc[:cut]), ("holdout (second)", df[LABEL].iloc[cut:])):
         n_fraud = int((labels == 1).sum())
         if n_fraud == 0 or n_fraud == len(labels):
-            raise ValueError(
-                f"the {half} half needs both fraud and non-fraud rows: it has {len(labels)} rows, {n_fraud} fraud"
-            )
+            raise ValueError(f"the {half} half needs both fraud and non-fraud rows: it has {len(labels)} rows, {n_fraud} fraud")
     model = HistGradientBoostingClassifier(max_iter=150, learning_rate=0.08, random_state=seed)
     model.fit(X.iloc[:cut], df[LABEL].iloc[:cut])
     out = df.iloc[cut:][[TIME, AMOUNT, LABEL]].rename(columns={TIME: "event_time", AMOUNT: "amount"})
@@ -116,6 +116,7 @@ def main() -> None:
     scored_path = out / "sparkov_scored.parquet"
     scored.to_parquet(scored_path, index=False)
     res = audit_file(scored_path, out / "sparkov_audit.html")
+    (out / "sparkov_audit.json").write_text(json.dumps(res, indent=2))
     print(out / "sparkov_audit.html", res["summary"]["rows"], "rows,", res["summary"]["fraud"], "fraud")
 
 

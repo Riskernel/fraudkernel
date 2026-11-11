@@ -53,14 +53,23 @@ def _group_stats(code, t, amt, t0, span, windows):
     return out
 
 
-def _known_fraud(code, t, t0, obs, ltime):
-    """Count of this entity's events labelled fraud whose label arrived strictly before ``t``."""
+KNOWN_FRAUD_WINDOW = 30 * 86400.0  # trailing window over label ARRIVAL time, so the feature does not drift with world time
+
+
+def _known_fraud(code, t, t0, obs, ltime, window=KNOWN_FRAUD_WINDOW):
+    """Count of this entity's events labelled fraud whose label arrived in ``[t - window, t)``.
+
+    A count since the start of the world grows with time: test rows (later) carry far more of it than train rows, so a
+    model learns cut points that mean something else at test time. A trailing window over label arrival is stationary
+    once the first ``window`` has passed. The upper bound stays strict: a label that arrives at or after ``t`` is never read.
+    """
     ok = (obs == 1) & np.isfinite(ltime)
-    span = max(ltime[ok].max() if ok.any() else 0.0, t.max()) - t0 + 1.0
+    span = max(ltime[ok].max() if ok.any() else 0.0, t.max()) - t0 + window + 1.0
     lkey = np.sort(code[ok].astype("float64") * span + (ltime[ok] - t0))
     base = code.astype("float64") * span
     hi = np.searchsorted(lkey, base + (t - t0), side="left")
-    return (hi - np.searchsorted(lkey, base, side="left")).astype("float64")
+    lo = np.searchsorted(lkey, base + np.maximum(t - t0 - window, -1.0), side="left")
+    return (hi - lo).astype("float64")
 
 
 def _distinct_other(code_e, code_o, t, t0, span):
@@ -86,14 +95,19 @@ def build_features(
     schema: Schema = DEFAULT_SCHEMA,
     use_labels: bool = True,
     pair_features: bool = True,
+    include_raw: bool = False,
 ) -> pd.DataFrame:
     """Return a point-in-time feature table aligned to ``df.index``.
 
     ``df`` may be in any row order. Columns: ``amount``, ``log_amount``, ``hour``, one-hot
     ``rail_<name>``, and per entity ``E``: ``E_cnt_<w>`` and ``E_amt_<w>`` (prior events and
     dollars in each trailing window), ``E_n_prior``, ``E_secs_since_prev``, ``E_amt_ratio``
-    (amount over the entity's prior mean), ``E_known_fraud`` (fraud labels that have
-    *arrived* by now) and ``E_distinct_<O>`` (distinct other entities seen with ``E`` so far).
+    (amount over the entity's prior mean), ``E_known_fraud`` (fraud labels that arrived in the
+    trailing 30 days) and ``E_distinct_<O>`` (distinct other entities seen with ``E`` so far).
+
+    ``include_raw=True`` also passes through the observable raw columns when present (``geo_km``, ``session_sec``,
+    ``category``, ``legacy_score`` and the categorical ``event_type`` and ``counterparty_type`` as integer codes), never
+    ground truth. A practitioner would feed these to the model; the default leaves them out.
     """
     if len(df) == 0:
         raise ValueError("cannot build features for an empty frame")
@@ -125,6 +139,13 @@ def build_features(
             stats["known_fraud"] = _known_fraud(c, t, t0, np.where(code >= 0, obs, np.nan), ltime)  # pyright: ignore[reportArgumentType]
         for name, v in stats.items():
             cols[f"{e}_{name}"] = np.where(code >= 0, v, np.nan)
+    if include_raw:
+        for c in ("geo_km", "session_sec", "category", "legacy_score"):
+            if c in df.columns:
+                cols[c] = df[c].to_numpy("float64")
+        for c in ("event_type", "counterparty_type"):
+            if c in df.columns:
+                cols[f"{c}_code"] = pd.Categorical(df[c]).codes.astype("float64")
     if pair_features:
         for e, o in itertools.permutations(entities, 2):
             v = _distinct_other(codes[e], codes[o], t, t0, span)

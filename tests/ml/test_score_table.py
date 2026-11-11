@@ -26,7 +26,7 @@ def test_table_is_reproducible_byte_for_byte(st):
     t2, md2 = _render(st)
     assert md1 == md2
     assert t1.to_csv(float_format="%.6f") == t2.to_csv(float_format="%.6f")
-    assert len(t1) == 2 * (3 * 5 + 2)  # scenarios x (baselines x protocols + 2 legacy gradient-boosting rows)
+    assert len(t1) == 2 * (4 * 5 + 2)  # scenarios x (baselines x protocols + 2 legacy gradient-boosting rows)
     assert "score_us" not in md1 and "timestamp" not in md1.lower()
 
 

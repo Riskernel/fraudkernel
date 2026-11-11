@@ -125,7 +125,7 @@ GAPS = """if R is not None:
     for sc in SCENARIOS:
         for label, HH in (("point-in-time + raw", H), ("raw columns only", HR)):
             h = HH[sc]
-            g = lambda k: f"{h['gaps'][k]['mean']:+.2f}" + (" (interval includes 0)" if h["gaps"][k]["crosses_zero"] else f" [{h['gaps'][k]['lo']:+.2f}, {h['gaps'][k]['hi']:+.2f}]")
+            g = lambda k, h=h: f"{h['gaps'][k]['mean']:+.2f}" + (" (interval includes 0)" if h["gaps"][k]["crosses_zero"] else f" [{h['gaps'][k]['lo']:+.2f}, {h['gaps'][k]['hi']:+.2f}]")
             rows.append(f"| `{sc}` | {label} | {f(h['recall_honest'])} | {f(h['recall_matured'])} | {f(h['recall_oracle'])} | {f(h['recall_naive'])} | {g('label_delay')} | {g('naive_vs_honest')} |")
     display(Markdown("**The same protocols with two feature sets**, so no gap rests on one baseline. `raw columns only` has no rolling windows and no label feature:\\n\\n" + "\\n".join(rows)))"""
 

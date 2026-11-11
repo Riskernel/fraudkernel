@@ -40,7 +40,7 @@ Fraud teams ask a language model for rules all the time. The risk is not the pro
 | **Start here** | `fraudkernel.algogen.run_gate`, [notebook R1](notebooks/algogen_r1_rule_proposer.ipynb) |
 
 **Measured, plainly.** The gate's precision floor counts alerted cases and accounts, not events: one card-testing burst is about
-30 events but one trial. With that bound, in the recorded run the model had 0 of 8 rules admitted, the enumerator 1 of 8 (a device with at
+30 events but one trial. With that bound, in the recorded run the model had 1 of 8 rules admitted (a device with a fraud label in the trailing 30 days and amount at least 50), the enumerator 1 of 8 (a device with at
 least two fraud labels in the trailing 30 days), the scripted bad proposer 0 of 6. A first version of the gate counted events and admitted 3 of the enumerator's 8 and 1 of
 the bad proposer's 6 (a thin-band overfit); those admissions did not survive the case-level bound. The model's rules also lost on
 the plain numbers, and part of the reason is access: the enumerator read the labelled training rows, the model saw only summaries.

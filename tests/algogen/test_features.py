@@ -230,7 +230,7 @@ def test_day_grouped_bootstrap_is_wider_than_the_event_bootstrap_when_fraud_is_b
 
 def test_guard_keeps_a_proposal_that_restores_a_dropped_informative_feature(frame):
     df = frame
-    drop = lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior")  # noqa: E731
+    drop = lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior") or "known_fraud" in c  # noqa: E731
     full = run_feature_guard(df, {"grid": grid_feature_proposer}, n_boot=300)
     ctrl = run_feature_guard(df, {"grid": grid_feature_proposer}, n_boot=300, drop_from_baseline=drop)
     assert ctrl.base_ap < full.base_ap  # the dropped family really carried signal

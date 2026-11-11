@@ -114,7 +114,7 @@ s = report.summary()
 for name in s.index:
     row = s.loc[name]
     refused = int(row.rejected_grammar + row.rejected_forbidden)
-    assert int(row.admitted) == {"llm (recorded)": 0, "enumerator": 1, "scripted bad": 0}[name], "the closing text below quotes these counts; update it if the gate or the recording changes"
+    assert int(row.admitted) == {"llm (recorded)": 1, "enumerator": 1, "scripted bad": 0}[name], "the closing text below quotes these counts; update it if the gate or the recording changes"
     print(f"{name:16s} proposed {int(row.proposed)}, refused before testing {refused}, "
           f"admitted {int(row.admitted)}; admitted rules together alert {int(row.union_alerts)} times "
           f"with precision {row.union_precision:.2f} and recall {row.union_recall:.2f}")
@@ -139,7 +139,7 @@ ok[["rule", "test_alerts", "test_precision", "wilson_low", "p_adjusted"]].round(
         """
 Read it plainly. Every proposer was judged by the same code on the same held-out window, and the gate's precision floor counts
 alerted cases and accounts, not events (one card-testing burst is about 30 events but one trial). In this recording, in this one world,
-**the recorded model had 0 of 8 rules admitted, the enumerator 1 of 8 (`device_id_known_fraud >= 2`, a device that already has two fraud labels in the trailing 30 days) and the scripted bad proposer 0 of 6**. An earlier version of the gate counted events and admitted 3 of the enumerator's 8 rules and 1 of the bad proposer's 6; once
+**the recorded model had 1 of 8 rules admitted (`device_id_known_fraud >= 1 AND amount >= 50`), the enumerator 1 of 8 (`device_id_known_fraud >= 2`; both use the count of fraud labels a device has collected in the trailing 30 days) and the scripted bad proposer 0 of 6**. An earlier version of the gate counted events and admitted 3 of the enumerator's 8 rules and 1 of the bad proposer's 6; once
 the bound was computed over cases those admissions did not survive, which is the point of the correction. The scripted thin-band
 overfit (log_amount, precision 1.00 on 34 test alerts) fails on the adjusted p-value, and the leaks are refused by name. That 34
 alerts are mostly a few card-testing bursts is why they count for little. The result is the finding, not a hedge, and it is one

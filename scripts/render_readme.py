@@ -60,8 +60,14 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
     cnp_case = cnp["unit_gaps"]["case_recall"]["naive_vs_honest"]
     big = max(scs, key=lambda sc: h[sc]["gaps"]["label_delay"]["mean"])  # call out the largest label-delay cell, not a null
     hr = results.get("headline_raw")
+    ties = [
+        sc
+        for sc in scs
+        if sc != big and round(h[sc]["gaps"]["label_delay"]["mean"], 2) == round(h[big]["gaps"]["label_delay"]["mean"], 2)
+    ]
+    tie_note = f", tied at two decimals with `{ties[0]}`" if ties else ", the largest of the four"
     raw_sentence = (
-        f"With label-derived point-in-time features the `creditcard.csv` habit adds {_gap(cnp['gaps']['naive_vs_honest'], True)} in "
+        f"With point-in-time features (rolling windows plus a known-fraud label count) the `creditcard.csv` habit adds {_gap(cnp['gaps']['naive_vs_honest'], True)} in "
         f"`cnp_card_testing` and {_gap(h['ato_payout_change']['gaps']['naive_vs_honest'], True)} in `ato_payout_change`; with the raw observable "
         f"columns only it adds {_gap(hr['cnp_card_testing']['gaps']['naive_vs_honest'], True)} and "
         f"{_gap(hr['ato_payout_change']['gaps']['naive_vs_honest'], True)}, so the effect follows the feature set. "
@@ -77,7 +83,7 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
         f"{_ms(cnp['recall_oracle'])} ({cnp['test_cases']['mean']:.0f} cases per window on average). The `creditcard.csv` habit "
         f"(future neighbours in training, final labels) adds {_gap(cnp['gaps']['naive_vs_honest'], True)} at the event level and "
         f"{_gap(cnp_case, True)} at the case level (share of fraud cases with at least one alert). "
-        f"Label delay alone costs {_gap(h[big]['gaps']['label_delay'], True)} at the event level in `{big}`, the largest mean of the four. {raw_sentence}Intervals are per cell and "
+        f"Label delay alone costs {_gap(h[big]['gaps']['label_delay'], True)} at the event level in `{big}`{tie_note}. {raw_sentence}Intervals are per cell and "
         "uncorrected for the number of cells; where one includes 0 the table says so. "
         f"Honest AUC runs from {min(h[sc]['auc_honest']['mean'] for sc in scs):.3f} to "
         f"{max(h[sc]['auc_honest']['mean'] for sc in scs):.3f}, and it does not rank the worlds the way recall at the queue does. "

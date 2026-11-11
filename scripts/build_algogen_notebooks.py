@@ -114,7 +114,7 @@ s = report.summary()
 for name in s.index:
     row = s.loc[name]
     refused = int(row.rejected_grammar + row.rejected_forbidden)
-    assert int(row.admitted) == 0, "the closing text below says no rule was admitted; update it if the gate or the recording changes"
+    assert int(row.admitted) == {"llm (recorded)": 0, "enumerator": 1, "scripted bad": 0}[name], "the closing text below quotes these counts; update it if the gate or the recording changes"
     print(f"{name:16s} proposed {int(row.proposed)}, refused before testing {refused}, "
           f"admitted {int(row.admitted)}; admitted rules together alert {int(row.union_alerts)} times "
           f"with precision {row.union_precision:.2f} and recall {row.union_recall:.2f}")
@@ -139,8 +139,7 @@ ok[["rule", "test_alerts", "test_precision", "wilson_low", "p_adjusted"]].round(
         """
 Read it plainly. Every proposer was judged by the same code on the same held-out window, and the gate's precision floor counts
 alerted cases and accounts, not events (one card-testing burst is about 30 events but one trial). In this recording, in this one world,
-**none of the three proposers had a rule admitted**: the recorded model 0 of 8, the enumerator 0 of 8, the scripted bad proposer
-0 of 6. An earlier version of the gate counted events and admitted 3 of the enumerator's 8 rules and 1 of the bad proposer's 6; once
+**the recorded model had 0 of 8 rules admitted, the enumerator 1 of 8 (`device_id_known_fraud >= 2`, a device that already has two fraud labels in the trailing 30 days) and the scripted bad proposer 0 of 6**. An earlier version of the gate counted events and admitted 3 of the enumerator's 8 rules and 1 of the bad proposer's 6; once
 the bound was computed over cases those admissions did not survive, which is the point of the correction. The scripted thin-band
 overfit (log_amount, precision 1.00 on 34 test alerts) fails on the adjusted p-value, and the leaks are refused by name. That 34
 alerts are mostly a few card-testing bursts is why they count for little. The result is the finding, not a hedge, and it is one
@@ -244,13 +243,13 @@ kept[["proposer", "spec", "lift", "lift_low", "lift_high"]].round(4)
     md("""
 ## 4. A positive control: the guard can say yes
 
-Remove a known-useful family of features (every rolling count and dollar total) from the baseline, let grid search propose
+Remove a known-useful family of features (every rolling count and dollar total, and the trailing-window known-fraud counts) from the baseline, let grid search propose
 features again, and the guard keeps the ones that restore the signal. If it never kept anything, section 2 would be uninformative.
 """),
     code("""
 control = run_feature_guard(
     world, {"grid search, velocity features removed": grid_feature_proposer},
-    drop_from_baseline=lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior"),
+    drop_from_baseline=lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior") or "known_fraud" in c,
 )
 print(f"baseline without velocity features: average precision {control.base_ap:.3f}")
 control.table[["name", "spec", "status", "lift", "lift_low", "lift_high"]].round(3)
@@ -266,7 +265,7 @@ rolling 24-hour event count). Whether it does is printed below, not assumed.
 """),
     code("""
 planted = {"name": "planted_account_cnt_24h", "entity": "account_id", "agg": "count", "window": "24h"}
-drop_fn = lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior")
+drop_fn = lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior") or "known_fraud" in c
 check = run_feature_guard(world, {"planted: account 24h count": lambda ctx: [planted]}, drop_from_baseline=drop_fn)
 display(check.table[["name", "spec", "status", "lift", "lift_low", "lift_high"]].round(4))
 row = check.table.iloc[0]
@@ -276,9 +275,9 @@ if row.status != "kept":
 """),
     md(
         """
-**What this demo shows.** The table above is the result, read plainly: of the 18 proposals one was kept, and it came from grid search;
-none of the recorded model's six was kept. A kept count of zero for the model is a finding about this world, one base model and one recording; it
-is not evidence that proposed features never help. The lift is the mean over three model fits; the interval resamples whole test
+**What this demo shows.** The table above is the result, read plainly: of the 18 proposals one was kept, and it came from the recorded model
+(a 24-hour geo-distance sum per account, weakly: the lower bound of its interval sits barely above zero); grid search kept none of its six.
+One keep in 18 proposals is a finding about this world, one base model and one recording, not a rate. The lift is the mean over three model fits; the interval resamples whole test
 days and draws one of the three fitted models per resample, with 2,000 resamples so the Bonferroni tail still holds several
 draws. Section 4 is the positive control: a case where the right answer is "keep". The planted-feature check under it is weaker: its lift estimate is positive but the interval includes zero, so the guard says `no_lift` at this test size. The control shows the guard can say yes, not that it recovers a specific known feature.
 

@@ -40,8 +40,8 @@ Fraud teams ask a language model for rules all the time. The risk is not the pro
 | **Start here** | `fraudkernel.algogen.run_gate`, [notebook R1](notebooks/algogen_r1_rule_proposer.ipynb) |
 
 **Measured, plainly.** The gate's precision floor counts alerted cases and accounts, not events: one card-testing burst is about
-30 events but one trial. With that bound, in the recorded run no proposer had a rule admitted: the model 0 of 8, the enumerator
-0 of 8, the scripted bad proposer 0 of 6. A first version of the gate counted events and admitted 3 of the enumerator's 8 and 1 of
+30 events but one trial. With that bound, in the recorded run the model had 0 of 8 rules admitted, the enumerator 1 of 8 (a device with at
+least two fraud labels in the trailing 30 days), the scripted bad proposer 0 of 6. A first version of the gate counted events and admitted 3 of the enumerator's 8 and 1 of
 the bad proposer's 6 (a thin-band overfit); those admissions did not survive the case-level bound. The model's rules also lost on
 the plain numbers, and part of the reason is access: the enumerator read the labelled training rows, the model saw only summaries.
 The counts come from the notebook output.
@@ -62,12 +62,12 @@ wonderful while production disappoints.
 | **Code decides** | validate against a closed grammar; compile using only strictly earlier events; prove it by rewriting the future and shuffling every label; keep the feature only if its honest-split lift has a confidence interval above zero |
 | **Start here** | `fraudkernel.algogen.run_feature_guard`, [notebook R2](notebooks/algogen_r2_feature_proposer.ipynb) |
 
-**Measured, plainly.** In the recorded run none of the model's six feature proposals was kept; grid search kept one of its six
-(weakly, its interval's lower bound sits barely above zero). The lift is the mean over three model fits, and the interval resamples
+**Measured, plainly.** In the recorded run one of the model's six feature proposals was kept (a 24-hour geo-distance sum per account; weakly, its
+interval's lower bound sits barely above zero) and grid search kept none of its six. The lift is the mean over three model fits, and the interval resamples
 whole test days (fraud arrives in bursts) and draws one of the three fitted models per resample, with 2,000 resamples so the
 Bonferroni tail holds several draws. A **positive control** shows the guard can say yes: with the rolling count and dollar-total
-family removed from the baseline (average precision falls from 0.346 to 0.106), grid search proposes features that restore the
-signal and the guard keeps 4 of the 6. A planted-signal check is weaker: when one proposer proposes exactly one of the removed features (the account's 24-hour event count), its lift estimate is positive (+0.033) but the interval includes zero, so the guard returns `no_lift` at this test size; the control shows the guard can say yes, not that it recovers a specific known feature. A feature that takes one value on every row (the recorded model's `referrer_id` sum in this world) gets its own status, `constant`, instead of `no_lift`. The numbers are in the notebook output; the test is `tests/algogen/test_features.py`.
+family and the known-fraud counts removed from the baseline (average precision falls from 0.328 to 0.147), grid search proposes features that restore the
+signal and the guard keeps 2 of the 6. A planted-signal check is weaker: when one proposer proposes exactly one of the removed features (the account's 24-hour event count), its lift estimate is positive (+0.014) but the interval includes zero, so the guard returns `no_lift` at this test size; the control shows the guard can say yes, not that it recovers a specific known feature. A feature that takes one value on every row (the recorded model's `referrer_id` sum in this world) gets its own status, `constant`, instead of `no_lift`. The numbers are in the notebook output; the test is `tests/algogen/test_features.py`.
 
 !!! limit "What this does not prove"
     The point-in-time proof is empirical: it catches reads that the tested cut points expose. One simulated world, one

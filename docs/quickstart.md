@@ -41,7 +41,7 @@ for the full run.
 ## From the command line
 
 ```bash
-fraudkernel simulate cnp_card_testing --seed 0 -o events.parquet
+fraudkernel simulate cnp_card_testing --seed 0 -o events   # writes events/cnp_card_testing_seed0.parquet and a .json sidecar
 fraudkernel audit scores.parquet -o report.html      # your own scores, labels and times; runs locally
 # audit a simulated file (its old rule score is `legacy_score`, its late label is `observed_label`):
 fraudkernel simulate app_scam_mules -o sim

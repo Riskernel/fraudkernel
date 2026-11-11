@@ -79,7 +79,7 @@ def _job(args: tuple[str, int, int | None]) -> list[dict[str, Any]]:
     Xtr, Xte = task.features(include_raw=True)
     rows = []
     for name in MODELS:
-        r = bench.score(scenario, seed, _fit_score(name, task, Xtr, Xte), n_events=n_events)
+        r = bench.score(scenario, seed, _fit_score(name, task, Xtr, Xte), n_events=n_events, ci=False)  # estimates only
         row = {"scenario": scenario, "seed": seed, "model": name, "test_fraud": r["test_fraud"], "test_cases": r["test_cases"],
                "dollars_stoppable": r["dollars_stoppable"]}  # fmt: skip
         row.update({m: r[m]["estimate"] for m in METRICS})

@@ -215,3 +215,21 @@ def test_adversarial_validation_auc_stays_below_the_pre_fix_value():
     res = av.measure("cnp_card_testing", 3, 300_000)
     assert res["n_events"] == 300_000
     assert res["adversarial_auc"] < 0.95, f"train/test AUC {res['adversarial_auc']}: features carry world time again"
+
+
+def test_bench_score_without_ci_keeps_the_point_estimates():
+    """``ci=False`` only skips the bootstrap; every estimate equals the full call's."""
+    import numpy as np
+
+    from fraudkernel import bench
+
+    task = bench.load("cnp_card_testing", 0, n_events=20_000)
+    s = np.random.default_rng(0).random(len(task.test))
+    full = bench.score("cnp_card_testing", 0, s, n_events=20_000)
+    fast = bench.score("cnp_card_testing", 0, s, n_events=20_000, ci=False)
+    for m in ("recall_at_budget", "dollar_recall", "pr_auc", "case_recall"):
+        a, b = full[m]["estimate"], fast[m]["estimate"]
+        assert (np.isnan(a) and np.isnan(b)) or a == b, m
+        assert np.isnan(fast[m]["lo"]) and np.isnan(fast[m]["hi"])
+    a, b = fast["dollars_stoppable"], full["dollars_stoppable"]
+    assert (np.isnan(a) and np.isnan(b)) or a == b

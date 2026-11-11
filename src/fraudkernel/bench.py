@@ -153,12 +153,18 @@ def load(scenario: str, seed: int = 0, *, n_events: int | None = None) -> BenchT
 
 
 def score(
-    scenario: str, seed: int, scores: Sequence[float] | pd.Series | pd.DataFrame, *, n_events: int | None = None
+    scenario: str,
+    seed: int,
+    scores: Sequence[float] | pd.Series | pd.DataFrame,
+    *,
+    n_events: int | None = None,
+    ci: bool = True,
 ) -> dict[str, Any]:
     """Score a model on one task. ``scores`` is one value per ``task.test`` row, or a frame with ``event_id`` and ``score``.
 
     Returns each metric with a bootstrap interval that resamples whole fraud cases and accounts, plus ``test_fraud`` and
-    ``test_cases`` so you can see how little data the interval rests on.
+    ``test_cases`` so you can see how little data the interval rests on. ``ci=False`` skips the bootstrap (``lo`` and
+    ``hi`` are NaN) for a fast loop; the point estimates are the same either way.
     """
     df, sp = _world(scenario, seed, n_events)
     d_te = df.iloc[sp.test_idx]
@@ -188,7 +194,7 @@ def score(
 
     out: dict[str, Any] = {"version": VERSION, "scenario": scenario, "seed": seed, "test_rows": len(y), "test_fraud": int(y.sum()),  # noqa: E501
                            "test_cases": int(len(set(case[case >= 0].tolist())))}  # fmt: skip
-    kw = {"n_boot": 200, "seed": seed, "cluster": cluster}
+    kw = {"n_boot": 200 if ci else 0, "seed": seed, "cluster": cluster}
     out["recall_at_budget"] = bootstrap_ci(lambda yy, ss: M.recall_at_budget(yy, ss, b), y, arr, **kw)
     out["dollar_recall"] = bootstrap_ci(lambda yy, ss, ll: M.dollar_recall(yy, ss, ll, b), y, arr, loss, **kw)
     out["pr_auc"] = bootstrap_ci(M.pr_auc, y, arr, **kw)

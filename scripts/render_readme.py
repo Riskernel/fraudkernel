@@ -61,7 +61,10 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
     big = max(scs, key=lambda sc: h[sc]["gaps"]["label_delay"]["mean"])  # call out the largest label-delay cell, not a null
     hr = results.get("headline_raw")
     raw_sentence = (
-        f"With the raw observable columns only the same gap in `cnp_card_testing` is {_gap(hr['cnp_card_testing']['gaps']['naive_vs_honest'], True)}. "
+        f"With label-derived point-in-time features the `creditcard.csv` habit adds {_gap(cnp['gaps']['naive_vs_honest'], True)} in "
+        f"`cnp_card_testing` and {_gap(h['ato_payout_change']['gaps']['naive_vs_honest'], True)} in `ato_payout_change`; with the raw observable "
+        f"columns only it adds {_gap(hr['cnp_card_testing']['gaps']['naive_vs_honest'], True)} and "
+        f"{_gap(hr['ato_payout_change']['gaps']['naive_vs_honest'], True)}, so the effect follows the feature set. "
         if hr
         else ""
     )
@@ -116,6 +119,7 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
         rows3 = [
             f"| `{sc}` | {_ms(hr[sc]['recall_honest'])} | {_ms(hr[sc]['recall_matured'])} | {_ms(hr[sc]['recall_oracle'])} | "
             f"{_ms(hr[sc]['recall_naive'])} | {_gap(hr[sc]['gaps']['label_delay'])} | {_gap(hr[sc]['gaps']['naive_vs_honest'])} | "
+            f"{_gap(hr[sc]['unit_gaps']['dollar_recall']['naive_vs_honest'])} | "
             f"{_gap(h[sc]['gaps']['naive_vs_honest'])} |"
             for sc in scs
         ]
@@ -125,8 +129,8 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
                 f"one feature set. Event recall@{pct}, mean ± sd over {n_seeds} seeds:",
                 "",
                 "| scenario | raw-only honest | matured labels | oracle labels | naive random | label delay (matured minus honest) "
-                "| naive minus honest | naive minus honest, point-in-time model (table above) |",
-                "|---|---|---|---|---|---|---|---|",
+                "| naive minus honest | dollar recall, naive minus honest | naive minus honest, point-in-time model (table above) |",
+                "|---|---|---|---|---|---|---|---|---|",
                 *rows3,
             ]
         )

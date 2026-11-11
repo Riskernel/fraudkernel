@@ -118,7 +118,8 @@ GAPS = """if R is not None:
     display(Markdown(
         f"**What this says.** In {len(clear)} of {2 * len(SCENARIOS)} (scenario, gap) cells the model that sees more (matured labels, or future neighbours) beats the honest one with an interval that excludes zero; "
         f"in {len(unclear)} the interval includes zero, so the data does not support a direction. The effect is world-dependent: it is largest where fraud arrives in a few short campaigns, "
-        "and the number of fraud cases in a test window is small (last column above), so a single world is a noisy witness."
+        "and the number of fraud cases in a test window is small (last column above), so a single world is a noisy witness. "
+        "These gaps are for the point-in-time model with a label-derived feature; the raw-columns-only model below shows much smaller gaps, so read them as a property of the feature set as well as the world."
     ))
     HR = R["headline_raw"]
     rows = ["| scenario | model | honest | matured_labels | oracle | naive_random | label delay | naive minus honest |", "|---|---|---|---|---|---|---|---|"]

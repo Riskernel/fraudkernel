@@ -92,10 +92,10 @@ def build_table(
 
 
 def _job(args: tuple[str, int, int, float, bool, bool]) -> pd.DataFrame:
-    import fraudkernel
-
     import os
     from pathlib import Path
+
+    import fraudkernel
 
     scenario, seed, n_events, budget, legacy, ablation = args
     # Optional resume cache (FK_JOB_CACHE=<dir>): a finished job is saved and reused, so a long run that is killed

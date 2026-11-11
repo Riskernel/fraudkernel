@@ -75,6 +75,16 @@ def _job(args: tuple[str, int, int | None]) -> list[dict[str, Any]]:
     from fraudkernel import bench
 
     scenario, seed, n_events = args
+    # Optional resume cache (FK_JOB_CACHE=<dir>): a finished job is saved and reused, so a killed run restarts where it
+    # stopped. The rows are the same either way; the cache only skips recomputation.
+    import os
+    import pickle
+    from pathlib import Path
+
+    cache_dir = os.environ.get("FK_JOB_CACHE")
+    cached = Path(cache_dir) / f"bench_{scenario}_s{seed}_n{n_events}.pkl" if cache_dir else None
+    if cached is not None and cached.exists():
+        return pickle.loads(cached.read_bytes())
     task = bench.load(scenario, seed, n_events=n_events)
     Xtr, Xte = task.features(include_raw=True)
     rows = []
@@ -84,6 +94,11 @@ def _job(args: tuple[str, int, int | None]) -> list[dict[str, Any]]:
                "dollars_stoppable": r["dollars_stoppable"]}  # fmt: skip
         row.update({m: r[m]["estimate"] for m in METRICS})
         rows.append(row)
+    if cached is not None:
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cached.with_suffix(".tmp")
+        tmp.write_bytes(pickle.dumps(rows))
+        tmp.replace(cached)
     return rows
 
 

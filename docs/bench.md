@@ -23,11 +23,12 @@ print(bench.score("cnp_card_testing", 0, scores))
 `train` and `test` hold only observable columns. `task.labels` holds the labels that had arrived by the cutoff (none belongs to a test row, so a plain
 `event_id` join onto `task.test` returns nothing). `task.label_stream` is the whole label feed through the end of the world, with arrival times, and
 `task.features()` builds the repo's own point-in-time features from it, so the baseline runs unchanged. `label_stream` contains the label of every test row that ever gets one:
-joining it to the row it labels is a leak (it scored recall@1% 0.87 on `ato_payout_change` seed 0 in a round-3 review, against 0.55 for the best reference model). Use
+joining it to the row it labels is a leak: a model fed the test rows' own labels looks far better than any honest model. Use
 `task.labels_before(t)` (labels that arrived strictly before `t`) or `task.attach_labels(rows)` (each row's own label only if it arrived before the row, which for real rows is never), which apply the arrival-time rule.
 
-Reproducibility: report with LightGBM `n_jobs=1` (or `deterministic=True, force_row_wise=True`), as the reference script does. The same inputs gave different scores with 6 and 8 threads in a round-3 review.
-A full run is not a quick loop: building the point-in-time features for one task took about a minute and 4 GB of memory on one box CPU, so all 40 tasks take on the order of an hour; `bench.evaluate(fit_score, scenarios=[...], seeds=[0, 1, 2])` is the quick path (quick scores are not the spec). This is an honour-system yardstick: the simulator is open, so `fraudkernel.make(scenario, seed)` returns the truth,
+Reproducibility: report with LightGBM `n_jobs=1` (or `deterministic=True, force_row_wise=True`), as the reference script does; multithreaded
+LightGBM can return different scores for the same inputs at different thread counts.
+A full run is not a quick loop: building the point-in-time features for a 2,000,000-event task takes minutes and several GB of memory, and scoring adds more (both grow with load on the machine; this repo does not publish a timing table), so all 40 tasks take hours; `bench.evaluate(fit_score, scenarios=[...], seeds=[0, 1, 2])` is the quick path (quick scores are not the spec). This is an honour-system yardstick: the simulator is open, so `fraudkernel.make(scenario, seed)` returns the truth,
 which is what `score()` joins to; do not train on it. Identifiers are fair game as identities, not as ordinal values (their numbers are a
 seeded permutation, `sim/core.py::_permute_ids`). Any change to the spec changes the version string. `bench.spec()` returns the spec.
 

@@ -67,6 +67,14 @@ GAPS = [
 HERE = Path(__file__).resolve().parent
 
 
+def _sync_packaged() -> None:
+    spec = importlib.util.spec_from_file_location("sync_packaged_results", HERE / "sync_packaged_results.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.sync()
+
+
 def _load_score_table():
     spec = importlib.util.spec_from_file_location("score_table", HERE / "score_table.py")
     assert spec and spec.loader
@@ -153,6 +161,44 @@ def headline(per_seed: pd.DataFrame, budget: float, baseline: str = HEADLINE_BAS
     return out
 
 
+def ablation(per_seed: pd.DataFrame, budget: float) -> dict[str, Any]:
+    """Which feature family carries the naive-minus-honest gap: the point-in-time model with and without ``*_known_fraud``.
+
+    Same seeds, same test rows, same model and settings; only the label-count columns differ. Reports, per scenario and
+    metric, the naive-minus-honest gap of the full model, the gap without the label-count columns, and the seed-paired
+    drop between the two (full minus ablated; positive means the label-count columns carry that much of the gap).
+    """
+    ABLATION_BASELINE = _load_score_table().ABLATION_BASELINE  # noqa: N806
+
+    out: dict[str, Any] = {
+        "model": ABLATION_BASELINE,
+        "description": "the point-in-time gradient boosting without the *_known_fraud columns; honest_time and naive_random only",
+        "scenarios": {},
+    }
+    if (per_seed.baseline == ABLATION_BASELINE).sum() == 0:
+        return out
+    for sc in HEADLINE_SCENARIOS:
+        row: dict[str, Any] = {}
+        for mkey, mname in (("recall_at_budget", "recall"), ("dollar_recall", "dollar_recall")):
+            gap = {}
+            for label, base in (("full", HEADLINE_BASELINE), ("without_known_fraud", ABLATION_BASELINE)):
+                d = per_seed[(per_seed.scenario == sc) & (per_seed.baseline == base)]
+                na = d[d.protocol == "naive_random"].sort_values("seed")[mkey].to_numpy()
+                ho = d[d.protocol == "honest_time"].sort_values("seed")[mkey].to_numpy()
+                gap[label] = _paired(na, ho)
+                gap[f"honest_{label}"] = _spread(ho)
+            gs = {lab: gap[lab] for lab in ("full", "without_known_fraud")}
+            diff = _paired(
+                np.asarray(gs["full"]["per_seed"], dtype="float64"),
+                np.asarray(gs["without_known_fraud"]["per_seed"], dtype="float64"),
+            )
+            gs["drop_in_gap"] = diff
+            gs["honest_full"], gs["honest_without_known_fraud"] = gap["honest_full"], gap["honest_without_known_fraud"]
+            row[f"naive_vs_honest_{mname}"] = gs
+        out["scenarios"][sc] = row
+    return out
+
+
 def legacy_headline(per_seed: pd.DataFrame) -> dict[str, dict[str, Any]]:
     """The older comparison (naive on a random 30% of all weeks, honest on the last 40%), kept as a secondary view."""
     g = per_seed[(per_seed.baseline == HEADLINE_BASELINE) & per_seed.protocol.str.startswith("legacy_")]
@@ -197,11 +243,16 @@ def backend() -> dict[str, str]:
 
 
 def build(
-    n_events: int, seeds: tuple[int, ...], budget: float = 0.01, scenarios: list[str] | None = None, legacy: bool = True
+    n_events: int,
+    seeds: tuple[int, ...],
+    budget: float = 0.01,
+    scenarios: list[str] | None = None,
+    legacy: bool = True,
+    with_ablation: bool = True,
 ) -> tuple[dict[str, Any], pd.DataFrame, pd.DataFrame]:
     st = _load_score_table()
     scenarios = scenarios or st.scenario_names()
-    per_seed, mean = st.build_table_seeds(scenarios, seeds, n_events, budget, legacy)
+    per_seed, mean = st.build_table_seeds(scenarios, seeds, n_events, budget, legacy, with_ablation)
     results = {
         "schema_version": SCHEMA_VERSION,
         "generator": "scripts/make_results.py",
@@ -216,6 +267,7 @@ def build(
         "headline_raw_model": RAW_BASELINE,
         "headline_raw": headline(per_seed, budget, RAW_BASELINE),
         "legacy_headline": legacy_headline(per_seed),
+        "ablation_no_known_fraud": ablation(per_seed, budget),
         "label_maturity": label_maturity(n_events),
         "score_table": [{k: _clean(v) for k, v in r.items()} for r in mean.to_dict("records")],
     }
@@ -229,10 +281,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--budget", type=float, default=0.01)
     ap.add_argument("--out", default="results")
     ap.add_argument("--scenarios", nargs="+", default=None, help="default: every scenario")
+    ap.add_argument("--no-ablation", action="store_true", help="skip the point-in-time-without-known_fraud ablation rows")
     ap.add_argument("--no-legacy", action="store_true", help="skip the older random-30%%-versus-last-40%% rows")
     a = ap.parse_args(argv)
 
-    results, mean, per_seed = build(a.n_events, tuple(a.seeds), a.budget, a.scenarios, not a.no_legacy)
+    results, mean, per_seed = build(a.n_events, tuple(a.seeds), a.budget, a.scenarios, not a.no_legacy, not a.no_ablation)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "results.json").write_text(json.dumps(results, indent=2, allow_nan=False) + "\n")
@@ -240,6 +293,8 @@ def main(argv: list[str] | None = None) -> None:
     mean.to_csv(out / "score_table.csv", index=False, float_format="%.6f")
     per_seed.to_csv(out / "per_seed.csv", index=False, float_format="%.6f")  # every row, so rendering never needs a refit
     (out / "score_table.md").write_text(st.render_markdown(mean, a.budget, a.n_events, a.seeds))
+    if out.resolve() == (HERE.parent / "results").resolve():  # the packaged copy is written by the script, never by hand
+        _sync_packaged()
     print(f"wrote {out / 'results.json'}, {out / 'score_table.csv'}, {out / 'score_table.md'}")
 
 

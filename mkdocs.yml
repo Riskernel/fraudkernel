@@ -29,6 +29,10 @@ theme:
     - search.highlight
 extra_css:
   - stylesheets/extra.css
+# Mermaid is self-hosted (docs/assets/js/mermaid, MIT). mkdocs-material fetches it from unpkg.com at view time unless a global
+# `mermaid` is already defined; this script defines it, so diagrams render with no network request.
+extra_javascript:
+  - assets/js/mermaid/mermaid.min.js
 extra:
   social:
     - icon: fontawesome/brands/github

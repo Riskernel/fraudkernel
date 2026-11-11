@@ -316,7 +316,7 @@ def run_gate(
     if test_end <= cutoff:
         raise ValueError("maturity_days leaves no test window; lower it or use a longer horizon")
     split = honest_split(df, cutoff=cutoff, test_end=test_end, schema=schema)
-    X = build_features(df, schema=schema, cumulative_counts=True)  # cassettes were recorded on these columns
+    X = build_features(df, schema=schema)
     fields = [c for c in X.columns if c not in FORBIDDEN_FIELDS and c not in protected]
     ctx = ProposerContext(X.iloc[split.train_idx], split.y_train, fields, k=k, seed=seed)
     Xt = X.iloc[split.test_idx]

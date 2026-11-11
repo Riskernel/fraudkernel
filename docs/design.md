@@ -212,12 +212,9 @@ families are now trailing 30-day counts, `TRAILING_WINDOW` in `features/pit.py`,
   `tests/ml/test_features_leakage.py` checks both families against a row-by-row reference and at the window edges.
 - `E_amt_ratio` (amount over the entity's prior mean) and `E_secs_since_prev` still look at the full history; they are ratios and
   gaps, not growing counts, and the drift guard in `tests/test_round4.py` covers every column.
-- `build_features(..., cumulative_counts=True)` restores the old since-world-start columns. The Algogen™ recipes' recorded
-  LLM responses (cassettes) quote the quantiles of those columns in their prompts, so the R1 and R2 recipes call it with the
-  flag until the cassettes are re-recorded (which is a paid run, not done here). Nothing else uses it.
 
 The window is a modelling choice made for stationarity, not tuned on any result. Reference scores in `results/bench_v1.md` and
-the README numbers must be regenerated after this change; they were produced with the cumulative columns.
+the README numbers must be regenerated after this change; they were produced with the since-world-start columns.
 
 ### 3.7 `credit_bust_out` and `refund_abuse`
 

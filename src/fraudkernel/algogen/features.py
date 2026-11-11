@@ -422,7 +422,7 @@ def run_feature_guard(
     if test_end <= cutoff:
         raise ValueError("maturity_days leaves no test window; lower it or use a longer horizon")
     split = honest_split(df, cutoff=cutoff, test_end=test_end, immature="negative", schema=schema)
-    X = build_features(df, schema=schema, cumulative_counts=True)  # cassettes were recorded on these columns
+    X = build_features(df, schema=schema)
     drop = (lambda c: c in set(drop_from_baseline)) if not callable(drop_from_baseline) else drop_from_baseline
     X = X[[c for c in X.columns if not drop(c)]]
     entities = schema.entity_columns(df)

@@ -29,7 +29,7 @@ def _codes(col: pd.Series) -> np.ndarray:
     return pd.factorize(col, sort=False)[0].astype("int64")  # -1 for missing
 
 
-def _group_stats(code, t, amt, t0, span, windows, cumulative=False):
+def _group_stats(code, t, amt, t0, span, windows):
     """Per-row prior-event stats within each entity group (strictly earlier events only)."""
     out: dict[str, np.ndarray] = {}
     key = code.astype("float64") * span + (t - t0)
@@ -42,8 +42,7 @@ def _group_stats(code, t, amt, t0, span, windows, cumulative=False):
     start = np.searchsorted(ks, code.astype("float64") * span, side="left")
     n_prior = hi - start  # all-time prior events: used by the ratio features below, never exposed as a column
     lo_trail = np.searchsorted(ks, key - TRAILING_WINDOW, side="left")
-    # trailing 30 days only, so it does not drift with world time (``cumulative=True`` is the legacy count since world start)
-    out["n_prior"] = (n_prior if cumulative else hi - lo_trail).astype("float64")
+    out["n_prior"] = (hi - lo_trail).astype("float64")  # trailing 30 days only, so it does not drift with world time
     out["secs_since_prev"] = np.where(n_prior > 0, t - ts[np.maximum(hi - 1, 0)], np.nan)
     tot = csum[hi] - csum[start]
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -78,7 +77,8 @@ def _known_fraud(code, t, t0, obs, ltime, window=KNOWN_FRAUD_WINDOW):
 def _distinct_other(code_e, code_o, t, t0, span):
     """Distinct ``o`` seen with entity ``e`` strictly before ``t``, since the world started.
 
-    Used by the Algogen™ feature grammar's ``all`` window. The ``E_distinct_<O>`` columns use ``_distinct_trailing``.
+    Used only by the Algogen™ feature grammar's ``distinct`` aggregation, whose window is ``all`` by definition. The
+    ``E_distinct_<O>`` columns of ``build_features`` use ``_distinct_trailing``.
     """
     valid = (code_e >= 0) & (code_o >= 0)
     first = (
@@ -131,7 +131,6 @@ def build_features(
     use_labels: bool = True,
     pair_features: bool = True,
     include_raw: bool = False,
-    cumulative_counts: bool = False,
 ) -> pd.DataFrame:
     """Return a point-in-time feature table aligned to ``df.index``.
 
@@ -148,11 +147,6 @@ def build_features(
     ``include_raw=True`` also passes through the observable raw columns when present (``geo_km``, ``session_sec``,
     ``category``, ``legacy_score`` and the categorical ``event_type`` and ``counterparty_type`` as integer codes), never
     ground truth. A practitioner would feed these to the model; the default leaves them out.
-
-    ``cumulative_counts=True`` restores the legacy ``E_n_prior`` and ``E_distinct_<O>`` counted since the world started. They
-    drift with world time, so a model should not train on them across a time split; the flag exists only so the Algogen™
-    recipes' recorded LLM responses (cassettes), whose prompts quote those columns' quantiles, keep replaying until they are
-    re-recorded.
     """
     if len(df) == 0:
         raise ValueError("cannot build features for an empty frame")
@@ -179,7 +173,7 @@ def build_features(
     ltime = to_seconds(df[schema.label_time]) if have_labels else None
     for e, code in codes.items():
         c = np.where(code >= 0, code, 0)
-        stats = _group_stats(c, t, amt, t0, span, windows, cumulative_counts)
+        stats = _group_stats(c, t, amt, t0, span, windows)
         if have_labels:
             stats["known_fraud"] = _known_fraud(c, t, t0, np.where(code >= 0, obs, np.nan), ltime)  # pyright: ignore[reportArgumentType]
         for name, v in stats.items():
@@ -193,6 +187,6 @@ def build_features(
                 cols[f"{c}_code"] = pd.Categorical(df[c]).codes.astype("float64")
     if pair_features:
         for e, o in itertools.permutations(entities, 2):
-            v = (_distinct_other if cumulative_counts else _distinct_trailing)(codes[e], codes[o], t, t0, span)
+            v = _distinct_trailing(codes[e], codes[o], t, t0, span)
             cols[f"{e}_distinct_{o}"] = np.where(codes[e] >= 0, v, np.nan)
     return pd.DataFrame(cols, index=df.index)

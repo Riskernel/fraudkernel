@@ -249,7 +249,7 @@ features again, and the guard keeps the ones that restore the signal. If it neve
     code("""
 control = run_feature_guard(
     world, {"grid search, velocity features removed": grid_feature_proposer},
-    drop_from_baseline=lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior") or "known_fraud" in c,
+    drop_from_baseline=lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior") or "_distinct_" in c or "known_fraud" in c,
 )
 print(f"baseline without velocity features: average precision {control.base_ap:.3f}")
 control.table[["name", "spec", "status", "lift", "lift_low", "lift_high"]].round(3)
@@ -265,7 +265,7 @@ rolling 24-hour event count). Whether it does is printed below, not assumed.
 """),
     code("""
 planted = {"name": "planted_account_cnt_24h", "entity": "account_id", "agg": "count", "window": "24h"}
-drop_fn = lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior") or "known_fraud" in c
+drop_fn = lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior") or "_distinct_" in c or "known_fraud" in c
 check = run_feature_guard(world, {"planted: account 24h count": lambda ctx: [planted]}, drop_from_baseline=drop_fn)
 display(check.table[["name", "spec", "status", "lift", "lift_low", "lift_high"]].round(4))
 row = check.table.iloc[0]

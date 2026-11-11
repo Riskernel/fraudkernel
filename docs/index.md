@@ -12,7 +12,7 @@ hide:
 ![fraudkernel](assets/brand/wordmark.svg#only-light){ width=360 }
 ![fraudkernel](assets/brand/wordmark-dark.svg#only-dark){ width=360 }
 
-**Your fraud model's score depends on what it was allowed to see in training. In production, the labels arrive weeks late.**
+**Alert-queue recall depends on what the model saw in training: the random-split gap is large in two of four worlds on point-in-time features and near zero on raw columns, case recall is at its ceiling in all four so it cannot show a gap, and only label noise stays large on both (one of four).**
 { .lead }
 
 </div>

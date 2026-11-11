@@ -32,10 +32,26 @@ APP, CNP, ATO, PROMO = "app_scam_mules", "cnp_card_testing", "ato_payout_change"
 # were chosen to reproduce the existing wording; moving them changes the tagline, so change them only on purpose.
 LARGE_GAP = 0.05
 NEAR_ZERO_GAP = 0.015
+# Honest case-level recall at or above this is a ceiling: nearly every case is caught either way, so a protocol cannot move it.
+CASE_CEILING = 0.97
+TAGLINE_OPEN = "Alert-queue recall depends on what the model saw in training: "
 TAGLINE_RE = re.compile(
-    r"^\*\*A fraud model's recall at your alert queue depends on what it was allowed to see in training\..*\*\*$", re.M
-)
-_NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten"}
+    r"^\*\*(?:A fraud model's recall|Recall at your alert queue|Alert-queue recall).*\*\*$", re.M
+)  # older wordings too
+LEAD_RE = re.compile(r"^\*\*[^\n]*\*\*(?=\n\{ \.lead \})", re.M)
+_NUMBER_WORDS = {
+    0: "none",
+    1: "one",
+    2: "two",
+    3: "three",
+    4: "four",
+    5: "five",
+    6: "six",
+    7: "seven",
+    8: "eight",
+    9: "nine",
+    10: "ten",
+}
 _RANK = {"near zero": 0, "small": 1, "large": 2}
 
 
@@ -54,39 +70,62 @@ def _levels(block: dict, scs: list[str], unit: str) -> list[str]:
     return [gap_level(block[sc]["unit_gaps"][key]["naive_vs_honest"]) for sc in scs]
 
 
-def _count(n: int, total: int, first: bool) -> str:
-    return f"{_NUMBER_WORDS[n]} of the {_NUMBER_WORDS[total]} simulated worlds" if first else _NUMBER_WORDS[n]
+def _noise_levels(block: dict, scs: list[str]) -> list[str]:
+    """Per-world level of the label-noise gap (oracle labels minus matured labels), same thresholds."""
+    return [gap_level(block[sc]["gaps"]["label_noise"]) for sc in scs]
 
 
-def _scope(levels: list[str], unit: str, first: bool = False, bare: bool = False) -> str:
-    """ "large for events in two of the four simulated worlds", or the worst level when no world is large."""
+def _of(n: int, total: int) -> str:
+    return f"{_NUMBER_WORDS[n]} of {_NUMBER_WORDS[total]}"
+
+
+def _scope(levels: list[str]) -> str:
+    """ "large in two of four worlds", or the worst level (it holds in every world) when no world is large."""
     n_large = levels.count("large")
     if n_large:
-        return f"large for {unit} in {_count(n_large, len(levels), first)}"
-    worst = max(levels, key=_RANK.__getitem__)
-    return worst if bare else f"{worst} for {unit}"
+        return f"large in {_of(n_large, len(levels))} worlds"
+    return max(levels, key=_RANK.__getitem__)
+
+
+def case_ceiling_worlds(results: dict) -> int:
+    """Worlds where honest case-level recall (point-in-time model) is at least CASE_CEILING."""
+    return sum(results["headline"][sc]["case_recall_honest"]["mean"] >= CASE_CEILING for sc in results["headline_scenarios"])
 
 
 def render_tagline(results: dict) -> str:
-    """The bold README tagline, with every "large / small / near zero" derived from results.json."""
+    """The bold README tagline: one sentence, every clause derived from results.json.
+
+    Clause 1: the naive-minus-honest event gap with point-in-time features and with raw columns only. Clause 2: the case-level
+    metric, called a ceiling (not "small") where honest case recall is at or above CASE_CEILING. Clause 3: which gaps stay
+    large under BOTH feature sets (naive minus honest, and the label-noise gap) and in how many worlds.
+    """
     scs = results["headline_scenarios"]
-    pit, raw = results["headline"], results["headline_raw"]
-    pe, pd_ = (_levels(pit, scs, u) for u in ("events", "dollars"))
-    re_, rd = (_levels(raw, scs, u) for u in ("events", "dollars"))
-    cases = _levels(pit, scs, "cases") + _levels(raw, scs, "cases")
-    n = _NUMBER_WORDS[len(scs)]
-    pit_text = f"the effect is {_scope(pe, 'events', first=True)} and {_scope(pd_, 'dollars')}"
-    if "large" in re_ + rd:
-        raw_text = f"it is {_scope(re_, 'events', first=True)} and {_scope(rd, 'dollars')}"
+    n = len(scs)
+    nw = _NUMBER_WORDS[n]
+    pit_e, raw_e = _levels(results["headline"], scs, "events"), _levels(results["headline_raw"], scs, "events")
+    pit_n, raw_n = _noise_levels(results["headline"], scs), _noise_levels(results["headline_raw"], scs)
+    ceil = case_ceiling_worlds(results)
+    if ceil:
+        where = f"all {nw}" if ceil == n else _of(ceil, n)
+        cases_text = f"case recall is at its ceiling in {where} so it cannot show a gap"
     else:
-        raw_text = (
-            f"it is {_scope(re_, 'events', bare=True)} for events and {_scope(rd, 'dollars', bare=True)} for dollars in all {n}"
-        )
-    cases_text = f"for whole cases it is {_scope(cases, 'cases', first=True, bare=True)} either way"
+        cases = _levels(results["headline"], scs, "cases") + _levels(results["headline_raw"], scs, "cases")
+        cases_text = f"the whole-case gap is {max(cases, key=_RANK.__getitem__)}"
+    both = [
+        ("the random-split gap", sum(a == b == "large" for a, b in zip(pit_e, raw_e, strict=True))),
+        ("label noise", sum(a == b == "large" for a, b in zip(pit_n, raw_n, strict=True))),
+    ]
+    both = [(name, k) for name, k in both if k]
+    if both:
+        if len(both) == 1:
+            survive = f"only {both[0][0]} stays large on both ({_of(both[0][1], n)})"
+        else:
+            survive = " and ".join(f"{name} in {_of(k, n)} worlds" for name, k in both) + " stay large on both"
+    else:
+        survive = "no gap stays large on both"
     return (
-        "**A fraud model's recall at your alert queue depends on what it was allowed to see in training. For a model with "
-        f"point-in-time features (rolling windows plus a known-fraud label count) {pit_text}; for a model on the raw "
-        f"observable columns only {raw_text}, and {cases_text}. Measure it on the same test rows.**"
+        f"**{TAGLINE_OPEN}the random-split gap is {_scope(pit_e)} on point-in-time features and "
+        f"{_scope(raw_e)} on raw columns, {cases_text}, and {survive}.**"
     )
 
 
@@ -110,6 +149,23 @@ def _gap(g: dict, paren: bool = False) -> str:
     signs = f"{g['n_positive']} of {g['n_seeds']} seeds positive"
     core = f"{g['mean']:+.2f}" + (" (interval includes 0)" if g["crosses_zero"] else f" [{g['lo']:+.2f}, {g['hi']:+.2f}]")
     return f"{core} ({signs})" if paren else f"{core}; {signs}"
+
+
+def render_ablation(results: dict) -> str:
+    """One sentence on which feature family carries the naive-minus-honest gap, from results["ablation_no_known_fraud"]."""
+    ab = results.get("ablation_no_known_fraud") or {}
+    scs = ab.get("scenarios") or {}
+    if not scs:
+        return ""
+    bits = []
+    for sc in results["headline_scenarios"]:
+        c = scs[sc]["naive_vs_honest_recall"]
+        bits.append(f"`{sc}` {c['full']['mean']:+.2f} to {c['without_known_fraud']['mean']:+.2f}")
+    return (
+        "Ablation (same seeds and test rows): taking the `*_known_fraud` label-count columns out of the point-in-time model moves "
+        "the naive-minus-honest event-recall gap (full model to ablated model) as follows: " + "; ".join(bits) + ". "
+        "Source: `ablation_no_known_fraud` in [results/results.json](results/results.json)."
+    )
 
 
 def render_block(results: dict, timing: dict, creditcard: dict | None = None) -> str:
@@ -161,14 +217,14 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
     rows = [
         f"| `{sc}` | {_ms(h[sc]['recall_honest'])} | {_ms(h[sc]['recall_matured'])} | {_ms(h[sc]['recall_oracle'])} | "
         f"{_ms(h[sc]['recall_naive'])} | {_ms(h[sc]['max_recall'])} | {_gap(h[sc]['gaps']['label_delay'])} | "
-        f"{_gap(h[sc]['gaps']['naive_vs_honest'])} |"
+        f"{_gap(h[sc]['gaps']['label_noise'])} | {_gap(h[sc]['gaps']['naive_vs_honest'])} |"
         for sc in scs
     ]
     table = "\n".join(
         [
             f"| scenario | event recall@{pct} honest | matured labels | oracle labels | naive random | max recall at {pct} "
-            "| label delay (matured minus honest) | naive minus honest |",
-            "|---|---|---|---|---|---|---|---|",
+            "| label delay (matured minus honest) | label noise (oracle minus matured) | naive minus honest |",
+            "|---|---|---|---|---|---|---|---|---|",
             *rows,
         ]
     )
@@ -194,7 +250,8 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
     if hr:
         rows3 = [
             f"| `{sc}` | {_ms(hr[sc]['recall_honest'])} | {_ms(hr[sc]['recall_matured'])} | {_ms(hr[sc]['recall_oracle'])} | "
-            f"{_ms(hr[sc]['recall_naive'])} | {_gap(hr[sc]['gaps']['label_delay'])} | {_gap(hr[sc]['gaps']['naive_vs_honest'])} | "
+            f"{_ms(hr[sc]['recall_naive'])} | {_gap(hr[sc]['gaps']['label_delay'])} | {_gap(hr[sc]['gaps']['label_noise'])} | "
+            f"{_gap(hr[sc]['gaps']['naive_vs_honest'])} | "
             f"{_gap(hr[sc]['unit_gaps']['dollar_recall']['naive_vs_honest'])} | "
             f"{_gap(h[sc]['gaps']['naive_vs_honest'])} |"
             for sc in scs
@@ -205,11 +262,16 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
                 f"one feature set. Event recall@{pct}, mean ± sd over {n_seeds} seeds:",
                 "",
                 "| scenario | raw-only honest | matured labels | oracle labels | naive random | label delay (matured minus honest) "
-                "| naive minus honest | dollar recall, naive minus honest | naive minus honest, point-in-time model (table above) |",
-                "|---|---|---|---|---|---|---|---|---|",
+                "| label noise (oracle minus matured) | naive minus honest | dollar recall, naive minus honest | naive minus honest, point-in-time model (table above) |",
+                "|---|---|---|---|---|---|---|---|---|---|",
                 *rows3,
             ]
         )
+    noise_note = (
+        "Label noise is the gap between training on ground truth (oracle) and on the final labels a team would have (matured): "
+        "what unreviewed and mislabelled fraud costs you. It is not a protocol to adopt, since nobody has oracle labels."
+    )
+    ablation_note = render_ablation(results)
     table_note = (
         f"Mean ± sd over {n_seeds} seeds, {events} events per scenario, {backend} on point-in-time plus raw observable "
         'features. "Gap" cells are seed-paired differences with a 95% interval across seeds and a sign count; the intervals are '
@@ -232,6 +294,8 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
         table,
         table2,
         *([table3] if table3 else []),
+        noise_note,
+        *([ablation_note] if ablation_note else []),
         table_note,
         speed,
     ]
@@ -324,6 +388,13 @@ def apply_block(text: str, start: str, end: str, block: str, name: str) -> str:
     return head + block + tail
 
 
+def apply_lead(text: str, tagline: str) -> str:
+    """Replace the bold lead sentence of docs/index.md (the line before ``{ .lead }``) with the generated tagline."""
+    if not LEAD_RE.search(text):
+        raise SystemExit("docs/index.md has no lead line before { .lead }")
+    return LEAD_RE.sub(lambda _m: tagline, text, count=1)
+
+
 def apply(readme: str, block: str, tagline: str | None = None) -> str:
     out = apply_block(readme, START, END, block, "README.md")
     if tagline is not None:
@@ -344,6 +415,7 @@ def main(argv: list[str] | None = None) -> int:
     creditcard = json.loads(cc_path.read_text()) if cc_path.exists() else None
     jobs = [
         (ROOT / "README.md", lambda t: apply(t, render_block(results, timing, creditcard), render_tagline(results))),
+        (ROOT / "docs" / "index.md", lambda t: apply_lead(t, render_tagline(results))),
         (
             ROOT / "docs" / "evaluation.md",
             lambda t: apply_block(t, S_START, S_END, render_sparkov(sparkov), "docs/evaluation.md"),

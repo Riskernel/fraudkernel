@@ -60,56 +60,102 @@ def test_tagline_is_on_line_3_and_matches_the_generator(results):
     assert line == rr.render_tagline(results), "README line 3 is out of date: run python scripts/render_readme.py"
 
 
+def _noise(results: dict, block: str) -> list[str]:
+    return [_level(results[block][sc]["gaps"]["label_noise"]) for sc in results["headline_scenarios"]]
+
+
+def test_tagline_is_one_short_sentence(results):
+    line = _tagline_of((ROOT / "README.md").read_text(encoding="utf-8"))
+    body = line.strip("*")
+    assert body.count(". ") == 0 and body.endswith(".") and body.count(".") == 1
+    assert len(body.split()) <= 60, "the tagline grew back into a paragraph"
+
+
 def test_each_clause_is_rederived_from_the_json(results):
     line = _tagline_of((ROOT / "README.md").read_text(encoding="utf-8"))
     n = len(results["headline_scenarios"])
     words = {1: "one", 2: "two", 3: "three", 4: "four"}
     pit_e = [_level(g) for g in _cells(results, "headline", "events")]
-    pit_d = [_level(g) for g in _cells(results, "headline", "dollar_recall")]
     raw_e = [_level(g) for g in _cells(results, "headline_raw", "events")]
-    raw_d = [_level(g) for g in _cells(results, "headline_raw", "dollar_recall")]
-    cases = [_level(g) for blk in ("headline", "headline_raw") for g in _cells(results, blk, "case_recall")]
-    assert pit_e.count("large") and pit_d.count("large"), "the tagline's point-in-time claim needs large cells"
-    assert f"large for events in {words[pit_e.count('large')]} of the {words[n]} simulated worlds" in line
-    assert f"and large for dollars in {words[pit_d.count('large')]};" in line
-    assert "large" not in raw_e + raw_d + cases
-    worst = lambda ls: "small" if "small" in ls else "near zero"  # noqa: E731
-    assert f"it is {worst(raw_e)} for events and {worst(raw_d)} for dollars in all {words[n]}," in line
-    assert f"for whole cases it is {worst(cases)} either way." in line
+    # clause 1: point-in-time events, then raw events
+    if pit_e.count("large"):
+        assert f"is large in {words[pit_e.count('large')]} of {words[n]} worlds on point-in-time features" in line
+    if not raw_e.count("large"):
+        worst = "small" if "small" in raw_e else "near zero"
+        assert f"and {worst} on raw columns" in line
+    # clause 2: the case metric is a ceiling where honest case recall is at least CASE_CEILING
+    ceiling = sum(results["headline"][sc]["case_recall_honest"]["mean"] >= 0.97 for sc in results["headline_scenarios"])
+    assert rr.CASE_CEILING == 0.97
+    if ceiling:
+        where = f"all {words[n]}" if ceiling == n else f"{words[ceiling]} of {words[n]}"
+        assert f"case recall is at its ceiling in {where} so it cannot show a gap" in line
+        assert "small" not in line.split("case recall")[1].split(",")[0]
+    # clause 3: which gaps stay large under BOTH feature sets
+    k_noise = sum(a == b == "large" for a, b in zip(_noise(results, "headline"), _noise(results, "headline_raw"), strict=True))
+    k_split = sum(a == b == "large" for a, b in zip(pit_e, raw_e, strict=True))
+    if k_noise and not k_split:
+        assert f"only label noise stays large on both ({words[k_noise]} of {words[n]})" in line
+    if not k_noise and not k_split:
+        assert "no gap stays large on both" in line
+    assert (k_noise > 0) == ("label noise" in line.split("case recall")[1])
+
+
+def test_thresholds_are_frozen():
+    assert (rr.LARGE_GAP, rr.NEAR_ZERO_GAP) == (0.05, 0.015)
+
+
+def _first(p: dict) -> str:
+    return p["headline_scenarios"][0]
 
 
 def test_perturbing_the_numbers_changes_the_wording(results):
     base = rr.render_tagline(results)
-    # 1. make every point-in-time event gap tiny: "large for events in two" must disappear
+    # 1. make every point-in-time event gap tiny: "large in two of four worlds" must disappear
     p = copy.deepcopy(results)
     for sc in p["headline_scenarios"]:
-        g = p["headline"][sc]["gaps"]["naive_vs_honest"]
-        g.update(mean=0.001, lo=0.0005, hi=0.0015, crosses_zero=False)
+        p["headline"][sc]["gaps"]["naive_vs_honest"].update(mean=0.001, lo=0.0005, hi=0.0015, crosses_zero=False)
     t = rr.render_tagline(p)
-    assert t != base and "large for events" not in t
-    # 2. make one raw dollar gap large: the raw clause must switch to the count form
+    assert t != base and "is large in" not in t.split(" on point-in-time")[0]
+    # 2. make one raw event gap large in a world where the point-in-time gap is large too: the split gap survives both sets
     p = copy.deepcopy(results)
-    g = p["headline_raw"][p["headline_scenarios"][0]]["unit_gaps"]["dollar_recall"]["naive_vs_honest"]
-    g.update(mean=0.30, lo=0.2, hi=0.4, crosses_zero=False)
+    sc = next(s for s in p["headline_scenarios"] if _level(p["headline"][s]["gaps"]["naive_vs_honest"]) == "large")
+    p["headline_raw"][sc]["gaps"]["naive_vs_honest"].update(mean=0.30, lo=0.2, hi=0.4, crosses_zero=False)
     t = rr.render_tagline(p)
-    assert t != base and "small for dollars in all" not in t and "large for dollars in one" in t
-    # 3. make a whole-case gap large: "small either way" must go
+    assert t != base and "on raw columns" in t and "near zero on raw" not in t and "random-split gap in one of" in t
+    # 3. pull honest case recall below the ceiling in one world: the ceiling count drops and nothing is called "small"
     p = copy.deepcopy(results)
-    g = p["headline"][p["headline_scenarios"][0]]["unit_gaps"]["case_recall"]["naive_vs_honest"]
-    g.update(mean=0.30, lo=0.2, hi=0.4, crosses_zero=False)
+    p["headline"][_first(p)]["case_recall_honest"]["mean"] = 0.80
     t = rr.render_tagline(p)
-    assert t != base and "small either way" not in t
-    # 4. an interval that includes 0 turns a large cell into near zero
+    assert t != base and "at its ceiling in three of four" in t
+    # 4. no world at the ceiling: the clause falls back to the derived level of the whole-case gap
+    p = copy.deepcopy(results)
+    for sc in p["headline_scenarios"]:
+        p["headline"][sc]["case_recall_honest"]["mean"] = 0.5
+    t = rr.render_tagline(p)
+    assert "ceiling" not in t and "whole-case gap is" in t
+    # 5. an interval that includes 0 turns a large cell into near zero
     p = copy.deepcopy(results)
     sc = next(s for s in p["headline_scenarios"] if _level(p["headline"][s]["gaps"]["naive_vs_honest"]) == "large")
     p["headline"][sc]["gaps"]["naive_vs_honest"].update(lo=-0.01, crosses_zero=True)
     assert rr.render_tagline(p) != base
+    # 6. a label-noise gap that is near zero in every world removes the survivor clause
+    p = copy.deepcopy(results)
+    for blk in ("headline", "headline_raw"):
+        for sc in p["headline_scenarios"]:
+            p[blk][sc]["gaps"]["label_noise"].update(mean=0.0, lo=-0.01, hi=0.01, crosses_zero=True)
+    t = rr.render_tagline(p)
+    assert "no gap stays large on both" in t and "label noise" not in t
+
+
+def test_docs_index_lead_is_the_generated_tagline(results):
+    lead = (ROOT / "docs" / "index.md").read_text(encoding="utf-8")
+    assert rr.render_tagline(results) + "\n{ .lead }" in lead
 
 
 def test_render_rewrites_a_stale_tagline(results):
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     lines = readme.split("\n")
-    lines[2] = lines[2].replace("large for events in two", "large for events in three")
+    lines[2] = lines[2].replace("large in two of four", "large in three of four")
     stale = "\n".join(lines)
     assert stale != readme
     block = readme[readme.index(rr.START) : readme.index(rr.END) + len(rr.END)]

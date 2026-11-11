@@ -278,7 +278,7 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
         'per cell and uncorrected for multiple comparisons. "Honest" trains on the past with labels as known at the cutoff; the '
         "protocols differ in what training may see, never in the test rows. The four scenarios were fixed at v0.1, before "
         "`credit_bust_out` and `refund_abuse` existed; all six are in "
-        "[results/score_table.md](results/score_table.md) (a smaller run). `app_scam_mules` was re-parameterised after a perfectly "
+        "[results/score_table.md](results/score_table.md) (the same run). `app_scam_mules` was re-parameterised after a perfectly "
         "separable first build (see [design notes](docs/design.md)), so none of its numbers is a headline. Every number here comes "
         "from [results/results.json](results/results.json), written by `scripts/make_results.py`."
     )

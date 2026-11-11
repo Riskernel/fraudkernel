@@ -77,9 +77,11 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
         f"{_ms(cnp['recall_oracle'])} ({cnp['test_cases']['mean']:.0f} cases per window on average). The `creditcard.csv` habit "
         f"(future neighbours in training, final labels) adds {_gap(cnp['gaps']['naive_vs_honest'], True)} at the event level and "
         f"{_gap(cnp_case, True)} at the case level (share of fraud cases with at least one alert). "
-        f"Label delay alone costs {_gap(h[big]['gaps']['label_delay'], True)} at the event level in `{big}`, the largest of the four. {raw_sentence}Intervals are per cell and "
-        "uncorrected for the number of cells; where one includes 0 the table says so. AUC is high everywhere, so it does not tell "
-        "the worlds apart. Recall at a fixed queue cannot exceed the maximum in the next column, which is below 1 where fraud "
+        f"Label delay alone costs {_gap(h[big]['gaps']['label_delay'], True)} at the event level in `{big}`, the largest mean of the four. {raw_sentence}Intervals are per cell and "
+        "uncorrected for the number of cells; where one includes 0 the table says so. "
+        f"Honest AUC runs from {min(h[sc]['auc_honest']['mean'] for sc in scs):.3f} to "
+        f"{max(h[sc]['auc_honest']['mean'] for sc in scs):.3f}, and it does not rank the worlds the way recall at the queue does. "
+        "Recall at a fixed queue cannot exceed the maximum in the next column, which is below 1 where fraud "
         "events outnumber the queue.*"
     )
     rows = [

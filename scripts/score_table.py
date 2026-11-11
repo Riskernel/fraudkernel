@@ -94,11 +94,27 @@ def build_table(
 def _job(args: tuple[str, int, int, float, bool, bool]) -> pd.DataFrame:
     import fraudkernel
 
+    import os
+    from pathlib import Path
+
     scenario, seed, n_events, budget, legacy, ablation = args
+    # Optional resume cache (FK_JOB_CACHE=<dir>): a finished job is saved and reused, so a long run that is killed
+    # part-way restarts where it stopped. The rows are the same either way; the cache only skips recomputation.
+    cache_dir = os.environ.get("FK_JOB_CACHE")
+    cached = None
+    if cache_dir:
+        cached = Path(cache_dir) / f"{scenario}_s{seed}_n{n_events}_b{budget}_l{int(legacy)}_a{int(ablation)}.pkl"
+        if cached.exists():
+            return pd.read_pickle(cached)
     t = build_table(
         {scenario: fraudkernel.make(scenario, seed=seed, n_events=n_events)}, budget, seed, legacy=legacy, ablation=ablation
     )
     t.insert(1, "seed", seed)
+    if cached is not None:
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cached.with_suffix(".tmp")
+        t.to_pickle(tmp)
+        tmp.replace(cached)
     return t
 
 

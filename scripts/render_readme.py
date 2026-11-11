@@ -113,16 +113,16 @@ def render_tagline(results: dict) -> str:
         cases_text = f"the whole-case gap is {max(cases, key=_RANK.__getitem__)}"
     both = [
         ("the random-split gap", sum(a == b == "large" for a, b in zip(pit_e, raw_e, strict=True))),
-        ("label noise", sum(a == b == "large" for a, b in zip(pit_n, raw_n, strict=True))),
+        ("the label-noise gap (oracle minus matured labels)", sum(a == b == "large" for a, b in zip(pit_n, raw_n, strict=True))),
     ]
     both = [(name, k) for name, k in both if k]
     if both:
         if len(both) == 1:
-            survive = f"only {both[0][0]} stays large on both ({_of(both[0][1], n)})"
+            survive = f"only {both[0][0]} stays large with both feature sets, in {_of(both[0][1], n)} worlds"
         else:
-            survive = " and ".join(f"{name} in {_of(k, n)} worlds" for name, k in both) + " stay large on both"
+            survive = " and ".join(f"{name} in {_of(k, n)} worlds" for name, k in both) + " stay large with both feature sets"
     else:
-        survive = "no gap stays large on both"
+        survive = "no gap stays large with both feature sets"
     return (
         f"**{TAGLINE_OPEN}the random-split gap is {_scope(pit_e)} on point-in-time features and "
         f"{_scope(raw_e)} on raw columns, {cases_text}, and {survive}.**"

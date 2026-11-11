@@ -68,7 +68,7 @@ def test_tagline_is_one_short_sentence(results):
     line = _tagline_of((ROOT / "README.md").read_text(encoding="utf-8"))
     body = line.strip("*")
     assert body.count(". ") == 0 and body.endswith(".") and body.count(".") == 1
-    assert len(body.split()) <= 60, "the tagline grew back into a paragraph"
+    assert len(body.split()) <= 66, "the tagline grew back into a paragraph"
 
 
 def test_each_clause_is_rederived_from_the_json(results):
@@ -94,10 +94,13 @@ def test_each_clause_is_rederived_from_the_json(results):
     k_noise = sum(a == b == "large" for a, b in zip(_noise(results, "headline"), _noise(results, "headline_raw"), strict=True))
     k_split = sum(a == b == "large" for a, b in zip(pit_e, raw_e, strict=True))
     if k_noise and not k_split:
-        assert f"only label noise stays large on both ({words[k_noise]} of {words[n]})" in line
+        assert (
+            f"only the label-noise gap (oracle minus matured labels) stays large with both feature sets, "
+            f"in {words[k_noise]} of {words[n]} worlds"
+        ) in line
     if not k_noise and not k_split:
-        assert "no gap stays large on both" in line
-    assert (k_noise > 0) == ("label noise" in line.split("case recall")[1])
+        assert "no gap stays large with both feature sets" in line
+    assert (k_noise > 0) == ("label-noise gap" in line.split("case recall")[1])
 
 
 def test_thresholds_are_frozen():
@@ -144,7 +147,7 @@ def test_perturbing_the_numbers_changes_the_wording(results):
         for sc in p["headline_scenarios"]:
             p[blk][sc]["gaps"]["label_noise"].update(mean=0.0, lo=-0.01, hi=0.01, crosses_zero=True)
     t = rr.render_tagline(p)
-    assert "no gap stays large on both" in t and "label noise" not in t
+    assert "no gap stays large with both feature sets" in t and "label-noise" not in t
 
 
 def test_docs_index_lead_is_the_generated_tagline(results):

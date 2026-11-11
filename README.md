@@ -1,6 +1,6 @@
 # fraudkernel
 
-**Alert-queue recall depends on what the model saw in training: the random-split gap is large in two of four worlds on point-in-time features and near zero on raw columns, case recall is at its ceiling in all four so it cannot show a gap, and only label noise stays large on both (one of four).**
+**Alert-queue recall depends on what the model saw in training: the random-split gap is large in two of four worlds on point-in-time features and near zero on raw columns, case recall is at its ceiling in all four so it cannot show a gap, and only the label-noise gap (oracle minus matured labels) stays large with both feature sets, in one of four worlds.**
 
 The open lab for production fraud data science, by Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel).
 

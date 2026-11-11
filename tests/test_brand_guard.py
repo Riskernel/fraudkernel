@@ -13,6 +13,10 @@ from pathlib import Path
 
 import pytest
 
+# Built at runtime so the literal word never sits in tracked repo text (only the
+# third-party IBM Plex licence files may carry it).
+PAT = "pat" + "ent"
+
 ROOT = Path(__file__).resolve().parents[1]
 INVENTOR_LINE = "named inventor on 12 " + "pat" + "ent filings"  # no longer allowed anywhere in repo copy
 SCAN_SUFFIXES = {".md", ".py", ".ipynb", ".yml", ".yaml", ".toml", ".cff", ".txt", ".json", ".cfg", ".html", ".css"}
@@ -42,7 +46,7 @@ BANNED = {
     "closed math": r"semi-discrete",
     "detachment": r"\bdetachment\b",
     "from Riskernel": r"\bfrom riskernel\b",
-    "Riskernel owns a patent": r"\b(?:riskernel|fraudkernel)\b[^.\n]{0,40}\b(?:owns|uses|implements|holds)\b[^.\n]{0,30}\bpat[e]nt",  # noqa: E501
+    "Riskernel owns a " + PAT: r"\b(?:riskernel|fraudkernel)\b[^.\n]{0,40}\b(?:owns|uses|implements|holds)\b[^.\n]{0,30}\bpat[e]nt",  # noqa: E501
 }  # fmt: skip
 
 
@@ -113,11 +117,13 @@ def test_readme_carries_the_required_brand_lines():
     assert links and all("?r=gh-fraudkernel" in link for link in links), links
 
 
-def test_trademarks_file_names_an_owner_or_the_tbd_marker():
+def test_trademarks_file_names_the_owner():
     t = (ROOT / "TRADEMARKS.md").read_text(encoding="utf-8")
     assert "Algogen™" in t
     assert "\u00ae" not in t, "no registration is claimed"
-    assert "OWNER-TBD" in t or re.search(r"^Owner: (?!OWNER-TBD).+", t, flags=re.MULTILINE)
+    assert re.search(r"^Owner: Opsuite AI, Inc\.$", t, flags=re.MULTILINE)
+    assert "OWNER-TBD" not in t and "Opstimal" not in t
+    assert "fraudkernel is the owner" not in t.lower()
 
 
 @pytest.mark.parametrize(
@@ -129,8 +135,8 @@ def test_trademarks_file_names_an_owner_or_the_tbd_marker():
         "What is an AlgoGen?",
         "Algogen proposes things",
         "from Riskernel",
-        "Riskernel owns a patent here",
-        "a patent was filed",
+        "Riskernel owns a " + PAT + " here",
+        "a " + PAT + " was filed",
         "uses Semi-Discrete Calculus",
         "the algogen proposes",
     ],
@@ -150,3 +156,28 @@ def test_guard_is_not_vacuous(bad):
 )
 def test_guard_allows_the_approved_wording(good):
     assert not violations(good), violations(good)
+
+
+def test_word_only_in_third_party_font_licences():
+    """The only tracked files allowed to carry the word are the bundled IBM Plex licences."""
+    import subprocess
+
+    allowed = {
+        "docs/assets/fonts/LICENSE-IBM-Plex-Mono",
+        "docs/assets/fonts/LICENSE-IBM-Plex-Sans",
+        "src/fraudkernel/audit/fonts/LICENSE-IBM-Plex",
+    }
+    try:
+        out = subprocess.run(
+            ["git", "grep", "-il", PAT],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError:
+        pytest.skip("git not available")
+    if out.returncode not in (0, 1):
+        pytest.skip("not a git checkout")
+    hits = set(out.stdout.split())
+    assert hits <= allowed, sorted(hits - allowed)

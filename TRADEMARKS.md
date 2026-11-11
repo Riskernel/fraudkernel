@@ -2,11 +2,7 @@
 
 **Algogen™** is claimed as a trademark. It has not been registered, so it is marked with the ™ sign and never with the registered-mark sign.
 
-Owner: OWNER-TBD
-
-Pending: the owner of the Algogen™ mark is a decision the project's founder has not yet made, so the line above is a deliberate
-placeholder (`OWNER-TBD`), not a template slot. It will carry the owner's legal name once decided. Until then, nothing here
-transfers, licenses or asserts ownership.
+Owner: Opsuite AI, Inc.
 
 ## How to write the name
 

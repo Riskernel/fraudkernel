@@ -8,6 +8,20 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 
+def _cluster_index(order: np.ndarray, starts: np.ndarray, lens: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """Row indices of one cluster resample: draw ``G`` clusters with replacement and lay their rows out in draw order.
+
+    Vectorised (no Python loop over clusters). It makes the same ``rng.integers`` draw and returns the same index
+    array, row for row, as concatenating ``np.split(order, starts[1:])[g]`` over the drawn clusters ``g``;
+    ``tests/test_wave3c.py`` pins that against the loop.
+    """
+    picked = rng.integers(0, len(starts), len(starts))
+    take = lens[picked]
+    first = np.cumsum(take) - take  # position of each picked cluster's first row in the output
+    offsets = np.arange(int(take.sum())) - np.repeat(first, take)
+    return order[np.repeat(starts[picked], take) + offsets]
+
+
 def bootstrap_ci(
     metric: Callable[..., float],
     *arrays: ArrayLike,
@@ -44,12 +58,13 @@ def bootstrap_ci(
             raise ValueError("cluster must have one label per row")
         order = np.argsort(cl, kind="stable")
         _, starts = np.unique(cl[order], return_index=True)
-        groups = np.split(order, starts[1:])
+        lens = np.diff(np.append(starts, n))
+        groups = (order, starts, lens)
     for _ in range(n_boot):
         if groups is None:
             idx = rng.integers(0, n, n)
         else:
-            idx = np.concatenate([groups[g] for g in rng.integers(0, len(groups), len(groups))])
+            idx = _cluster_index(*groups, rng)
         v = metric(*[a[idx] for a in arrs])
         if np.isfinite(v):
             vals.append(float(v))

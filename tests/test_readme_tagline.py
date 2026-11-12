@@ -195,9 +195,13 @@ def test_thresholds_are_frozen_and_the_rule_runs_on_the_raw_mean():
     assert not rr.is_large({**just_over, "crosses_zero": True})
 
 
-def test_every_counted_cell_near_the_bar_is_named_at_three_decimals(results):
-    """Margin test: a cell the lead counts within BAR_MARGIN of LARGE_GAP must appear by name and 3-decimal mean."""
-    lead = rr.render_lead(results)
+def test_every_counted_cell_near_the_bar_is_named_at_three_decimals(results, readme):
+    """Margin test: a cell the lead counts within BAR_MARGIN of LARGE_GAP must appear by name and 3-decimal mean.
+
+    The lead bullets stay short; the cells are named in the README table note (``near_bar_note``), and not in the lead.
+    """
+    lead = rr.near_bar_note(results)
+    assert lead in readme and "Near the bar" not in rr.render_lead(results)
     near = rr.near_bar(results)
     assert near, "the shipped results hold counted cells near the bar (ATO random split, regularised cnp label noise)"
     for _blk, _lab, sc, _gname, g in near:
@@ -220,7 +224,7 @@ def test_a_new_near_bar_cell_must_be_named(results):
     p = copy.deepcopy(results)
     g = p["headline_raw"]["promo_abuse"]["gaps"]["naive_vs_honest"]
     g.update(mean=0.0553, lo=0.02, hi=0.09, crosses_zero=False)
-    lead = rr.render_lead(p)
+    lead = rr.near_bar_note(p)
     assert (
         "+0.055" in lead
         and "`promo_abuse`" in lead
@@ -228,7 +232,7 @@ def test_a_new_near_bar_cell_must_be_named(results):
     )
     far = copy.deepcopy(results)
     far["headline_raw"]["promo_abuse"]["gaps"]["naive_vs_honest"].update(mean=0.20, lo=0.1, hi=0.3, crosses_zero=False)
-    assert "+0.200" not in rr.render_lead(far)  # far from the bar: printed like any other cell, not as a near-bar note
+    assert "+0.200" not in rr.near_bar_note(far)  # far from the bar: printed like any other cell, not as a near-bar note
 
 
 def test_dollar_clause_is_derived_from_unit_gaps(results):

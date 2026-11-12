@@ -9,6 +9,7 @@ computed from the JSON in the cell above it, so the text follows the data.
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import nbformat as nbf
@@ -167,7 +168,10 @@ t.dropna(axis=1, how="all")"""
 
 PICTURE = """from PIL import Image
 import io
+import hashlib
 import textwrap
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 
 if R is None:
     print("no results.json: skipping the picture")
@@ -190,12 +194,26 @@ else:
 
     def frame(draw):
         fig, ax = plt.subplots(figsize=(7.2, 4.8), dpi=100)
-        draw(ax)
+        handles = draw(ax)  # explicit full-colour handles, so the pale world never tints the legend
         ax.set_xticks(x, labels, fontsize=8)
         ax.set_ylim(0, 1.08)
+        fig.legend(
+            handles=handles,
+            loc="lower center",
+            ncol=len(handles),
+            fontsize=7.5,
+            frameon=False,
+            bbox_to_anchor=(0.5, 0.035 if pale else 0.0),
+        )
         if pale:
-            fig.text(0.01, 0.01, "Pale bars: app scam mules is not a headline world (re-parameterised after a perfectly separable first build).", fontsize=6.5, color=grey)
-        fig.tight_layout(rect=(0, 0.03, 1, 1))
+            fig.text(
+                0.01,
+                0.01,
+                "Pale bars: app scam mules is not a headline world (re-parameterised after a perfectly separable first build).",
+                fontsize=6.5,
+                color=grey,
+            )
+        fig.tight_layout(rect=(0, 0.1 if pale else 0.07, 1, 1))
         buf = io.BytesIO()
         fig.savefig(buf, format="png")
         plt.close(fig)
@@ -204,29 +222,60 @@ else:
 
     def f1(ax):
         b1 = ax.bar(x - 0.19, val("auc_honest"), 0.38, color=grey, label="AUC")
-        b2 = ax.bar(x + 0.19, val("recall_honest"), 0.38, yerr=val("recall_honest", "sd"), color=red, label="recall at a 1% queue", capsize=3)
+        b2 = ax.bar(
+            x + 0.19,
+            val("recall_honest"),
+            0.38,
+            yerr=val("recall_honest", "sd"),
+            color=red,
+            label="recall at a 1% queue",
+            capsize=3,
+        )
         dim([b1, b2])
         ceil = val("max_recall")
         ax.hlines(ceil, x + 0.19 - 0.22, x + 0.19 + 0.22, color=ink, linewidth=2, label="max recall a 1% queue allows", zorder=5)
         ax.set_title("Honest time split: a high AUC does not mean the queue catches the fraud", fontsize=9)
-        ax.legend(fontsize=8, loc="lower left")
+        return [
+            Patch(color=grey, label="AUC"),
+            Patch(color=red, label="recall at a 1% queue"),
+            Line2D([0], [0], color=ink, linewidth=2, label="max recall a 1% queue allows"),
+        ]
 
     def f2(ax):
-        for i, (k, lab, c) in enumerate([("recall_honest", "honest", red), ("recall_matured", "matured labels", blue), ("recall_oracle", "oracle labels", ink), ("recall_naive", "naive random", grey)]):
+        protocols = [
+            ("recall_honest", "honest", red),
+            ("recall_matured", "matured labels", blue),
+            ("recall_oracle", "oracle labels", ink),
+            ("recall_naive", "naive random", grey),
+        ]
+        for i, (k, lab, c) in enumerate(protocols):
             dim([ax.bar(x + (i - 1.5) * 0.2, val(k), 0.2, yerr=val(k, "sd"), color=c, label=lab, capsize=2)])
         ax.set_title(f"Same test rows, four training protocols (mean ± sd, {len(R['seeds'])} seeds)", fontsize=9)
-        ax.legend(fontsize=7, loc="lower left", ncol=2)
+        return [Patch(color=c, label=lab) for _, lab, c in protocols]
 
     def f3(ax):
         b1 = ax.bar(x - 0.19, val("recall_honest"), 0.38, color=red, label="event recall")
-        b2 = ax.bar(x + 0.19, val("dollar_recall_honest"), 0.38, yerr=val("dollar_recall_honest", "sd"), color=blue, label="dollar recall (loss_usd)", capsize=3)
+        b2 = ax.bar(
+            x + 0.19,
+            val("dollar_recall_honest"),
+            0.38,
+            yerr=val("dollar_recall_honest", "sd"),
+            color=blue,
+            label="dollar recall (loss_usd)",
+            capsize=3,
+        )
         dim([b1, b2])
         ax.set_title("Event recall and dollar recall are different questions", fontsize=9)
-        ax.legend(fontsize=8, loc="lower left")
+        return [Patch(color=red, label="event recall"), Patch(color=blue, label="dollar recall (loss_usd)")]
 
     frames = [frame(f1), frame(f2), frame(f3)]
-    frames[0].save(out / "headline.gif", save_all=True, append_images=frames[1:], duration=[2600, 3200, 2600], loop=0, optimize=True)
-    print("wrote", out / "headline.gif", [fr.size for fr in frames])"""
+    frames[0].save(
+        out / "headline.gif", save_all=True, append_images=frames[1:], duration=[2600, 3200, 2600], loop=0, optimize=True
+    )
+    print("wrote", out / "headline.gif", [fr.size for fr in frames])
+    # Freshness stamp: a hash of this very cell's source (IPython keeps the executed text in _ih). tests/test_notebook01_stamp.py
+    # compares it with the stored cell source, so editing the drawing code without re-executing the notebook fails the gate.
+    print("drawing-code stamp:", hashlib.sha256(get_ipython().user_ns["_ih"][-1].encode()).hexdigest()[:12])"""
 
 CC = """# The real creditcard.csv: scripts/creditcard_split.py downloads it from OpenML at run time and writes results/creditcard_split.json.
 try:
@@ -293,6 +342,9 @@ def main() -> None:
     nb = build()
     NotebookClient(nb, timeout=900, kernel_name="python3", resources={"metadata": {"path": str(ROOT / "notebooks")}}).execute()
     nbf.write(nb, NB)
+    # The committed notebook is ruff-formatted (the gate checks it). Every cell is already stable under it, so this changes the
+    # other cells' layout only; the picture cell's source (and so its stamp) is identical before and after.
+    subprocess.run(["ruff", "format", str(NB)], check=True)
     print("wrote", NB)
 
 

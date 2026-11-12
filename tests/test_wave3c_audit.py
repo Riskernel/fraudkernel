@@ -157,3 +157,34 @@ def test_calibration_rejects_an_unknown_binning():
 
     with pytest.raises(ValueError, match="binning"):
         M.calibration_table([0, 1], [0.2, 0.4], binning="quantile")
+
+
+def test_mostly_unlabelled_file_flags_dollar_recall_pr_auc_and_auc_as_labelled_only():
+    r = run_audit(prepare(_selected_frame(), COLS, "drop"), AuditOptions(n_boot=20))
+    s = r["summary"]
+    assert s["low_label_share"] is True and s["labelled_only"] == ["dollar_recall", "pr_auc", "auc"]  # the same condition as n/m
+    assert any("labelled" in n and "Dollar recall, PR-AUC and ROC AUC" in n for n in r["notes"])
+    html = render_report(r)
+    flag = f"on the labelled {s['labelled_share']:.1%} only (selected sample)"
+    assert html.count(flag) == 4  # the dollar-recall, PR-AUC and ROC AUC tiles, and the dollar section
+    for tile in ("Dollar recall", "PR-AUC", "ROC AUC"):
+        i = html.index(f'<div class="k">{tile}</div>')
+        assert flag in html[i : i + 400], tile
+    sec4 = html[html.index('id="dollars"') :].split("</section>")[0]
+    assert flag in sec4
+    json.dumps(r)
+
+
+def test_mostly_labelled_file_has_no_labelled_only_flag():
+    for df, mode in ((_full_frame(), "drop"), (_selected_frame(), "negative"), (_selected_frame(labelled=0.5), "drop")):
+        r = run_audit(prepare(df, COLS, mode), AuditOptions(n_boot=20))
+        assert "labelled_only" not in r["summary"] and not any("computed on the labelled" in n for n in r["notes"])
+        assert "only (selected sample)" not in render_report(r)
+
+
+def test_cli_stderr_names_the_labelled_only_rows(tmp_path, capsys):
+    p = tmp_path / "s.parquet"
+    _selected_frame().to_parquet(p, index=False)
+    assert main(["audit", str(p), "-o", str(tmp_path / "r.html"), "--boot", "20"]) == 0
+    err = " ".join(capsys.readouterr().err.split())
+    assert "dollar recall, PR-AUC and ROC AUC are flagged as computed on the labelled rows only" in err

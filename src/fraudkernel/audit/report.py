@@ -58,10 +58,18 @@ def _usd(v: float | None) -> str:
     return "n/a" if v is None else f"${v:,.0f}"
 
 
-def _tile(k: str, d: dict[str, Any], pct: bool = True) -> str:
+def _tile(k: str, d: dict[str, Any], pct: bool = True, note: str = "") -> str:
     est = d.get("estimate")
     v = _pct(est) if pct else ("n/a" if est is None else f"{est:.3f}")
-    return f'<div class="tile"><div class="k">{html.escape(k)}</div><div class="v">{v}</div><div class="ci">{_ci(d, pct)}</div></div>'
+    extra = f'<div class="ci"><strong>{html.escape(note)}</strong></div>' if note else ""
+    return f'<div class="tile"><div class="k">{html.escape(k)}</div><div class="v">{v}</div><div class="ci">{_ci(d, pct)}</div>{extra}</div>'
+
+
+def _labelled_only_note(s: dict[str, Any], key: str) -> str:
+    """The flag beside a headline number computed on the labelled rows of a mostly unlabelled file, else an empty string."""
+    if key in (s.get("labelled_only") or []):
+        return f"on the labelled {s['labelled_share']:.1%} only (selected sample)"
+    return ""
 
 
 def _tile_not_meaningful(k: str) -> str:
@@ -167,11 +175,13 @@ def _dollar_section(r: dict[str, Any]) -> str:
     dr = r["headline"]["dollar_recall"]
     diff = (d["dollar_recall"] or 0) - (d["count_recall"] or 0)
     word = "more" if diff >= 0 else "fewer"
+    flag = _labelled_only_note(r["summary"], "dollar_recall")
+    flag_html = f'<p class="muted"><strong>{html.escape(flag)}.</strong></p>' if flag else ""
     return (
         '<section id="dollars"><h2>4. Dollar recall</h2>'
         '<p class="why">Counting frauds treats a $5 fraud and a $5,000 fraud the same. Dollar recall weighs each by its amount.</p>'
         f'<p><strong style="font-size:1.6rem">{_pct(dr.get("estimate"))}</strong> of fraud dollars caught '
-        f'<span class="muted">({_ci(dr)})</span></p>'
+        f'<span class="muted">({_ci(dr)})</span></p>{flag_html}'
         f"<p>{_usd(d['caught_dollars'])} of {_usd(d['fraud_dollars'])} in the queue at the top {r['summary']['budget']:.1%}. "
         f"Against count recall of {_pct(d['count_recall'])}, the queue catches {_pct(abs(diff))} points {word} by value than by number. "
         "Count and dollar recall here pool the top share of the whole period; the daily-queue number in section 2 takes the top N of each day, so the two differ.</p></section>"
@@ -300,11 +310,11 @@ def render_report(result: dict[str, Any], *, source: str = "your file", generate
         _tile_not_meaningful(f"Recall, {s['queue_per_day']:,}/day queue")
         if "queue" in (s.get("not_meaningful") or [])
         else _tile(f"Recall, {s['queue_per_day']:,}/day queue", h["daily_queue_recall"]),
-        _tile("PR-AUC", h["pr_auc"], pct=False),
-        _tile("ROC AUC", h["auc"], pct=False),
+        _tile("PR-AUC", h["pr_auc"], pct=False, note=_labelled_only_note(s, "pr_auc")),
+        _tile("ROC AUC", h["auc"], pct=False, note=_labelled_only_note(s, "auc")),
     ]
     if "dollar_recall" in h:
-        tiles.insert(1, _tile("Dollar recall", h["dollar_recall"]))
+        tiles.insert(1, _tile("Dollar recall", h["dollar_recall"], note=_labelled_only_note(s, "dollar_recall")))
     notes = "".join(f"<li>{html.escape(n)}</li>" for n in result["notes"])
     warn = ""
     if s.get("selected_sample"):

@@ -19,12 +19,14 @@ SCANNED = [*PKG.glob("*.py"), *CASSETTE_DIR.glob("*.json"), *NOTEBOOKS, ROOT / "
            ROOT / "scripts" / "build_algogen_notebooks.py"]  # fmt: skip
 
 # Brand rule (Amir, card Q236, 2026-11-11): Algogen is a field name used as a method or category term. Plural and "an Algogen"
-# are fine; a mark sign (character, HTML entity or escape) and use as a product or company name are not. The fuller regex list
+# are fine; a mark sign (character, HTML entity or escape), use as a product or company name, and a "Powered by" or "Engine"
+# label are not (Algogen appears only inside explanatory sentences, 2026-11-11). The fuller regex list
 # lives in tests/test_brand_guard.py.
 _MARK = r"(?:\u2122|\u00ae|&trade;|&reg;|&#0*8482;|&#0*174;|&#x0*2122;|&#x0*ae;|\\u2122|\\u00ae)"
 BANNED = [
     r"algogen\s*" + _MARK, r"riskernel\s*" + _MARK,
     r"\balgogen,?\s+(?:inc|llc|ltd|corp|company|engine|platform|product|api|sdk|app|service)\b", r"\b(?:by|from) algogen\b",
+    r"\bpowered\s+by\s+(?:the\s+)?algogens?\b", r"\balgogens?\s+engines?\b",
     r"algorithm \+ generator", r"\bpat[e]nt", r"semi-discrete", r"\bdetachment\b", r"what is an algogen",
 ]  # fmt: skip
 

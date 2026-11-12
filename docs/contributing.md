@@ -62,7 +62,9 @@ fails if they drift.
 
 Algogen is the name of a field, used as a method or category term. "Algogen recipes", "the Algogen pattern", "an Algogen"
 and "built on Algogens" are all fine. Never add a ™ or ® sign, and never use Algogen as the name of a product, a company
-or an API. The product brand is Riskernel, and it carries no ™ either.
+or an API. Use the word only inside explanatory sentences: never as a badge, tagline, logo line, feature-chip label or
+"Powered by" style label, because a label like that reads as a separate technology brand. The product brand is
+Riskernel, and it carries no ™ either.
 
 ## Licensing
 

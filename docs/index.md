@@ -37,7 +37,7 @@ By Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel)
 <div class="fl-actions" markdown>
 [Quickstart](quickstart.md){ .md-button .md-button--primary }
 [The six traps](concepts.md){ .md-button }
-[Algogen recipes](algogen.md){ .md-button }
+[Model proposes, code decides](algogen.md){ .md-button }
 </div>
 
 ## What you get
@@ -56,10 +56,10 @@ A time split that respects label maturity next to the usual random split, with r
 cost. See [Honest evaluation](evaluation.md).
 </div>
 <div class="fl-card" markdown>
-**Algogen recipes**
+**Model proposes, code decides**
 
-Rule proposer, feature proposer and case-to-scenario, each judged by code and each runnable with no API key from recorded
-responses. See [Algogen recipes](algogen.md).
+Three Algogen recipes, where a generative model proposes and deterministic code decides: rule proposer, feature proposer
+and case-to-scenario, each runnable with no API key from recorded responses. See [Algogen recipes](algogen.md).
 </div>
 <div class="fl-card" markdown>
 **Real cases**

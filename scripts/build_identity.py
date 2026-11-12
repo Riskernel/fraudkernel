@@ -140,7 +140,7 @@ def _social_html() -> str:
     Fraud data science where labels arrive late, with a backtest that respects it.
   </div>
   <div style="position:absolute;left:84px;top:408px;font:500 24px/1 {TYPE["mono"]};color:{p["muted"]}">
-    simulate &nbsp;&middot;&nbsp; evaluate honestly &nbsp;&middot;&nbsp; Algogen recipes &nbsp;&middot;&nbsp; real cases
+    simulate &nbsp;&middot;&nbsp; evaluate honestly &nbsp;&middot;&nbsp; model proposes, code decides &nbsp;&middot;&nbsp; real cases
   </div>
   <svg style="position:absolute;left:0;top:480px" width="1280" height="60" viewBox="0 0 1280 60">{_dots(1280, 30)}</svg>
   <div style="position:absolute;left:84px;bottom:36px;font:500 20px/1 {TYPE["mono"]};color:{p["muted"]}">

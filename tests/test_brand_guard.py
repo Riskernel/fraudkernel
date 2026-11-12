@@ -3,6 +3,8 @@
 Rules come from the repo's hard content rules (Amir, card Q236, 2026-11-11): Algogen is the name of a field, a method or
 category term. "Algogens", "an Algogen" and "Algogen recipes" are fine. It never carries a trademark or registered sign
 (also as an HTML entity or a ``\\u2122`` escape), and it is never the name of a product or company (see PRODUCT_NAME below).
+It appears only inside explanatory sentences, never as a badge, tagline, logo line or "Powered by" style label (rule
+tightened 2026-11-11), so the "Powered by" and "... Engine" label forms fail the guard (see LABEL below).
 Riskernel is the product brand and carries no mark sign either. The filed-claim word never appears in repo copy and
 Riskernel never owns, uses or implements one. Tests under ``tests/`` are not scanned: they have to spell the banned phrases.
 """
@@ -50,11 +52,15 @@ PRODUCT_NAME = (
     r"\balgogen,?\s+(?:inc|llc|ltd|corp|corporation|company|gmbh|labs?|ai|engine|platform|product|api|sdk|app|cloud|suite|service|software|solution)\b"
     r"|\b(?:by|from) algogen\b"
 )
+# Label-style uses: a "Powered by" line or an "Engine" label, singular or plural, any case. "built on Algogens" inside a
+# sentence stays fine, and so does "Riskernel's own engine, built on Algogens" (engine before the word, not after it).
+LABEL = r"\bpowered\s+by\s+(?:the\s+)?algogens?\b|\balgogens?\s+engines?\b"
 
 BANNED = {
     "Algogen mark sign": r"algogen\s*" + _MARK,
     "Riskernel mark sign": r"riskernel\s*" + _MARK,
     "Algogen as a product or company name": PRODUCT_NAME,
+    "Algogen as a badge or label": LABEL,
     "definition": r"algorithm\s*\+\s*generator|algorithm[- ]plus[- ]generator",
     "algogens.org wording": r"what is an algogen",
     "closed math": r"semi-discrete",
@@ -153,6 +159,13 @@ def test_trademarks_file_makes_no_algogen_mark_claim_and_names_no_owner():
         "the Algogen API",
         "built by Algogen",
         "from Algogen",
+        "Powered by Algogens",
+        "Powered by Algogen",
+        "POWERED BY ALGOGENS",
+        "powered by the Algogen",
+        "Algogens Engine",
+        "Algogen Engine",
+        "the algogens engine",
         "Algogen = algorithm + generator",
         "What is an AlgoGen?",
         "from Riskernel",
@@ -172,7 +185,9 @@ def test_guard_is_not_vacuous(bad):
         "Algogens are great",
         "Algogen recipes propose; code decides.",
         "built on Algogens",
-        "Powered by Algogens",
+        "Riskernel's own engine, built on Algogens, is not in this repository.",
+        "Riskernel combines algorithmic verification with generative AI, using the 'algogen' framework "
+        "described in Amir Shachar's book",
         "the Algogen pattern",
         "an Algogen",
         "by Amir Shachar, founder of Riskernel",
@@ -207,3 +222,25 @@ def test_word_only_in_third_party_font_licences():
         pytest.skip("not a git checkout")
     hits = set(out.stdout.split())
     assert hits <= allowed, sorted(hits - allowed)
+
+
+def test_social_preview_feature_row_has_no_algogen_label():
+    """The social preview is all labels (wordmark, tagline, feature row, byline): Algogen never appears in it."""
+    import importlib.util
+    import sys
+
+    spec = importlib.util.spec_from_file_location("build_identity", ROOT / "scripts" / "build_identity.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(ROOT / "src"))
+    spec.loader.exec_module(mod)
+    html = mod._social_html()
+    assert "evaluate honestly" in html, "feature row moved; update this test"
+    assert "algogen" not in html.lower()
+
+
+def test_home_page_feature_cards_and_buttons_carry_no_algogen_label():
+    """Card headings and buttons on the docs home page are labels; Algogen stays in their sentences only."""
+    text = (ROOT / "docs" / "index.md").read_text(encoding="utf-8")
+    assert not re.search(r"^\*\*(?=[^*\n]{0,60}\*\*\s*$)[^*\n]*algogen[^*\n]*\*\*\s*$", text, flags=re.I | re.M)
+    assert not re.search(r"\[[^\]]*algogen[^\]]*\]\([^)]*\)\{[^}]*md-button", text, flags=re.I)

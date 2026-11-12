@@ -97,6 +97,10 @@ def run_audit(tab: AuditTable, opts: AuditOptions | None = None, provenance: dic
         "rows_in_file": n_all, "labelled_share": tab.labelled_share, "selected_sample": selected,
         "low_label_share": selected and tab.labelled_share < 0.2,
     }  # fmt: skip
+    # With drop mode on a mostly unlabelled file the graded rows are the ones the old score chose to send for review.
+    # The daily queue and the cost-optimal threshold are then answers about that selection, not about the book, so they
+    # are flagged (and the threshold is not computed); rerunning with unlabelled="negative" grades every row.
+    summary["not_meaningful"] = ["queue", "threshold"] if summary["low_label_share"] else []
     if y.sum() < 30:
         notes.append(f"Only {int(y.sum())} fraud rows: every interval below is wide, and some are unreliable.")
     if days < 14:
@@ -165,17 +169,23 @@ def run_audit(tab: AuditTable, opts: AuditOptions | None = None, provenance: dic
         }  # fmt: skip
         cap_day = o.capacity_per_day or per_day
         cap_total = int(cap_day * math.ceil(days_all))
-        ch = Q.cost_optimal_threshold(y, s, tab.amount, o.cost, loss_rate=o.loss_rate, max_alerts=cap_total)
-        threshold = {
-            "threshold": ch.threshold, "alerts": ch.alerts, "alert_share": ch.alert_share, "net_benefit": ch.net_benefit,
-            "loss_prevented": ch.loss_prevented, "review_cost": ch.review_cost, "friction_cost": ch.friction_cost,
-            "review_cost_usd": o.cost.review_cost_usd, "friction_cost_usd": o.cost.friction_cost_usd, "loss_rate": o.loss_rate,
-            "curve": {"alerts": ch.curve["alerts"].tolist(), "net_benefit": ch.curve["net_benefit"].tolist(),
-                      "threshold": ch.curve["threshold"].tolist()},
-            "capacity_per_day": cap_day, "max_alerts": cap_total, "at_capacity": ch.at_capacity,
-            "unconstrained": {"alerts": ch.unconstrained_alerts, "alert_share": ch.unconstrained_alerts / n,
-                              "net_benefit": ch.unconstrained_net_benefit},
-        }  # fmt: skip
+        if summary["low_label_share"]:
+            notes.append(
+                f"Only {tab.labelled_share:.1%} of rows carry a label, so the daily-queue recall and the cost-optimal threshold are "
+                "not meaningful (the graded rows are a selected sample) and the threshold is not computed. Rerun with --unlabelled negative."
+            )
+        else:
+            ch = Q.cost_optimal_threshold(y, s, tab.amount, o.cost, loss_rate=o.loss_rate, max_alerts=cap_total)
+            threshold = {
+                "threshold": ch.threshold, "alerts": ch.alerts, "alert_share": ch.alert_share, "net_benefit": ch.net_benefit,
+                "loss_prevented": ch.loss_prevented, "review_cost": ch.review_cost, "friction_cost": ch.friction_cost,
+                "review_cost_usd": o.cost.review_cost_usd, "friction_cost_usd": o.cost.friction_cost_usd, "loss_rate": o.loss_rate,
+                "curve": {"alerts": ch.curve["alerts"].tolist(), "net_benefit": ch.curve["net_benefit"].tolist(),
+                          "threshold": ch.curve["threshold"].tolist()},
+                "capacity_per_day": cap_day, "max_alerts": cap_total, "at_capacity": ch.at_capacity,
+                "unconstrained": {"alerts": ch.unconstrained_alerts, "alert_share": ch.unconstrained_alerts / n,
+                                  "net_benefit": ch.unconstrained_net_benefit},
+            }  # fmt: skip
     else:
         notes.append("No amount column: dollar recall and the cost-optimal threshold are omitted. Pass --amount to include them.")
 
@@ -196,6 +206,7 @@ def run_audit(tab: AuditTable, opts: AuditOptions | None = None, provenance: dic
             "daily_queue": {
                 "per_day": per_day, "days": len(q), "recall": headline["daily_queue_recall"],
                 "alerts": int(q["alerts"].sum()), "caught": int(q["caught"].sum()),
+                "not_meaningful": "queue" in summary["not_meaningful"],
             },
             "provenance": provenance or {},
             "labels": {"labelled_share": tab.labelled_share, "unlabelled": tab.unlabelled, "unlabelled_mode": tab.unlabelled_mode},

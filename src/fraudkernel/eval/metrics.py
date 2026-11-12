@@ -124,11 +124,15 @@ def pr_auc(y: ArrayLike, score: ArrayLike) -> float:
     return float(average_precision_score(y, np.asarray(score, dtype="float64")))
 
 
-def calibration_table(y: ArrayLike, prob: ArrayLike, n_bins: int = 10) -> pd.DataFrame:
-    """Reliability table: equal-count bins of a probability score against the observed fraud rate.
+def calibration_table(y: ArrayLike, prob: ArrayLike, n_bins: int = 10, *, binning: str = "count") -> pd.DataFrame:
+    """Reliability table: bins of a probability score against the observed fraud rate.
 
-    Columns: ``bin``, ``n``, ``mean_score``, ``fraud_rate``. Raises if ``prob`` is outside [0, 1],
-    because a raw model margin or rule points are not probabilities.
+    ``binning="count"`` (the default, and what every published number uses) makes equal-count bins: each holds about the
+    same number of rows, so on rare fraud the top bin is wide and most bins sit near zero. ``binning="width"`` makes
+    equal-width bins on [0, 1] (``[0, 1/n_bins)``, ..., the last one closed at 1); bins that no row falls into are
+    left out of the table, so it can have fewer than ``n_bins`` rows. Columns: ``bin`` (the bin's position, from 0),
+    ``n``, ``mean_score``, ``fraud_rate``. Raises if ``prob`` is outside [0, 1], because a raw model margin or rule
+    points are not probabilities.
     """
     y = np.asarray(y).astype(bool)
     p = np.asarray(prob, dtype="float64")
@@ -142,10 +146,18 @@ def calibration_table(y: ArrayLike, prob: ArrayLike, n_bins: int = 10) -> pd.Dat
         raise ValueError("calibration needs probabilities in [0, 1]")
     if n_bins < 1:
         raise ValueError("n_bins must be at least 1")
-    order = np.argsort(p, kind="stable")
+    if binning not in ("count", "width"):
+        raise ValueError("binning must be 'count' (equal-count bins) or 'width' (equal-width bins)")
+    if binning == "width":
+        which = np.minimum((p * n_bins).astype(int), n_bins - 1)
+        groups = [(i, np.flatnonzero(which == i)) for i in range(n_bins)]
+    else:
+        order = np.argsort(p, kind="stable")
+        groups = list(enumerate(np.array_split(order, min(n_bins, y.size))))
     rows = []
-    for i, idx in enumerate(np.array_split(order, min(n_bins, y.size))):
-        rows.append({"bin": i, "n": int(idx.size), "mean_score": float(p[idx].mean()), "fraud_rate": float(y[idx].mean())})
+    for i, idx in groups:
+        if idx.size:
+            rows.append({"bin": i, "n": int(idx.size), "mean_score": float(p[idx].mean()), "fraud_rate": float(y[idx].mean())})
     return pd.DataFrame(rows)
 
 
@@ -160,7 +172,10 @@ def brier_score(y: ArrayLike, prob: ArrayLike) -> float:
     return float(np.mean((p - y) ** 2))
 
 
-def expected_calibration_error(y: ArrayLike, prob: ArrayLike, n_bins: int = 10) -> float:
-    """Count-weighted gap between mean score and observed fraud rate across equal-count bins."""
-    t = calibration_table(y, prob, n_bins)
+def expected_calibration_error(y: ArrayLike, prob: ArrayLike, n_bins: int = 10, *, binning: str = "count") -> float:
+    """Count-weighted gap between mean score and observed fraud rate across the bins of :func:`calibration_table`.
+
+    ``binning`` is passed through: equal-count bins by default, equal-width with ``"width"``.
+    """
+    t = calibration_table(y, prob, n_bins, binning=binning)
     return float((t["n"] * (t["mean_score"] - t["fraud_rate"]).abs()).sum() / t["n"].sum())

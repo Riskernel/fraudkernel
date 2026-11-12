@@ -2,13 +2,16 @@
 
     python scripts/bench_reference.py [--out results] [--seeds 0 1 ... 9] [--n-events 2000000]
 
-Four reference models, each scored by ``fraudkernel.bench.score`` on every scenario and seed of ``fk-bench-v1``:
+Five reference models, each scored by ``fraudkernel.bench.score`` on every scenario and seed of ``fk-bench-v1``:
 
 * ``hand_rules``: the repo's hand-written rules on point-in-time features (label stream included).
 * ``isolation_forest``: unsupervised, on the same features.
 * ``gb_raw``: gradient boosting on the raw observable columns only, no feature engineering.
 * ``gb_pit``: gradient boosting on the raw columns plus point-in-time features (``task.features(include_raw=True)``): the
   repo's own baseline, which needs the label stream with arrival times.
+* ``gb_pit_tuned``: the same features as ``gb_pit`` with a regularised gradient boosting
+  (:class:`fraudkernel.baselines.GradientBoostingTuned`: 200-row leaves, row and column subsampling, 400 trees, settings fixed
+  once and never tuned per seed). It is a reference row, not a change to the frozen task, so the spec version is unchanged.
 
 The Markdown is deterministic for a given spec, seed list and library versions (single-threaded models, fixed seeds, no
 timestamps). ``--n-events`` is for smoke runs only: a changed size is not the spec and is labelled as such.
@@ -27,7 +30,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-MODELS = ("hand_rules", "isolation_forest", "gb_raw", "gb_pit")
+OLD_MODELS = ("hand_rules", "isolation_forest", "gb_raw", "gb_pit")  # rows of these may come from the old cache files
+MODELS = (*OLD_MODELS, "gb_pit_tuned")
 RAW_NUMERIC = ("amount", "geo_km", "session_sec", "category", "legacy_score")
 RAW_CATEGORICAL = ("event_type", "counterparty_type")  # integer codes, one code per category seen in the world
 RAW_ONE_HOT = ("rail",)  # one indicator column per rail
@@ -56,7 +60,7 @@ def raw_design(task) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def _fit_score(name: str, task, Xtr: pd.DataFrame, Xte: pd.DataFrame) -> np.ndarray:
-    from fraudkernel.baselines import GradientBoosting, HandRules, IsolationForestBaseline
+    from fraudkernel.baselines import GradientBoosting, GradientBoostingTuned, HandRules, IsolationForestBaseline
 
     y = task.train["label_as_of"].to_numpy().astype(int)
     if name == "gb_raw":
@@ -66,40 +70,77 @@ def _fit_score(name: str, task, Xtr: pd.DataFrame, Xte: pd.DataFrame) -> np.ndar
         "isolation_forest": IsolationForestBaseline,
         "gb_raw": GradientBoosting,
         "gb_pit": GradientBoosting,
+        "gb_pit_tuned": GradientBoostingTuned,
     }[name]()
     model.fit(Xtr, y)
     return np.asarray(model.score(Xte), dtype="float64")
+
+
+def _model_row(name: str, task, scenario: str, seed: int, n_events: int | None, Xtr, Xte) -> dict[str, Any]:
+    from fraudkernel import bench
+
+    r = bench.score(scenario, seed, _fit_score(name, task, Xtr, Xte), n_events=n_events, ci=False)  # estimates only
+    row = {"scenario": scenario, "seed": seed, "model": name, "test_fraud": r["test_fraud"], "test_cases": r["test_cases"],
+           "dollars_stoppable": r["dollars_stoppable"]}  # fmt: skip
+    row.update({m: r[m]["estimate"] for m in METRICS})
+    return row
+
+
+def _cache_paths(
+    cache_dir: str | None, scenario: str, seed: int, n_events: int | None, name: str
+) -> tuple[Path | None, Path | None]:
+    """(per-model cache file, old four-model cache file) for one job; both None without ``FK_JOB_CACHE``."""
+    if not cache_dir:
+        return None, None
+    d = Path(cache_dir)
+    return d / f"bench_{scenario}_s{seed}_n{n_events}_m{name}.pkl", d / f"bench_{scenario}_s{seed}_n{n_events}.pkl"
+
+
+def _cached_row(cache_dir: str | None, scenario: str, seed: int, n_events: int | None, name: str) -> dict[str, Any] | None:
+    """A finished row from the cache: the per-model file, else the row in the old file that held the first four models."""
+    import pickle
+
+    per_model, old = _cache_paths(cache_dir, scenario, seed, n_events, name)
+    if per_model is not None and per_model.exists():
+        return pickle.loads(per_model.read_bytes())
+    if old is not None and old.exists() and name in OLD_MODELS:
+        for row in pickle.loads(old.read_bytes()):
+            if row["model"] == name:
+                return row
+    return None
 
 
 def _job(args: tuple[str, int, int | None]) -> list[dict[str, Any]]:
     from fraudkernel import bench
 
     scenario, seed, n_events = args
-    # Optional resume cache (FK_JOB_CACHE=<dir>): a finished job is saved and reused, so a killed run restarts where it
-    # stopped. The rows are the same either way; the cache only skips recomputation.
+    # Optional resume cache (FK_JOB_CACHE=<dir>): one pickle per (scenario, seed, n_events, model), written atomically, so
+    # a killed run restarts where it stopped and a new reference model costs only its own fits. The old per-job file
+    # `bench_{scenario}_s{seed}_n{n_events}.pkl` (the first four models in one list) is read, never rewritten. The rows are
+    # the same either way; the cache only skips recomputation.
     import os
     import pickle
-    from pathlib import Path
 
     cache_dir = os.environ.get("FK_JOB_CACHE")
-    cached = Path(cache_dir) / f"bench_{scenario}_s{seed}_n{n_events}.pkl" if cache_dir else None
-    if cached is not None and cached.exists():
-        return pickle.loads(cached.read_bytes())
-    task = bench.load(scenario, seed, n_events=n_events)
-    Xtr, Xte = task.features(include_raw=True)
-    rows = []
+    rows: dict[str, dict[str, Any]] = {}
     for name in MODELS:
-        r = bench.score(scenario, seed, _fit_score(name, task, Xtr, Xte), n_events=n_events, ci=False)  # estimates only
-        row = {"scenario": scenario, "seed": seed, "model": name, "test_fraud": r["test_fraud"], "test_cases": r["test_cases"],
-               "dollars_stoppable": r["dollars_stoppable"]}  # fmt: skip
-        row.update({m: r[m]["estimate"] for m in METRICS})
-        rows.append(row)
-    if cached is not None:
-        cached.parent.mkdir(parents=True, exist_ok=True)
-        tmp = cached.with_suffix(".tmp")
-        tmp.write_bytes(pickle.dumps(rows))
-        tmp.replace(cached)
-    return rows
+        hit = _cached_row(cache_dir, scenario, seed, n_events, name)
+        if hit is not None:
+            rows[name] = hit
+    if len(rows) < len(MODELS):
+        task = bench.load(scenario, seed, n_events=n_events)
+        Xtr, Xte = task.features(include_raw=True)
+        for name in MODELS:
+            if name in rows:
+                continue
+            rows[name] = _model_row(name, task, scenario, seed, n_events, Xtr, Xte)
+            per_model, _ = _cache_paths(cache_dir, scenario, seed, n_events, name)
+            if per_model is not None:
+                per_model.parent.mkdir(parents=True, exist_ok=True)
+                tmp = per_model.with_suffix(".tmp")
+                tmp.write_bytes(pickle.dumps(rows[name]))
+                tmp.replace(per_model)
+    return [rows[name] for name in MODELS]
 
 
 def _fmt(v: pd.Series) -> str:
@@ -129,7 +170,9 @@ def render(df: pd.DataFrame, n_events: int, seeds: list[int]) -> str:
         "",
         "Models: `hand_rules` (hand-written rules on point-in-time features), `isolation_forest` (unsupervised, same features), "
         "`gb_raw` (gradient boosting on the raw observable columns, no feature engineering), `gb_pit` (gradient boosting on raw plus "  # noqa: E501
-        "point-in-time features built with the label stream: the repo's own baseline).",
+        "point-in-time features built with the label stream: the repo's own baseline), `gb_pit_tuned` (the same features with a "  # noqa: E501
+        "regularised gradient boosting: leaves of at least 200 rows, 80% row and column subsampling, 400 trees, settings fixed once "  # noqa: E501
+        "and not tuned per seed or on test rows; see `docs/design.md`).",
         "",
     ]
     cases = df[df.model == MODELS[0]].groupby("scenario")["test_cases"].agg(["min", "mean", "max"])

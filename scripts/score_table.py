@@ -118,6 +118,65 @@ def _job(args: tuple[str, int, int, float, bool, bool]) -> pd.DataFrame:
     return t
 
 
+TUNED_BASELINE = "gradient_boosting_tuned"
+TUNED_PROTOCOLS = ("honest_time", "matured_labels", "oracle", "naive_random")  # the four the headline gaps need
+
+
+def build_table_tuned(df: pd.DataFrame, scenario: str, budget: float = 0.01, seed: int = 0) -> pd.DataFrame:
+    """The regularised gradient boosting on the same point-in-time plus raw features, the same seed and the same shared test rows.
+
+    Only the model differs from the headline rows built by :func:`build_table`; the splits come from the same
+    ``same_test_splits`` call, so ``test`` rows are identical to the untuned arm.
+    """
+    from fraudkernel.baselines import GradientBoostingTuned
+    from fraudkernel.eval import compare_protocols
+    from fraudkernel.features import build_features
+
+    X = build_features(df, include_raw=True)
+    res = compare_protocols(df, X, [GradientBoostingTuned], budget=budget, seed=seed, protocols=TUNED_PROTOCOLS)
+    res.insert(0, "scenario", scenario)
+    return res
+
+
+def _reg_job(args: tuple[str, int, int, float]) -> pd.DataFrame:
+    """One (scenario, seed) of the regularised arm, with its own resume cache entry ``reg_*`` in ``FK_JOB_CACHE``."""
+    import os
+    from pathlib import Path
+
+    import fraudkernel
+
+    scenario, seed, n_events, budget = args
+    cache_dir = os.environ.get("FK_JOB_CACHE")
+    cached = None
+    if cache_dir:
+        cached = Path(cache_dir) / f"reg_{scenario}_s{seed}_n{n_events}_b{budget}.pkl"
+        if cached.exists():
+            return pd.read_pickle(cached)
+    t = build_table_tuned(fraudkernel.make(scenario, seed=seed, n_events=n_events), scenario, budget, seed)
+    t.insert(1, "seed", seed)
+    if cached is not None:
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cached.with_suffix(".tmp")
+        t.to_pickle(tmp)
+        tmp.replace(cached)
+    return t
+
+
+def build_tuned_seeds(scenarios: list[str], seeds: tuple[int, ...], n_events: int, budget: float = 0.01) -> pd.DataFrame:
+    """Per-seed rows of the regularised arm for every scenario and seed (``FK_WORKERS`` processes, resumable)."""
+    import os
+    from concurrent.futures import ProcessPoolExecutor
+
+    jobs = [(sc, seed, n_events, budget) for seed in seeds for sc in scenarios]
+    workers = int(os.environ.get("FK_WORKERS", "4"))
+    if workers > 1 and len(jobs) > 1:
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            parts = list(ex.map(_reg_job, jobs))
+    else:
+        parts = [_reg_job(j) for j in jobs]
+    return pd.concat(parts, ignore_index=True)
+
+
 def seed_label(seed: int | tuple[int, ...] | list[int]) -> str:
     """'seed 0' for one seed, 'mean of seeds 0, 1, 2' for several."""
     if isinstance(seed, int):

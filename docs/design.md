@@ -214,9 +214,35 @@ families are now trailing 30-day counts, `TRAILING_WINDOW` in `features/pit.py`,
   gaps, not growing counts, and the drift guard in `tests/test_round4.py` covers every column.
 
 The window is a modelling choice made for stationarity, not tuned on any result. Reference scores in `results/bench_v1.md` and
-the README numbers were regenerated with the trailing-window columns at full size (2,000,000 events, 10 seeds). The
-point-in-time model's random-split gap fell (for example `ato_payout_change` from +0.10 to +0.05), and the README text
-follows the new numbers.
+the README numbers were regenerated with the trailing-window columns at full size (2,000,000 events, 10 seeds).
+
+What the ablation says (`ablation_no_known_fraud` in `results/results.json`, same seeds and test rows, only the `*_known_fraud`
+columns differ). Taking the label-count columns out makes the honest point-in-time model score higher, not lower, in the two
+worlds where the headline gap is largest: `ato_payout_change` honest recall 0.706 ± 0.110 with the columns and 0.782 ± 0.086
+without, a seed-paired difference of +0.077 [+0.033, +0.120], better without in 9 of 10 seeds; `cnp_card_testing` 0.831 ± 0.084
+with and 0.861 ± 0.026 without, +0.030 [-0.031, +0.091], interval includes 0, but the spread across seeds falls by two thirds.
+`app_scam_mules` is slightly worse without them (-0.011 [-0.018, -0.004]) and `promo_abuse` is unchanged. The naive-minus-honest
+gap moves with it, mostly because the honest number rises. We have not isolated why. One candidate: at training time the counts
+near the cutoff miss labels that arrive later, so the feature is itself a label-delay channel, trained on immature negatives.
+
+The headline keeps the full point-in-time model (with the label-count columns) as its primary anchor, as a deliberate
+demonstration and not because it is the best model: a label-count feature makes the random-split gap larger, because under late
+labels it is trained on immature negatives. The ablated model is shown beside it in the README, with the paired difference and both
+gaps with their intervals, so a reader can take either as the baseline. We changed no data or parameter to get this reading.
+
+### 3.6e A regularised arm next to the untuned gradient boosting (wave 3)
+
+`GradientBoosting` is the untuned reference: LightGBM's default 20-row leaves, 200 trees. In `ato_payout_change` the training
+labels cover under half of the true fraud rows, and a 20-row leaf can memorise those label holes, so a protocol gap measured
+with it may partly be a regularisation gap (an external review of round 5 made this point with a spot check). `GradientBoostingTuned`
+(`baselines/models.py`) is the regularised arm: `min_child_samples=200` (a leaf needs 200 training rows, so a hole of a few labelled
+rows cannot form its own leaf), `subsample=0.8` redrawn every tree, `colsample_bytree=0.8`, `learning_rate=0.05`, `num_leaves=31`,
+and a fixed 400 trees. The values were set once, for that reason, before any run of the arm, and are never tuned per seed,
+per scenario or on test rows. The tree count is fixed because early stopping needs a hold-out ordered by time, and the model is
+handed an unordered matrix. `results.json` carries it as `headline_tuned` (honest, matured, oracle and naive protocols on the same
+shared test rows and the same point-in-time plus raw features, four scenarios, same seeds) and `results/bench_v1.md` as the
+`gb_pit_tuned` row. The text follows whatever those numbers say: if the label-noise gap shrinks with a regularised model, the
+README says so, and if it does not, it says that.
 
 ### 3.7 `credit_bust_out` and `refund_abuse`
 

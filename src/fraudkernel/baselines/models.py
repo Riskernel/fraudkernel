@@ -66,6 +66,14 @@ class GradientBoosting:
         self.model = None
         self._keep: list | None = None
 
+    # Model settings, one place so a subclass changes settings and nothing else. ``GradientBoosting`` is the untuned
+    # reference: LightGBM defaults for leaf size and sampling, 200 trees at learning rate 0.05, 31 leaves.
+    def _lgbm_params(self) -> dict:
+        return {"n_estimators": self.n_estimators, "learning_rate": 0.05, "num_leaves": 31}
+
+    def _hgb_params(self) -> dict:
+        return {"max_iter": self.n_estimators, "learning_rate": 0.05}
+
     def fit(self, X: pd.DataFrame, y: ArrayLike) -> GradientBoosting:
         """Fit the model on features ``X`` and 0/1 labels ``y``; returns self."""
         y = np.asarray(y).astype(int)
@@ -73,9 +81,7 @@ class GradientBoosting:
             from lightgbm import LGBMClassifier  # pyright: ignore[reportMissingImports]
 
             self.model = LGBMClassifier(
-                n_estimators=self.n_estimators,
-                learning_rate=0.05,
-                num_leaves=31,
+                **self._lgbm_params(),
                 random_state=self.seed,
                 n_jobs=1,
                 deterministic=True,
@@ -90,7 +96,7 @@ class GradientBoosting:
             # scikit-learn/numpy combinations fail while binning them; drop them here
             # and in score() so the fallback matches LightGBM, which ignores them.
             self._keep = [c for c in X.columns if bool(X[c].notna().any())] or list(X.columns[:1])
-            self.model = HistGradientBoostingClassifier(max_iter=self.n_estimators, learning_rate=0.05, random_state=self.seed)
+            self.model = HistGradientBoostingClassifier(**self._hgb_params(), random_state=self.seed)
             self.model.fit(X[self._keep].to_numpy("float64"), y)
         self._constant = None if len(np.unique(y)) > 1 else float(y[0]) if len(y) else 0.0
         return self
@@ -103,6 +109,48 @@ class GradientBoosting:
             return np.full(len(X), self._constant)
         Xs = X if self._keep is None else X[self._keep]
         return np.asarray(self.model.predict_proba(Xs.to_numpy("float64")))[:, 1]
+
+
+class GradientBoostingTuned(GradientBoosting):
+    """The same gradient boosting with settings chosen once for a world whose training labels are noisy and late.
+
+    :class:`GradientBoosting` is deliberately the untuned reference (LightGBM's default 20-row leaves). When a large share
+    of true fraud is still unlabelled at the cutoff, a 20-row leaf can memorise label holes, so a protocol gap measured
+    with it may partly be a regularisation gap. This model closes that objection: ``min_child_samples=200`` (a leaf needs
+    200 training rows), row ``subsample=0.8`` redrawn every tree (``subsample_freq=1``), ``colsample_bytree=0.8``,
+    ``learning_rate=0.05`` and a fixed ``n_estimators=400``. The values were fixed in advance for that reason and are never
+    tuned per seed, per scenario or on test rows. The tree count is fixed rather than early-stopped because early stopping
+    needs a time-ordered hold-out, and this class does not receive times. Without LightGBM the scikit-learn fallback uses
+    ``min_samples_leaf=200``, ``max_features=0.8`` where the installed version supports it, and the same rate and tree
+    count; it has no row subsampling, so fallback numbers are not interchangeable with LightGBM numbers.
+    """
+
+    name = "gradient_boosting_tuned"
+
+    def __init__(self, seed: int = 0, n_estimators: int = 400):
+        super().__init__(seed=seed, n_estimators=n_estimators)
+
+    def _lgbm_params(self) -> dict:
+        return {
+            "n_estimators": self.n_estimators,
+            "learning_rate": 0.05,
+            "num_leaves": 31,
+            "min_child_samples": 200,
+            "subsample": 0.8,
+            "subsample_freq": 1,
+            "colsample_bytree": 0.8,
+        }
+
+    def _hgb_params(self) -> dict:
+        params: dict = {"max_iter": self.n_estimators, "learning_rate": 0.05, "min_samples_leaf": 200}
+        try:
+            from sklearn.ensemble import HistGradientBoostingClassifier
+
+            HistGradientBoostingClassifier(max_features=0.8)
+            params["max_features"] = 0.8
+        except TypeError:  # scikit-learn before 1.4 has no max_features
+            pass
+        return params
 
 
 class GradientBoostingRaw(GradientBoosting):

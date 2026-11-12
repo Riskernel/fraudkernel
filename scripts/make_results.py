@@ -29,6 +29,7 @@ import pandas as pd
 
 HEADLINE_SCENARIOS = ["app_scam_mules", "ato_payout_change", "cnp_card_testing", "promo_abuse"]
 HEADLINE_BASELINE = "gradient_boosting"
+TUNED_BASELINE = "gradient_boosting_tuned"  # the regularised arm: same features, protocols and test rows, other settings
 RAW_BASELINE = (
     "gradient_boosting_raw"  # the same protocols with raw observable columns only: no headline rests on one feature set
 )
@@ -122,7 +123,7 @@ def _paired(da: np.ndarray, db: np.ndarray) -> dict[str, Any]:
     return sp
 
 
-def headline(per_seed: pd.DataFrame, budget: float, baseline: str = HEADLINE_BASELINE) -> dict[str, dict[str, Any]]:
+def headline(per_seed: pd.DataFrame, budget: float, baseline: str = HEADLINE_BASELINE) -> dict[str, dict[str, Any]]:  # noqa: C901
     """Gradient boosting on the same test rows: spread over seeds per protocol and metric, plus paired protocol gaps.
 
     ``gaps`` are seed-paired differences (a minus b) with their own 95% interval; ``crosses_zero`` is true when that
@@ -145,8 +146,11 @@ def headline(per_seed: pd.DataFrame, budget: float, baseline: str = HEADLINE_BAS
             for col, name in METRIC_KEYS.items():
                 if col in d:
                     row[f"{name}_{tag}"] = _spread(d[col].to_numpy())
+        have = set(gs.protocol)  # an arm may score fewer protocols (the regularised arm has no honest_exclude)
         row["gaps"] = {}
         for gname, a, b in GAPS:
+            if not {a, b} <= have:
+                continue
             da = gs[gs.protocol == a].sort_values("seed")["recall_at_budget"].to_numpy()
             db = gs[gs.protocol == b].sort_values("seed")["recall_at_budget"].to_numpy()
             row["gaps"][gname] = _paired(da, db)
@@ -194,6 +198,11 @@ def ablation(per_seed: pd.DataFrame, budget: float) -> dict[str, Any]:
             )
             gs["drop_in_gap"] = diff
             gs["honest_full"], gs["honest_without_known_fraud"] = gap["honest_full"], gap["honest_without_known_fraud"]
+            # honest model without the label-count columns minus the full honest model, seed-paired (positive: better without them)
+            gs["honest_change"] = _paired(
+                np.asarray(gap["honest_without_known_fraud"]["per_seed"], dtype="float64"),
+                np.asarray(gap["honest_full"]["per_seed"], dtype="float64"),
+            )
             row[f"naive_vs_honest_{mname}"] = gs
         out["scenarios"][sc] = row
     return out
@@ -249,10 +258,15 @@ def build(
     scenarios: list[str] | None = None,
     legacy: bool = True,
     with_ablation: bool = True,
+    with_tuned: bool = True,
 ) -> tuple[dict[str, Any], pd.DataFrame, pd.DataFrame]:
     st = _load_score_table()
     scenarios = scenarios or st.scenario_names()
     per_seed, mean = st.build_table_seeds(scenarios, seeds, n_events, budget, legacy, with_ablation)
+    tuned = None
+    if with_tuned:  # separate jobs and cache keys (reg_*): the headline jobs above are never recomputed for it
+        chosen: list[str] = list(scenarios)
+        tuned = st.build_tuned_seeds([sc for sc in HEADLINE_SCENARIOS if sc in chosen], seeds, n_events, budget)
     results = {
         "schema_version": SCHEMA_VERSION,
         "generator": "scripts/make_results.py",
@@ -269,8 +283,15 @@ def build(
         "legacy_headline": legacy_headline(per_seed),
         "ablation_no_known_fraud": ablation(per_seed, budget),
         "label_maturity": label_maturity(n_events),
+        **(
+            {"headline_tuned_model": TUNED_BASELINE, "headline_tuned": headline(tuned, budget, TUNED_BASELINE)}
+            if tuned is not None
+            else {}
+        ),
         "score_table": [{k: _clean(v) for k, v in r.items()} for r in mean.to_dict("records")],
     }
+    if tuned is not None:  # every row is kept in per_seed.csv; the mean score table lists the shipped models only
+        per_seed = pd.concat([per_seed, tuned], ignore_index=True)
     return results, mean, per_seed
 
 
@@ -282,10 +303,13 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--out", default="results")
     ap.add_argument("--scenarios", nargs="+", default=None, help="default: every scenario")
     ap.add_argument("--no-ablation", action="store_true", help="skip the point-in-time-without-known_fraud ablation rows")
+    ap.add_argument("--no-tuned", action="store_true", help="skip the regularised gradient-boosting arm (headline_tuned)")
     ap.add_argument("--no-legacy", action="store_true", help="skip the older random-30%%-versus-last-40%% rows")
     a = ap.parse_args(argv)
 
-    results, mean, per_seed = build(a.n_events, tuple(a.seeds), a.budget, a.scenarios, not a.no_legacy, not a.no_ablation)
+    results, mean, per_seed = build(
+        a.n_events, tuple(a.seeds), a.budget, a.scenarios, not a.no_legacy, not a.no_ablation, not a.no_tuned
+    )
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "results.json").write_text(json.dumps(results, indent=2, allow_nan=False) + "\n")

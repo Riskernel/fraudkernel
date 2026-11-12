@@ -101,3 +101,59 @@ def test_net_benefit_chart_stops_at_analyst_capacity():
     far = f"{max(t['curve']['alerts']):,}"
     chart = html[html.index('id="threshold"') :]
     assert f">{far}<" not in chart
+
+
+# ---- calibration bins: equal-width is an option, equal-count stays the default ----------------------------------------
+def _old_equal_count(y, p, n_bins):
+    order = np.argsort(p, kind="stable")
+    return [
+        (int(i.size), float(p[i].mean()), float(np.asarray(y, dtype=bool)[i].mean()))
+        for i in np.array_split(order, min(n_bins, len(y)))
+    ]
+
+
+def test_calibration_default_is_still_equal_count_and_unchanged():
+    from fraudkernel.eval import metrics as M
+
+    rng = np.random.default_rng(5)
+    p = rng.beta(0.5, 12, 5000)
+    y = (rng.random(5000) < p).astype(int)
+    want = _old_equal_count(y, p, 10)
+    for kw in ({}, {"binning": "count"}):
+        t = M.calibration_table(y, p, 10, **kw)
+        got = list(zip(t.n.tolist(), t.mean_score.tolist(), t.fraud_rate.tolist(), strict=True))
+        assert got == want  # bitwise: no published number moves
+    assert M.expected_calibration_error(y, p, 10) == M.expected_calibration_error(y, p, 10, binning="count")
+
+
+def test_calibration_equal_width_bins_hand_example():
+    from fraudkernel.eval import metrics as M
+
+    p = np.array([0.02, 0.04, 0.06, 0.55, 0.57, 0.95, 1.0, 0.0])
+    y = np.array([0, 0, 1, 1, 0, 1, 1, 0])
+    t = M.calibration_table(y, p, 5, binning="width")  # bins of width 0.2
+    assert t["bin"].tolist() == [0, 2, 4]  # empty bins (0.2-0.4 and 0.6-0.8) are left out
+    assert t["n"].tolist() == [4, 2, 2]  # 1.0 falls in the last bin, not a sixth one
+    assert t["fraud_rate"].tolist() == pytest.approx([0.25, 0.5, 1.0])
+    assert t["mean_score"].tolist() == pytest.approx([0.03, 0.56, 0.975])
+    ece = (4 * abs(0.03 - 0.25) + 2 * abs(0.56 - 0.5) + 2 * abs(0.975 - 1.0)) / 8
+    assert M.expected_calibration_error(y, p, 5, binning="width") == pytest.approx(ece)
+
+
+def test_calibration_equal_width_differs_from_equal_count_on_rare_fraud():
+    from fraudkernel.eval import metrics as M
+
+    rng = np.random.default_rng(1)
+    p = rng.beta(0.4, 20, 4000)
+    y = (rng.random(4000) < p).astype(int)
+    assert M.calibration_table(y, p, 10)["n"].max() < 500
+    w = M.calibration_table(y, p, 10, binning="width")
+    assert w["n"].iloc[0] > 3000  # nearly everything sits in the first equal-width bin
+    assert int(w["n"].sum()) == 4000
+
+
+def test_calibration_rejects_an_unknown_binning():
+    from fraudkernel.eval import metrics as M
+
+    with pytest.raises(ValueError, match="binning"):
+        M.calibration_table([0, 1], [0.2, 0.4], binning="quantile")

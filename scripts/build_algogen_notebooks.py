@@ -402,12 +402,12 @@ it is closer to case-to-scenario classification plus one parameter than to open-
 
 R4 = [
     md("""
-# Algogen™ recipe R4: should the model score, or should it propose?
+# Algogen recipe R4: should the model score, or should it propose?
 
 Two ways to put a language model in a fraud pipeline. It can **score** every transaction itself, or it can **propose**
 rules and let deterministic code decide which ones are good enough to run. This notebook puts the two side by side on the
 same simulated world and the same time split, next to a plain gradient-boosting model, and counts what each costs and
-how each one fails. The Algogen™ pattern is the second way: **a model proposes, deterministic code decides.**
+how each one fails. The Algogen pattern is the second way: **a model proposes, deterministic code decides.**
 
 The three arms see the same training window. They are compared on a later window, with the same analyst budget: a queue
 of events per review day, of which a fixed number can be alerted.
@@ -593,10 +593,10 @@ defaults to one dollar.
 
 R5 = [
     md("""
-# Algogen™ recipe R5: a case summary where every fact must be in the evidence
+# Algogen recipe R5: a case summary where every fact must be in the evidence
 
 A language model is good at writing a readable summary of a flagged case, and just as good at slipping in a number
-that is not in the data. This notebook shows the Algogen™ pattern on that problem: **a model proposes, deterministic
+that is not in the data. This notebook shows the Algogen pattern on that problem: **a model proposes, deterministic
 code decides.**
 
 The model gets a table of evidence rows (E0 is a summary row computed by code, E1 onward are the case's events) and writes a
@@ -720,12 +720,12 @@ accounts are flagged.
 
 R6 = [
     md("""
-# Algogen™ recipe R6: which simulated attack variants slip past your detector?
+# Algogen recipe R6: which simulated attack variants slip past your detector?
 
 On synthetic data, a language model proposes changes to the simulated fraud (for example "more of the fraud blends in
 with honest customers"). Deterministic code checks each proposal with the simulator's own parameter ranges. The
 simulator renders every accepted variant, your detector scores it, and the report ranks the variants by how much
-recall at a fixed alert budget falls compared with the unchanged world. This is the Algogen™ pattern once more: **a model
+recall at a fixed alert budget falls compared with the unchanged world. This is the Algogen pattern once more: **a model
 proposes, deterministic code decides.**
 
 The recipe is red-team only. It measures and stops. It does not retrain, re-weight or fix the detector; what to do about

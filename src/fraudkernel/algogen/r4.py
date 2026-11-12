@@ -1,6 +1,6 @@
 """Recipe R4 (class (c), held): a model that scores versus a model that proposes.
 
-The Algogen™ pattern says a generative model *proposes* and deterministic code *decides*. R4 puts that
+The Algogen pattern says a generative model *proposes* and deterministic code *decides*. R4 puts that
 claim next to its alternative on the same synthetic data and the same time split, with three arms:
 
 * **(a) the model scores.** A language model is shown batches of transactions and returns a fraud score
@@ -70,9 +70,10 @@ SCORE_SYSTEM = (
 SCORE_MAX_TOKENS = 2000
 GLOSSARY = (
     "Field notes: *_cnt_1h and *_cnt_24h count earlier events of the same account, device, IP or counterparty in the "
-    "previous hour or day; *_n_prior counts all earlier events of the account; *_secs_since_prev is the gap to the "
-    "account's previous event; *_amt_ratio is this amount over the account's earlier average; *_known_fraud counts "
-    "earlier events of that entity already labelled fraud; *_distinct_* counts distinct linked entities so far; "
+    "previous hour or day; *_n_prior counts earlier events of the account in the last 30 days; *_secs_since_prev is "
+    "the gap to the account's previous event; *_amt_ratio is this amount over the account's earlier average; "
+    "*_known_fraud counts fraud labels on that entity that arrived in the last 30 days; *_distinct_* counts distinct "
+    "linked entities in the last 30 days; "
     "rail_card_cnp is 1 for a card-not-present payment."
 )
 

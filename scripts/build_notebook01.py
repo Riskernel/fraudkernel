@@ -53,7 +53,6 @@ except ImportError:  # on Colab: install from the repo (use the PyPI name once r
     %pip install -q "fraudkernel[ml,viz] @ git+https://github.com/ashachar/fraudkernel"
     import fraudkernel
 
-import json
 from pathlib import Path
 
 import numpy as np

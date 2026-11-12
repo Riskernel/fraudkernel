@@ -36,8 +36,38 @@ def scenario_names() -> list[str]:
     return DEFAULT_SCENARIOS
 
 
+ABLATION_BASELINE = "gradient_boosting_no_known_fraud"
+ABLATION_PROTOCOLS = ("honest_time", "naive_random")  # the two the naive-minus-honest gap needs
+
+
+def _ablation_model():
+    """Gradient boosting on the point-in-time table without the ``*_known_fraud`` label-count columns (everything else the same)."""
+    from fraudkernel.baselines import GradientBoosting
+
+    class GradientBoostingNoKnownFraud(GradientBoosting):
+        name = ABLATION_BASELINE
+
+        @staticmethod
+        def _without_known_fraud(X: pd.DataFrame) -> pd.DataFrame:
+            return X[[c for c in X.columns if not c.endswith("_known_fraud")]]
+
+        def fit(self, X, y):
+            super().fit(self._without_known_fraud(X), y)
+            return self
+
+        def score(self, X):
+            return super().score(self._without_known_fraud(X))
+
+    return GradientBoostingNoKnownFraud
+
+
 def build_table(
-    frames: dict[str, pd.DataFrame], budget: float = 0.01, seed: int = 0, timing: bool = False, legacy: bool = True
+    frames: dict[str, pd.DataFrame],
+    budget: float = 0.01,
+    seed: int = 0,
+    timing: bool = False,
+    legacy: bool = True,
+    ablation: bool = False,
 ) -> pd.DataFrame:
     from fraudkernel.baselines import GradientBoosting, GradientBoostingRaw, default_baselines
     from fraudkernel.eval import compare_protocols
@@ -49,6 +79,9 @@ def build_table(
         res = compare_protocols(df, X, default_baselines(), budget=budget, seed=seed, timing_events=200 if timing else 0)
         raw = compare_protocols(df, X, [GradientBoostingRaw], budget=budget, seed=seed)  # same rows, raw columns only
         res = pd.concat([res, raw], ignore_index=True)
+        if ablation:  # same X, same seed, same test rows; only honest and naive, the two the headline gap needs
+            ab = compare_protocols(df, X, [_ablation_model()], budget=budget, seed=seed, protocols=ABLATION_PROTOCOLS)
+            res = pd.concat([res, ab], ignore_index=True)
         if legacy:
             old = compare_protocols(df, X, [GradientBoosting], budget=budget, seed=seed, same_test=False)
             old["protocol"] = "legacy_" + old["protocol"].astype(str)
@@ -58,13 +91,90 @@ def build_table(
     return pd.concat(parts, ignore_index=True)
 
 
-def _job(args: tuple[str, int, int, float, bool]) -> pd.DataFrame:
+def _job(args: tuple[str, int, int, float, bool, bool]) -> pd.DataFrame:
+    import os
+    from pathlib import Path
+
     import fraudkernel
 
-    scenario, seed, n_events, budget, legacy = args
-    t = build_table({scenario: fraudkernel.make(scenario, seed=seed, n_events=n_events)}, budget, seed, legacy=legacy)
+    scenario, seed, n_events, budget, legacy, ablation = args
+    # Optional resume cache (FK_JOB_CACHE=<dir>): a finished job is saved and reused, so a long run that is killed
+    # part-way restarts where it stopped. The rows are the same either way; the cache only skips recomputation.
+    cache_dir = os.environ.get("FK_JOB_CACHE")
+    cached = None
+    if cache_dir:
+        cached = Path(cache_dir) / f"{scenario}_s{seed}_n{n_events}_b{budget}_l{int(legacy)}_a{int(ablation)}.pkl"
+        if cached.exists():
+            return pd.read_pickle(cached)
+    t = build_table(
+        {scenario: fraudkernel.make(scenario, seed=seed, n_events=n_events)}, budget, seed, legacy=legacy, ablation=ablation
+    )
     t.insert(1, "seed", seed)
+    if cached is not None:
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cached.with_suffix(".tmp")
+        t.to_pickle(tmp)
+        tmp.replace(cached)
     return t
+
+
+TUNED_BASELINE = "gradient_boosting_tuned"
+TUNED_PROTOCOLS = ("honest_time", "matured_labels", "oracle", "naive_random")  # the four the headline gaps need
+
+
+def build_table_tuned(df: pd.DataFrame, scenario: str, budget: float = 0.01, seed: int = 0) -> pd.DataFrame:
+    """The regularised gradient boosting on the same point-in-time plus raw features, the same seed and the same shared test rows.
+
+    Only the model differs from the headline rows built by :func:`build_table`; the splits come from the same
+    ``same_test_splits`` call, so ``test`` rows are identical to the untuned arm.
+    """
+    from fraudkernel.baselines import GradientBoostingTuned
+    from fraudkernel.eval import compare_protocols
+    from fraudkernel.features import build_features
+
+    X = build_features(df, include_raw=True)
+    res = compare_protocols(df, X, [GradientBoostingTuned], budget=budget, seed=seed, protocols=TUNED_PROTOCOLS)
+    res.insert(0, "scenario", scenario)
+    return res
+
+
+def _reg_job(args: tuple[str, int, int, float]) -> pd.DataFrame:
+    """One (scenario, seed) of the regularised arm, with its own resume cache entry ``reg_*`` in ``FK_JOB_CACHE``."""
+    import os
+    from pathlib import Path
+
+    import fraudkernel
+
+    scenario, seed, n_events, budget = args
+    cache_dir = os.environ.get("FK_JOB_CACHE")
+    cached = None
+    if cache_dir:
+        cached = Path(cache_dir) / f"reg_{scenario}_s{seed}_n{n_events}_b{budget}.pkl"
+        if cached.exists():
+            return pd.read_pickle(cached)
+    t = build_table_tuned(fraudkernel.make(scenario, seed=seed, n_events=n_events), scenario, budget, seed)
+    t.insert(1, "seed", seed)
+    if cached is not None:
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cached.with_suffix(".tmp")
+        t.to_pickle(tmp)
+        tmp.replace(cached)
+    return t
+
+
+def build_tuned_seeds(scenarios: list[str], seeds: tuple[int, ...], n_events: int, budget: float = 0.01) -> pd.DataFrame:
+    """Per-seed rows of the regularised arm for every scenario and seed (``FK_WORKERS`` processes, resumable)."""
+    import os
+    from concurrent.futures import ProcessPoolExecutor
+
+    jobs = [(sc, seed, n_events, budget) for seed in seeds for sc in scenarios]
+    workers = int(os.environ.get("FK_WORKERS", "4"))
+    if workers > 1 and len(jobs) > 1:
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            parts = list(ex.map(_reg_job, jobs))
+    else:
+        parts = [_reg_job(j) for j in jobs]
+    return pd.concat(parts, ignore_index=True)
 
 
 def seed_label(seed: int | tuple[int, ...] | list[int]) -> str:
@@ -75,7 +185,12 @@ def seed_label(seed: int | tuple[int, ...] | list[int]) -> str:
 
 
 def build_table_seeds(
-    scenarios: list[str], seeds: tuple[int, ...], n_events: int, budget: float = 0.01, legacy: bool = True
+    scenarios: list[str],
+    seeds: tuple[int, ...],
+    n_events: int,
+    budget: float = 0.01,
+    legacy: bool = True,
+    ablation: bool = True,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Run every scenario at every seed; return (per-seed rows, mean over seeds).
 
@@ -86,7 +201,7 @@ def build_table_seeds(
     import os
     from concurrent.futures import ProcessPoolExecutor
 
-    jobs = [(sc, seed, n_events, budget, legacy) for seed in seeds for sc in scenarios]
+    jobs = [(sc, seed, n_events, budget, legacy, ablation) for seed in seeds for sc in scenarios]
     workers = int(os.environ.get("FK_WORKERS", "4"))
     if workers > 1 and len(jobs) > 1:
         with ProcessPoolExecutor(max_workers=workers) as ex:
@@ -96,7 +211,8 @@ def build_table_seeds(
     per_seed = pd.concat(parts, ignore_index=True)
     keys = ["scenario", "baseline", "protocol"]
     num = [c for c in per_seed.columns if c not in (*keys, "seed")]
-    mean = per_seed.groupby(keys, sort=False)[num].mean().reset_index()
+    # the ablation rows live in per_seed and results.json only; the score table lists the shipped models
+    mean = per_seed[per_seed.baseline != ABLATION_BASELINE].groupby(keys, sort=False)[num].mean().reset_index()
     mean = mean[[*keys, *num]]
     for c in ("n_train", "n_test", "test_fraud", "test_cases"):
         mean[c] = mean[c].round().astype(int)

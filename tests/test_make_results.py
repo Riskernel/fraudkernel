@@ -83,7 +83,8 @@ def test_clean_handles_nan_inf_and_numpy(mr):
 def test_seed_mean_table_averages_each_seed(st):
     per_seed, mean = st.build_table_seeds(["cnp_card_testing"], (0, 1), 6000)
     assert set(per_seed.seed) == {0, 1}
-    assert len(mean) == len(per_seed) // 2
+    # the ablation rows live in per_seed only (the score table lists the shipped models)
+    assert len(mean) == len(per_seed[per_seed.baseline != st.ABLATION_BASELINE]) // 2
     gb = "gradient_boosting"
     for proto in ("honest_time", "naive_random"):
         a = per_seed[(per_seed.baseline == gb) & (per_seed.protocol == proto)].auc.mean()

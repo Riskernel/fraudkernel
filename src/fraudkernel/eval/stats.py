@@ -38,7 +38,7 @@ def bootstrap_ci(
     rng = np.random.default_rng(seed)
     vals = []
     groups = None
-    if cluster is not None:
+    if cluster is not None and n_boot > 0:
         cl = np.asarray(cluster)
         if cl.shape[0] != n:
             raise ValueError("cluster must have one label per row")

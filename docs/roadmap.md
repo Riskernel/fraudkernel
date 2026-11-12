@@ -19,7 +19,7 @@ up by a contributor; see [Contributing](contributing.md).
 
 ## Later
 
-- More Algogen™ recipes that keep the same shape: a proposer suggests, deterministic code decides. New recipes are only added
+- More Algogen recipes that keep the same shape: a proposer suggests, deterministic code decides. New recipes are only added
   when the judges are plain code anyone can read.
 - A leaderboard format for honest backtests that publishes the protocol next to the score.
 - A Colab-first path for every notebook.

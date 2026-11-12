@@ -163,6 +163,16 @@ def main(argv: list[str] | None = None) -> int:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "creditcard_split.json").write_text(json.dumps(res, indent=2, allow_nan=False) + "\n")
+    if out.resolve() == (Path(__file__).resolve().parents[1] / "results").resolve():  # packaged copy: written here, never by hand
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "sync_packaged_results", Path(__file__).with_name("sync_packaged_results.py")
+        )
+        assert spec and spec.loader
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.sync()
     g = res["gap_random_minus_time"]["recall"]
     print(f"recall@1% random minus time: {g['mean']:+.3f} [{g['lo']:+.3f}, {g['hi']:+.3f}] over {g['n_seeds']} seeds")
     return 0

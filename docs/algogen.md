@@ -1,6 +1,6 @@
-# Algogen™ recipes
+# Algogen recipes
 
-Algogen™ recipes follow one shape, the Algogen™ pattern: **a proposer suggests something, then deterministic code
+Algogen recipes follow one shape, the Algogen pattern: **a proposer suggests something, then deterministic code
 decides.** The proposer can be a language model, a plain enumerator or a scripted adversary. The judges are ordinary code:
 a closed grammar, a time split, a confidence interval. They do not care who proposed.
 
@@ -62,12 +62,13 @@ wonderful while production disappoints.
 | **Code decides** | validate against a closed grammar; compile using only strictly earlier events; prove it by rewriting the future and shuffling every label; keep the feature only if its honest-split lift has a confidence interval above zero |
 | **Start here** | `fraudkernel.algogen.run_feature_guard`, [notebook R2](notebooks/algogen_r2_feature_proposer.ipynb) |
 
-**Measured, plainly.** In the recorded run one of the model's six feature proposals was kept (a 24-hour geo-distance sum per account; weakly, its
-interval's lower bound sits barely above zero) and grid search kept none of its six. The lift is the mean over three model fits, and the interval resamples
+**Measured, plainly.** In the recorded run one of the model's six feature proposals was kept (the mean session length per device over 30 days, +0.064 average precision; weakly, its
+interval's lower bound is +0.008) and grid search kept none of its six. The lift is the mean over three model fits, and the interval resamples
 whole test days (fraud arrives in bursts) and draws one of the three fitted models per resample, with 2,000 resamples so the
-Bonferroni tail holds several draws. A **positive control** shows the guard can say yes: with the rolling count and dollar-total
-family and the known-fraud counts removed from the baseline (average precision falls from 0.328 to 0.147), grid search proposes features that restore the
-signal and the guard keeps 2 of the 6. A planted-signal check is weaker: when one proposer proposes exactly one of the removed features (the account's 24-hour event count), its lift estimate is positive (+0.014) but the interval includes zero, so the guard returns `no_lift` at this test size; the control shows the guard can say yes, not that it recovers a specific known feature. A feature that takes one value on every row (the recorded model's `referrer_id` sum in this world) gets its own status, `constant`, instead of `no_lift`. The numbers are in the notebook output; the test is `tests/algogen/test_features.py`.
+Bonferroni tail holds several draws. A **positive control** shows the guard can say yes: on the `promo_abuse` world (60,000 events, baseline average precision 0.472) the built-in
+features contain nothing built from `geo_km`, grid search proposes six geo-distance aggregates, and the guard keeps all six (lower bounds +0.007 to +0.028). Nothing is removed from the baseline and the guard's
+statistics are unchanged. An earlier version removed the rolling-count families from the cnp_card_testing baseline instead and kept none: grid search ranks the whole grammar by univariate average precision and
+proposes geo-distance aggregates, not the removed families, so that design did not test what it claimed. The control shows the guard can say yes where a useful family is missing, not that those features help on your data. A feature that takes one value on every row (the recorded model's `referrer_id` sum in this world) gets its own status, `constant`, instead of `no_lift`. The numbers are in the notebook output; the test is `tests/algogen/test_features.py`.
 
 !!! limit "What this does not prove"
     The point-in-time proof is empirical: it catches reads that the tested cut points expose. One simulated world, one
@@ -93,8 +94,8 @@ the model.
 These recipes are the open, self-contained ones: runnable on a laptop, judged by public statistics. They are not a
 substitute for calibration to a particular business, and nothing here depends on or describes any closed system.
 
-## Algogen™ and Riskernel
+## Algogen and Riskernel
 
-Algogen™ is a trademark; see [TRADEMARKS.md](https://github.com/ashachar/fraudkernel/blob/main/TRADEMARKS.md). fraudkernel is by Amir
+fraudkernel is by Amir
 Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel). The recipes above are the open version of the
-Algogen™ pattern for fraud data science. fraudkernel is MIT licensed and has no dependency on Riskernel.
+Algogen pattern for fraud data science, and Riskernel's own engine is built on Algogens. fraudkernel is MIT licensed and has no dependency on Riskernel.

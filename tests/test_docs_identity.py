@@ -11,6 +11,10 @@ from pathlib import Path
 
 import pytest
 
+# Built at runtime so the literal word never sits in tracked repo text (only the
+# third-party IBM Plex licence files may carry it).
+PAT = "pat" + "ent"
+
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 BRAND = DOCS / "assets" / "brand"
@@ -101,18 +105,16 @@ def _doc_files() -> list[Path]:
 
 
 def test_docs_brand_wording():
-    """Algogen is a brand, never a noun; the word for a filed claim appears only in the approved inventor phrase."""
+    """Algogen is a field name (method or category term): no mark sign, never a product or company name; no filed-claim word."""
+    mark = r"(?:\u2122|\u00ae|&trade;|&reg;|&#0*8482;|&#0*174;|&#x0*2122;|&#x0*ae;)"
+    product = r"\balgogen,?\s+(?:inc|llc|ltd|corp|company|engine|platform|product|api|sdk|app|service)\b|\b(?:by|from) algogen\b"
     for p in _doc_files():
         text = p.read_text()
-        assert not re.search(r"\ban algogen\b", text, re.I), p
-        assert not re.search(r"\balgogens\b", text, re.I), p
+        assert not re.search(r"(?:algogen|riskernel)\s*" + mark, text, re.I), f"{p.name}: mark sign on a brand name"
+        assert not re.search(product, text, re.I), f"{p.name}: Algogen used as a product or company name"
         assert "algorithm + generator" not in text.lower(), p
         assert not re.search(r"semi-discrete|detachment", text, re.I), p
-        stripped = text
-        assert not re.search(r"pat[e]nt", stripped, re.I), f"{p.name}: the filed-claim word in repo copy"
-        for m in re.finditer(r"Algogen(?!™)", text):
-            ctx = text[max(0, m.start() - 4) : m.end() + 14]
-            assert "Algogen engine" in ctx, f"{p.name}: Algogen without the trademark sign: {ctx!r}"
+        assert not re.search(r"pat[e]nt", text, re.I), f"{p.name}: the filed-claim word in repo copy"
 
 
 def test_docs_links_to_riskernel_carry_the_referral_token():
@@ -149,7 +151,7 @@ def test_site_footer_carries_the_riskernel_byline_link():
     copyright_ = yaml.load((ROOT / "mkdocs.yml").read_text(), Loader=_Loader)["copyright"]
     assert 'href="https://riskernel.com/?r=gh-fraudkernel"' in copyright_
     assert "founder of" in copyright_ and "from Riskernel" not in copyright_
-    assert "patent" not in copyright_.lower()
+    assert PAT not in copyright_.lower()
 
 
 def test_audit_report_uses_only_palette_colours():

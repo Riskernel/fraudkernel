@@ -31,3 +31,36 @@ def test_the_recipe_notebooks_are_the_expected_ones():
         "algogen_r1_rule_proposer.ipynb", "algogen_r2_feature_proposer.ipynb", "algogen_r3_case_to_scenario.ipynb",
         "algogen_r4_scores_vs_proposes.ipynb", "algogen_r5_grounded_narrative.ipynb", "algogen_r6_attack_variants.ipynb",
     ]  # fmt: skip
+
+
+def _r2_cells():
+    nb = nbformat.read(ROOT / "notebooks" / "algogen_r2_feature_proposer.ipynb", 4)
+
+    def text(o) -> str:
+        data = o.get("data", {})
+        return o.get("text", "") or data.get("text/markdown", "") or data.get("text/plain", "")
+
+    return nb, [(c, "".join(text(o) for o in c.get("outputs", []))) for c in nb.cells if c.cell_type == "code"]
+
+
+def test_r2_conclusion_names_the_kept_spec_that_the_table_shows():
+    """The "What this demo shows" text is computed from the result frame, so it names what the table output shows."""
+    import re
+
+    nb, cells = _r2_cells()
+    table = next(t for c, t in cells if "report.table[[" in c.source and "proposer" in t)
+    conclusion = next(t for c, t in cells if "What this demo shows" in t)
+    assert "What this demo shows" not in "".join(c.source for c in nb.cells if c.cell_type == "markdown")  # no typed copy
+    kept_rows = [ln for ln in table.splitlines() if re.search(r"\skept\s", ln)]
+    claimed = re.search(r"proposals in section 2, (\d+|none)", conclusion)
+    assert claimed, conclusion
+    assert (0 if claimed.group(1) == "none" else int(claimed.group(1))) == len(kept_rows)
+    specs = re.findall(r"`([^`]+)` from ", conclusion)
+    assert len(specs) == len(kept_rows)
+    for spec in specs:
+        assert spec in table, f"{spec!r} is named in the conclusion but is not in the table output"
+    # the stale hand-typed claims are gone
+    assert "geo-distance sum" not in conclusion and "planted" not in conclusion.lower()
+    # the positive-control count is the one the control cell printed
+    printed = re.search(r"positive control: (\d+) of (\d+) proposals kept", "".join(t for _, t in cells))
+    assert printed and f"kept {printed.group(1)} of {printed.group(2)} proposals" in conclusion

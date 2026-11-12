@@ -5,7 +5,7 @@
 ```bash
 pip install fraudkernel                 # core: numpy, pandas, pyarrow, scikit-learn
 pip install "fraudkernel[ml,viz]"       # gradient boosting and charts
-pip install "fraudkernel[llm]"          # live model calls for the Algogen™ recipes (replaying cassettes needs no extra)
+pip install "fraudkernel[llm]"          # live model calls for the Algogen recipes (replaying cassettes needs no extra)
 ```
 
 Python 3.10 or newer.
@@ -47,7 +47,7 @@ fraudkernel audit scores.parquet -o report.html      # your own scores, labels a
 fraudkernel simulate app_scam_mules -o sim
 fraudkernel audit sim/app_scam_mules_seed0.parquet --score legacy_score --label observed_label --unlabelled negative -o sim.html
 # --unlabelled drop (default) grades only labelled rows, a selected sample; negative counts rows without a label as legitimate
-fraudkernel recipes                                  # list the Algogen™ recipes that ship in this version
+fraudkernel recipes                                  # list the Algogen recipes that ship in this version
 ```
 
 ## Run a recipe with no API key

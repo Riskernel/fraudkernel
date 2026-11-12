@@ -47,10 +47,10 @@ run in under three minutes on free Colab with no key. Facts come only from the c
 
 ## Add a recipe
 
-Each Algogen™ recipe has a proposer, deterministic judges and a notebook that replays a recorded response. Judges must be code, every
+Each Algogen recipe has a proposer, deterministic judges and a notebook that replays a recorded response. Judges must be code, every
 proposer is judged by the same code on the same held-out window, the notebook must say exactly what each proposer sees
 (for example labelled rows versus a summary), and it must say what it does not prove. Recipes that do not fit that shape
-are better as a separate package. See [Algogen™ recipes](algogen.md).
+are better as a separate package. See [Algogen recipes](algogen.md).
 
 ## Docs and identity
 
@@ -60,8 +60,9 @@ fails if they drift.
 
 ## Brand wording
 
-Algogen™ is a trademark. Write "Algogen™ recipes", "the Algogen™ pattern" or "the Algogen engine", with the ™ on the first
-and most prominent use, and never as a plain noun.
+Algogen is the name of a field, used as a method or category term. "Algogen recipes", "the Algogen pattern", "an Algogen"
+and "built on Algogens" are all fine. Never add a ™ or ® sign, and never use Algogen as the name of a product, a company
+or an API. The product brand is Riskernel, and it carries no ™ either.
 
 ## Licensing
 

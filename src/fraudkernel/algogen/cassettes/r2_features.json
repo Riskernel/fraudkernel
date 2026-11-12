@@ -3,11 +3,11 @@
   "cfdabeec099d894d917acf81182c0d3a6293003258204bfcf183fd8c99876bfd": {
    "input_tokens": 2,
    "model": "claude-sonnet-5-5",
-   "output_tokens": 1057,
+   "output_tokens": 1060,
    "prompt": "Propose 6 new features for a fraud model on payment events. A feature is a typed spec:\n{\"name\": text, \"entity\": one of [\"account_id\", \"device_id\", \"ip_id\", \"counterparty_id\", \"referrer_id\"], \"agg\": one of [\"count\", \"sum\", \"mean\", \"ratio\", \"distinct\", \"since_prev\"], \"window\": one of [\"1h\", \"6h\", \"24h\", \"7d\", \"30d\", \"all\"], \"over\": null or a column}.\ncount, ratio and since_prev take no 'over'. sum and mean need over in [\"amount\", \"geo_km\", \"session_sec\"]. distinct needs over = a different entity column and window all. since_prev and distinct use window all. ratio is this event's amount over the entity's mean amount in the window.\nEvery feature is computed from strictly earlier events only. Labels are late and cannot be used.\nThe model already has 74 features, including per-entity counts and amounts over 1h, 24h and 7d, the number of prior events, time since the previous event and distinct pairings: [\"amount\", \"log_amount\", \"hour\", \"rail_card_cnp\", \"account_id_n_prior\", \"account_id_secs_since_prev\", \"account_id_amt_ratio\", \"account_id_cnt_1h\", \"account_id_amt_1h\", \"account_id_cnt_24h\", \"account_id_amt_24h\", \"account_id_cnt_7d\", \"account_id_amt_7d\", \"account_id_known_fraud\", \"device_id_n_prior\", \"device_id_secs_since_prev\", \"device_id_amt_ratio\", \"device_id_cnt_1h\", \"device_id_amt_1h\", \"device_id_cnt_24h\", \"device_id_amt_24h\", \"device_id_cnt_7d\", \"device_id_amt_7d\", \"device_id_known_fraud\", \"ip_id_n_prior\", \"ip_id_secs_since_prev\", \"ip_id_amt_ratio\", \"ip_id_cnt_1h\", \"ip_id_amt_1h\", \"ip_id_cnt_24h\", \"ip_id_amt_24h\", \"ip_id_cnt_7d\", \"ip_id_amt_7d\", \"ip_id_known_fraud\", \"counterparty_id_n_prior\", \"counterparty_id_secs_since_prev\", \"counterparty_id_amt_ratio\", \"counterparty_id_cnt_1h\", \"counterparty_id_amt_1h\", \"counterparty_id_cnt_24h\"].\nTraining window: 30036 events, labelled fraud rate 0.0057.\nReturn only the JSON array.",
    "system": "You design point-in-time features for a fraud model. Answer with one JSON array and nothing else.",
    "temperature": 0.0,
-   "text": "[\n  {\"name\": \"account_id_geo_km_sum_24h\", \"entity\": \"account_id\", \"agg\": \"sum\", \"window\": \"24h\", \"over\": \"geo_km\"},\n  {\"name\": \"device_id_session_sec_mean_7d\", \"entity\": \"device_id\", \"agg\": \"mean\", \"window\": \"7d\", \"over\": \"session_sec\"},\n  {\"name\": \"account_id_cnt_6h\", \"entity\": \"account_id\", \"agg\": \"count\", \"window\": \"6h\", \"over\": null},\n  {\"name\": \"ip_id_amt_ratio_24h\", \"entity\": \"ip_id\", \"agg\": \"ratio\", \"window\": \"24h\", \"over\": null},\n  {\"name\": \"counterparty_id_cnt_30d\", \"entity\": \"counterparty_id\", \"agg\": \"count\", \"window\": \"30d\", \"over\": null},\n  {\"name\": \"referrer_id_amt_sum_30d\", \"entity\": \"referrer_id\", \"agg\": \"sum\", \"window\": \"30d\", \"over\": \"amount\"}\n]"
+   "text": "[\n  {\"name\": \"account_id_cnt_6h\", \"entity\": \"account_id\", \"agg\": \"count\", \"window\": \"6h\", \"over\": null},\n  {\"name\": \"account_id_mean_geo_km_30d\", \"entity\": \"account_id\", \"agg\": \"mean\", \"window\": \"30d\", \"over\": \"geo_km\"},\n  {\"name\": \"account_id_amt_ratio_24h\", \"entity\": \"account_id\", \"agg\": \"ratio\", \"window\": \"24h\", \"over\": null},\n  {\"name\": \"referrer_id_distinct_account_id_all\", \"entity\": \"referrer_id\", \"agg\": \"distinct\", \"window\": \"all\", \"over\": \"account_id\"},\n  {\"name\": \"counterparty_id_distinct_account_id_all\", \"entity\": \"counterparty_id\", \"agg\": \"distinct\", \"window\": \"all\", \"over\": \"account_id\"},\n  {\"name\": \"device_id_mean_session_sec_30d\", \"entity\": \"device_id\", \"agg\": \"mean\", \"window\": \"30d\", \"over\": \"session_sec\"}\n]"
   }
  },
  "meta": {
@@ -15,7 +15,7 @@
   "extra": {},
   "model": "claude-sonnet-5-5",
   "note": "Recorded through a local subscription gateway; the gateway adds a fixed preamble of about 490 tokens to every request, so input token counts include it. Cost to the author: nothing beyond the subscription.",
-  "recorded_at": "2026-11-09T19:14:40Z",
+  "recorded_at": "2026-11-11T11:24:24Z",
   "transport": "anthropic"
  }
 }

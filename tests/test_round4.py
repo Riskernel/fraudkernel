@@ -133,3 +133,103 @@ def test_gb_raw_feature_list_has_the_real_raw_columns(task):
     assert not cols & {"account_id", "device_id", "ip_id", "counterparty_id", "referrer_id", "event_time", "event_id"}
     assert Xtr["event_type_code"].nunique() > 1 and (Xtr["event_type_code"] >= 0).all()
     assert len(Xtr) == len(task.train) and len(Xte) == len(task.test)
+
+
+# ------------------------------------------------------------ drift guards on every benchmark feature column
+DRIFT_BOUND = (0.5, 2.0)  # test mean over train mean; never widened globally, exceptions below are named
+
+# column -> one-line reason it is not held to the ratio bound. Mirrored in docs/bench.md ("Drift guards").
+RATIO_EXCEPTIONS = {
+    "legacy_score": "mean near 0, so a ratio is undefined; a standardised mean gap is checked instead",
+}
+
+
+def _mean_ratio_failures(Xtr: pd.DataFrame, Xte: pd.DataFrame) -> dict[str, float]:
+    """Columns whose test/train mean ratio is outside DRIFT_BOUND, ignoring the named exceptions.
+
+    A column that is all-missing or all-zero on the train rows must be the same on the test rows (a family that does not
+    exist in the scenario: ``referrer_id_*`` is all-missing in ``cnp_card_testing``, ``event_type_code`` is all zero);
+    anything else there is drift.
+    """
+    bad: dict[str, float] = {}
+    for c in Xtr.columns:
+        if c in RATIO_EXCEPTIONS:
+            continue
+        mtr, mte = float(Xtr[c].mean()), float(Xte[c].mean())
+        if np.isnan(mtr) or mtr == 0.0:
+            if not (np.isnan(mte) if np.isnan(mtr) else mte == 0.0):
+                bad[c] = float("inf")
+            continue
+        r = mte / mtr
+        if not (DRIFT_BOUND[0] <= r <= DRIFT_BOUND[1]):
+            bad[c] = r
+    return bad
+
+
+@pytest.fixture(scope="module")
+def bench_frames():
+    from fraudkernel import bench
+
+    return bench.load("cnp_card_testing", 3, n_events=300_000).features(include_raw=True)
+
+
+def test_every_benchmark_feature_column_is_stationary_between_train_and_test(bench_frames):
+    """Every column of ``features(include_raw=True)``: train-window mean vs test-window mean within [0.5, 2].
+
+    This is the guard the round-4 review asked for after ``n_prior`` and ``distinct_*`` were found drifting by about
+    2.6x between the windows (cumulative counts). At 300,000 events no column other than the named exceptions fails.
+    """
+    Xtr, Xte = bench_frames
+    assert Xtr.shape[1] > 50  # the whole frame, not a hand-picked subset
+    assert _mean_ratio_failures(Xtr, Xte) == {}
+    # legacy_score: mean near 0, so compare the gap with the spread
+    gap = abs(float(Xte["legacy_score"].mean()) - float(Xtr["legacy_score"].mean())) / float(Xtr["legacy_score"].std())
+    assert gap < 0.1, f"legacy_score mean gap {gap:.2f} standard deviations"
+
+
+def test_the_drift_guard_can_see_cumulative_counts(bench_frames):
+    """The ratio check fires on the old behaviour: cumulative counts grow roughly 2.6x between the windows."""
+    Xtr, Xte = bench_frames
+    # emulate the old unbounded window on a copy: scale test-window counts by the factor the review measured
+    X2 = Xte.copy()
+    X2["account_id_n_prior"] = X2["account_id_n_prior"] * 2.6
+    assert "account_id_n_prior" in _mean_ratio_failures(Xtr, X2)
+
+
+def test_adversarial_validation_auc_stays_below_the_pre_fix_value():
+    """Train-versus-test AUC on the features of one 300,000-event world.
+
+    Same size and seed as ``results/adversarial_validation.json``. The pre-fix code (cumulative counts) measured 0.989 at
+    this size; the fixed code measures 0.893. The bound 0.95 sits between them: it is a regression guard against the
+    drift returning, not a claim that the features are drift-free (0.893 is far from 0.5; see docs/bench.md).
+    """
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location(
+        "adversarial_validation", Path(__file__).parents[1] / "scripts" / "adversarial_validation.py"
+    )
+    assert spec is not None and spec.loader is not None
+    av = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(av)
+    res = av.measure("cnp_card_testing", 3, 300_000)
+    assert res["n_events"] == 300_000
+    assert res["adversarial_auc"] < 0.95, f"train/test AUC {res['adversarial_auc']}: features carry world time again"
+
+
+def test_bench_score_without_ci_keeps_the_point_estimates():
+    """``ci=False`` only skips the bootstrap; every estimate equals the full call's."""
+    import numpy as np
+
+    from fraudkernel import bench
+
+    task = bench.load("cnp_card_testing", 0, n_events=20_000)
+    s = np.random.default_rng(0).random(len(task.test))
+    full = bench.score("cnp_card_testing", 0, s, n_events=20_000)
+    fast = bench.score("cnp_card_testing", 0, s, n_events=20_000, ci=False)
+    for m in ("recall_at_budget", "dollar_recall", "pr_auc", "case_recall"):
+        a, b = full[m]["estimate"], fast[m]["estimate"]
+        assert (np.isnan(a) and np.isnan(b)) or a == b, m
+        assert np.isnan(fast[m]["lo"]) and np.isnan(fast[m]["hi"])
+    a, b = fast["dollars_stoppable"], full["dollars_stoppable"]
+    assert (np.isnan(a) and np.isnan(b)) or a == b

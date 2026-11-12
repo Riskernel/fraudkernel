@@ -13,7 +13,7 @@ from . import __version__
 
 __all__ = ["RECIPES", "main"]
 
-# The Algogen™ recipes that ship in this package: a generative model proposes, deterministic code decides.
+# The Algogen recipes that ship in this package: a generative model proposes, deterministic code decides.
 RECIPES: tuple[tuple[str, str, str], ...] = (
     (
         "R1",
@@ -83,7 +83,7 @@ def _build_parser() -> argparse.ArgumentParser:
     a.add_argument("--boot", type=int, default=1000, help="bootstrap resamples (default 1000)")
     a.add_argument("--seed", type=int, default=0, help="random seed (default 0)")
 
-    sub.add_parser("recipes", help="list the Algogen™ recipes", description="List the Algogen™ recipes shipped in this package.")
+    sub.add_parser("recipes", help="list the Algogen recipes", description="List the Algogen recipes shipped in this package.")
     return p
 
 
@@ -157,7 +157,7 @@ def _audit(args: argparse.Namespace) -> int:
 
 def _recipes(_: argparse.Namespace) -> int:
     installed = importlib.util.find_spec("fraudkernel.algogen") is not None
-    print("Algogen™ recipes (a generative model proposes, deterministic code decides)")
+    print("Algogen recipes (a generative model proposes, deterministic code decides)")
     for rid, name, blurb in RECIPES:
         print(f"  {rid}  {name}\n      {blurb}")
     print("\nRun any recipe's notebook with no API key: it replays recorded responses.")

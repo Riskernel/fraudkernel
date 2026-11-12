@@ -103,7 +103,10 @@ def test_json_score_table_equals_the_csv(results):
     assert len(results["score_table"]) == len(csv)
     for rec, (_, row) in zip(results["score_table"], csv.iterrows(), strict=True):
         assert (rec["scenario"], rec["baseline"], rec["protocol"]) == (row.scenario, row.baseline, row.protocol)
-        assert rec["auc"] == pytest.approx(row.auc, abs=1e-5)
+        if pd.isna(row.auc):  # a window with one class has no AUC: null in the JSON, empty in the CSV
+            assert rec["auc"] is None
+        else:
+            assert rec["auc"] == pytest.approx(row.auc, abs=1e-5)
 
 
 def test_one_million_event_timing_is_recorded_and_in_the_readme(timing, readme):

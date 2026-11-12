@@ -1,4 +1,4 @@
-"""Registry of the Algogen™ recipes that ship in fraudkernel (used by ``fraudkernel recipes``)."""
+"""Registry of the Algogen recipes that ship in fraudkernel (used by ``fraudkernel recipes``)."""
 
 from __future__ import annotations
 

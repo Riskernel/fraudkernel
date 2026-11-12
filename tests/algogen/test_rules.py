@@ -136,7 +136,7 @@ def test_correction_is_applied_per_proposer_family(frame):
     rep = run_gate(frame, {"enum": enumerator_proposer}, precision_floor=0.2, k=8)
     t = rep.table[rep.table.tested]
     assert (t.p_adjusted >= t.p_value - 1e-12).all()
-    assert t.p_adjusted.max() > t.p_value.max() or len(t) == 1
+    assert (t.p_adjusted > t.p_value + 1e-12).any() or len(t) == 1  # correction bites somewhere (maxima can both clip at 1)
     bh = run_gate(frame, {"enum": enumerator_proposer}, precision_floor=0.2, k=8, correction="bh")
     assert (bh.table.p_adjusted.dropna() <= t.p_adjusted.reindex(bh.table.index).dropna() + 1e-12).all()
 

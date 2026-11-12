@@ -18,9 +18,14 @@ NOTEBOOKS = sorted((ROOT / "notebooks").glob("algogen_r*.ipynb"))
 SCANNED = [*PKG.glob("*.py"), *CASSETTE_DIR.glob("*.json"), *NOTEBOOKS, ROOT / "scripts" / "record_algogen_cassettes.py",
            ROOT / "scripts" / "build_algogen_notebooks.py"]  # fmt: skip
 
+# Brand rule (Amir, card Q236, 2026-11-11): Algogen is a field name used as a method or category term. Plural and "an Algogen"
+# are fine; a mark sign (character, HTML entity or escape) and use as a product or company name are not. The fuller regex list
+# lives in tests/test_brand_guard.py.
+_MARK = r"(?:\u2122|\u00ae|&trade;|&reg;|&#0*8482;|&#0*174;|&#x0*2122;|&#x0*ae;|\\u2122|\\u00ae)"
 BANNED = [
-    r"\ban algogen\b", r"\balgogens\b", r"\balgogen is\b", r"algorithm \+ generator", r"\bpat[e]nt", r"semi-discrete",
-    r"\bdetachment\b", r"what is an algogen",
+    r"algogen\s*" + _MARK, r"riskernel\s*" + _MARK,
+    r"\balgogen,?\s+(?:inc|llc|ltd|corp|company|engine|platform|product|api|sdk|app|service)\b", r"\b(?:by|from) algogen\b",
+    r"algorithm \+ generator", r"\bpat[e]nt", r"semi-discrete", r"\bdetachment\b", r"what is an algogen",
 ]  # fmt: skip
 
 
@@ -38,12 +43,10 @@ def test_brand_and_filed_claim_wording_guard(path):
     assert not hits, f"{path.name}: {hits}"
 
 
-def test_trademark_mark_on_first_use_in_every_notebook():
+def test_no_mark_sign_on_algogen_in_any_notebook():
     assert NOTEBOOKS, "recipe notebooks missing"
     for nb in NOTEBOOKS:
-        t = text_of(nb)
-        first = t.index("Algogen")
-        assert t[first : first + 8] == "Algogen™", nb.name
+        assert not re.search(r"algogen\s*" + _MARK, text_of(nb).lower()), nb.name
 
 
 def test_no_closed_mechanisms_in_prompts_or_code():

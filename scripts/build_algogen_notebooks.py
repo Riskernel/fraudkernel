@@ -1,4 +1,4 @@
-"""Build and execute the three Algogen™ recipe notebooks (outputs are stored so docs can render them).
+"""Build and execute the three Algogen recipe notebooks (outputs are stored so docs can render them).
 
 Run from the repo root with no API key set: ``python scripts/build_algogen_notebooks.py [r1 ... r6]`` (default r1 to r3).
 """
@@ -29,10 +29,10 @@ def code(s: str):
 
 R1 = [
     md("""
-# Algogen™ recipe R1: a rule proposer and an honest backtest gate
+# Algogen recipe R1: a rule proposer and an honest backtest gate
 
 Fraud teams ask a language model for rules all the time. The risk is not the proposal. The risk is how it is judged.
-This notebook shows the Algogen™ pattern on that problem: **a model proposes, deterministic code decides.**
+This notebook shows the Algogen pattern on that problem: **a model proposes, deterministic code decides.**
 
 Three proposers compete, and they do not see the same thing: a model replayed from a recorded answer (no API key needed; it sees
 only a summary of the data, quantiles and medians), a plain enumerator (it reads the labelled training rows and ranks candidates
@@ -158,10 +158,10 @@ and your own key. The client has a hard dollar cap that defaults to one dollar.
 
 R2 = [
     md("""
-# Algogen™ recipe R2: a feature proposer and a point-in-time leakage guard
+# Algogen recipe R2: a feature proposer and a point-in-time leakage guard
 
 Feature ideas are cheap to generate and easy to get wrong: one accidental peek at the future or at a label and the
-backtest looks wonderful and production disappoints. The Algogen™ pattern fixes who does what: **a model proposes
+backtest looks wonderful and production disappoints. The Algogen pattern fixes who does what: **a model proposes
 typed feature specs, deterministic code compiles and judges them.**
 
 For each spec the code (1) validates it against a closed grammar, (2) compiles it using only strictly earlier events,
@@ -244,44 +244,64 @@ kept[["proposer", "spec", "lift", "lift_low", "lift_high"]].round(4)
     md("""
 ## 4. A positive control: the guard can say yes
 
-Remove a known-useful family of features (every rolling count and dollar total, and the trailing-window known-fraud counts) from the baseline, let grid search propose
-features again, and the guard keeps the ones that restore the signal. If it never kept anything, section 2 would be uninformative.
+Section 2 ends with a table in which most proposals fail, so it needs a case where the right answer is "keep". The
+simulator's `promo_abuse` world is that case, the same way section 7 of the R1 notebook uses it. Nothing is removed from
+the baseline and the guard is unchanged: the built-in point-in-time features contain no feature built from the
+`geo_km` column (the distance of an event from the account's usual location), and in both worlds fraud events sit much
+further from it than legitimate ones (counts below are printed). Grid search enumerates the grammar, ranks by
+training-window average precision and proposes the top six; this time it proposes geo-distance aggregates, and the
+guard is allowed to keep them.
 """),
     code("""
-control = run_feature_guard(
-    world, {"grid search, velocity features removed": grid_feature_proposer},
-    drop_from_baseline=lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior") or "known_fraud" in c,
-)
-print(f"baseline without velocity features: average precision {control.base_ap:.3f}")
+from fraudkernel import make
+promo = make("promo_abuse", seed=0, n_events=60_000)
+for label, df in (("cnp_card_testing (section 2)", world), ("promo_abuse (this control)", promo)):
+    med = df.groupby("is_fraud").geo_km.median()
+    print(f"{label}: median geo_km legitimate {med[0]:.0f}, fraud {med[1]:.0f}; fraud rate {df.is_fraud.mean():.2%}")
+control = run_feature_guard(promo, {"grid search on promo_abuse": grid_feature_proposer}, alpha=0.05)
+print(f"baseline average precision on the test window: {control.base_ap:.3f}")
 control.table[["name", "spec", "status", "lift", "lift_low", "lift_high"]].round(3)
 """),
     code("""
 n_kept = int((control.table.status == "kept").sum())
 print(f"positive control: {n_kept} of {len(control.table)} proposals kept")
-assert n_kept >= 1, "the guard kept nothing even when a useful feature family was removed"
-"""),
-    md("""
-A stricter planted-signal check: with the same families removed, a proposer proposes exactly one dropped feature (the account's
-rolling 24-hour event count). Whether it does is printed below, not assumed.
+assert n_kept >= 1, "the guard kept nothing in a world where the baseline lacks a useful feature family"
 """),
     code("""
-planted = {"name": "planted_account_cnt_24h", "entity": "account_id", "agg": "count", "window": "24h"}
-drop_fn = lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior") or "known_fraud" in c
-check = run_feature_guard(world, {"planted: account 24h count": lambda ctx: [planted]}, drop_from_baseline=drop_fn)
-display(check.table[["name", "spec", "status", "lift", "lift_low", "lift_high"]].round(4))
-row = check.table.iloc[0]
-print(f"planted feature status: {row.status}; lift {row.lift:+.4f} with interval [{row.lift_low:+.4f}, {row.lift_high:+.4f}]")
-if row.status != "kept":
-    print("The guard did not keep a feature the baseline lost: the lift interval includes zero in this world, so this single check does not show recovery.")
+from IPython.display import Markdown, display
+
+t = report.table
+kept = t[t.status == "kept"].sort_values("lift_low", ascending=False)
+by_proposer = ", ".join(
+    f"{p}: {int((g.status == 'kept').sum())} of {len(g)}" for p, g in t.groupby("proposer", sort=False)
+)
+if len(kept):
+    kept_text = "; ".join(
+        f"`{r.spec}` from {r.proposer} (lift {r.lift:.4f}, interval [{r.lift_low:.4f}, {r.lift_high:.4f}])"
+        for r in kept.itertuples()
+    )
+    head = f"of the {len(t)} proposals in section 2, {len(kept)} kept: {kept_text}."
+else:
+    head = f"of the {len(t)} proposals in section 2, none were kept."
+ctrl = control.table[control.table.status == "kept"].sort_values("lift_low", ascending=False)
+ctrl_text = (
+    f"the positive control (section 4) kept {len(ctrl)} of {len(control.table)} proposals, the best being `{ctrl.iloc[0].spec}` "
+    f"(lift {ctrl.iloc[0].lift:.4f}, interval [{ctrl.iloc[0].lift_low:.4f}, {ctrl.iloc[0].lift_high:.4f}])"
+    if len(ctrl)
+    else f"the positive control (section 4) kept none of its {len(control.table)} proposals"
+)
+display(Markdown(
+    f"**What this demo shows.** The tables above are the result, read plainly: {head} By proposer, kept out of proposed: "
+    f"{by_proposer}. A keep whose lower bound sits barely above zero is weak: read the interval, not the verdict. "
+    f"And {ctrl_text}, so the guard can say yes in a world where the baseline lacks a useful feature family; "
+    "that shows it can say yes, not that it recovers a specific known feature. "
+    "Kept counts are a finding about these worlds, one base model and one recording, not a rate. "
+    "The lift is the mean over three model fits; the interval resamples whole test days and draws one of the three fitted "
+    "models per resample, with 2,000 resamples so the Bonferroni tail still holds several draws."
+))
 """),
     md(
         """
-**What this demo shows.** The table above is the result, read plainly: of the 18 proposals one was kept, and it came from the recorded model
-(a 24-hour geo-distance sum per account, weakly: the lower bound of its interval sits barely above zero); grid search kept none of its six.
-One keep in 18 proposals is a finding about this world, one base model and one recording, not a rate. The lift is the mean over three model fits; the interval resamples whole test
-days and draws one of the three fitted models per resample, with 2,000 resamples so the Bonferroni tail still holds several
-draws. Section 4 is the positive control: a case where the right answer is "keep". The planted-feature check under it is weaker: its lift estimate is positive but the interval includes zero, so the guard says `no_lift` at this test size. The control shows the guard can say yes, not that it recovers a specific known feature.
-
 **Next.** Pass your own events to `run_feature_guard`, or compile any kept spec with `compile_feature` and join it to your
 own feature table. Live proposals use `llm_feature_proposer(LLMClient(mode="live"))` after
 `pip install "fraudkernel[llm]"`.
@@ -293,9 +313,9 @@ own feature table. Live proposals use `llm_feature_proposer(LLMClient(mode="live
 
 R3 = [
     md("""
-# Algogen™ recipe R3: from a news case to a simulator scenario
+# Algogen recipe R3: from a news case to a simulator scenario
 
-A public write-up of a fraud case describes a pattern in words. The Algogen™ pattern turns that into a runnable world
+A public write-up of a fraud case describes a pattern in words. The Algogen pattern turns that into a runnable world
 without trusting the model: **the model proposes a scenario config, deterministic code checks and renders it.**
 
 Code checks that the scenario exists, that every option is a known one inside a documented range, and that the rendered

@@ -191,6 +191,59 @@ future and checks nothing moves). `tests/test_round4.py::test_known_fraud_is_sta
 test mean with the train mean after the warm-up on a simulated world and also checks that the old cumulative count fails the
 same comparison. The window is a modelling choice made for stationarity, not tuned on any result.
 
+### 3.6d The count and fan-out features are trailing windows too (wave 3)
+
+The same review that found the `known_fraud` drift found it again in two sibling families. `E_n_prior` (the entity's events) and
+`E_distinct_<O>` (distinct partners of `O` seen with `E`) counted everything since the world started. Every simulated entity is
+live from the first day, so both grow roughly in step with world time: on `cnp_card_testing` seed 3 the test-row means of
+`account_id_n_prior` and `device_id_distinct_account_id` were about 2.6 times their train means, and a classifier that tried to
+tell train rows from test rows on the point-in-time columns reached AUC 0.988 (`scripts/adversarial_validation.py`). Both
+families are now trailing 30-day counts, `TRAILING_WINDOW` in `features/pit.py`, with the same pattern as `known_fraud`:
+
+- `E_n_prior` is the number of the entity's events with time in `[t - 30 d, t)`. It is the same quantity as `E_cnt_30d` would be;
+  the column keeps its name so recorded cassettes, saved models and the held branch keep working. Rows in the first 30 days of
+  the world see a shorter history, so these columns have a warm-up like every windowed count (`docs/bench.md` lists it).
+- `E_distinct_<O>` is the number of distinct partners `O` among the entity's events with time in `[t - 30 d, t)`. A partner seen
+  at day 0 and again at day 25 is still counted at day 40 (its last sighting is inside the window); a partner last seen 31 days ago
+  is not. The count is exact and vectorised: each event is the first of its entity-partner pair inside the window of every query
+  time in `(max(t_x, p_x + 30 d), t_x + 30 d]` (`p_x` is the previous event of the same pair), so the distinct count at `t` is the
+  number of such intervals of the entity that contain `t`, two `searchsorted` calls over sorted interval ends and starts.
+- Both bounds follow the leakage rule: events at or after `t` are never read, and an event exactly 30 days earlier still counts.
+  `tests/ml/test_features_leakage.py` checks both families against a row-by-row reference and at the window edges.
+- `E_amt_ratio` (amount over the entity's prior mean) and `E_secs_since_prev` still look at the full history; they are ratios and
+  gaps, not growing counts, and the drift guard in `tests/test_round4.py` covers every column.
+
+The window is a modelling choice made for stationarity, not tuned on any result. Reference scores in `results/bench_v1.md` and
+the README numbers were regenerated with the trailing-window columns at full size (2,000,000 events, 10 seeds).
+
+What the ablation says (`ablation_no_known_fraud` in `results/results.json`, same seeds and test rows, only the `*_known_fraud`
+columns differ). Taking the label-count columns out makes the honest point-in-time model score higher, not lower, in the two
+worlds where the headline gap is largest: `ato_payout_change` honest recall 0.706 ± 0.110 with the columns and 0.782 ± 0.086
+without, a seed-paired difference of +0.077 [+0.033, +0.120], better without in 9 of 10 seeds; `cnp_card_testing` 0.831 ± 0.084
+with and 0.861 ± 0.026 without, +0.030 [-0.031, +0.091], interval includes 0, but the spread across seeds falls by two thirds.
+`app_scam_mules` is slightly worse without them (-0.011 [-0.018, -0.004]) and `promo_abuse` is unchanged. The naive-minus-honest
+gap moves with it, mostly because the honest number rises. We have not isolated why. One candidate: at training time the counts
+near the cutoff miss labels that arrive later, so the feature is itself a label-delay channel, trained on immature negatives.
+
+The headline keeps the full point-in-time model (with the label-count columns) as its primary anchor, as a deliberate
+demonstration and not because it is the best model: a label-count feature makes the random-split gap larger, because under late
+labels it is trained on immature negatives. The ablated model is shown beside it in the README, with the paired difference and both
+gaps with their intervals, so a reader can take either as the baseline. We changed no data or parameter to get this reading.
+
+### 3.6e A regularised arm next to the untuned gradient boosting (wave 3)
+
+`GradientBoosting` is the untuned reference: LightGBM's default 20-row leaves, 200 trees. In `ato_payout_change` the training
+labels cover under half of the true fraud rows, and a 20-row leaf can memorise those label holes, so a protocol gap measured
+with it may partly be a regularisation gap (an external review of round 5 made this point with a spot check). `GradientBoostingTuned`
+(`baselines/models.py`) is the regularised arm: `min_child_samples=200` (a leaf needs 200 training rows, so a hole of a few labelled
+rows cannot form its own leaf), `subsample=0.8` redrawn every tree, `colsample_bytree=0.8`, `learning_rate=0.05`, `num_leaves=31`,
+and a fixed 400 trees. The values were set once, for that reason, before any run of the arm, and are never tuned per seed,
+per scenario or on test rows. The tree count is fixed because early stopping needs a hold-out ordered by time, and the model is
+handed an unordered matrix. `results.json` carries it as `headline_tuned` (honest, matured, oracle and naive protocols on the same
+shared test rows and the same point-in-time plus raw features, four scenarios, same seeds) and `results/bench_v1.md` as the
+`gb_pit_tuned` row. The text follows whatever those numbers say: if the label-noise gap shrinks with a regularised model, the
+README says so, and if it does not, it says that.
+
 ### 3.7 `credit_bust_out` and `refund_abuse`
 
 Both were added in v0.2. Every value below is **illustrative**, set for plausibility and fixed before any notebook that uses

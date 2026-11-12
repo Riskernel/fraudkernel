@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import fraudkernel
 from fraudkernel.algogen import (
     FeatureSpec,
     LLMClient,
@@ -17,6 +18,7 @@ from fraudkernel.algogen import (
     scripted_bad_feature_proposer,
 )
 from fraudkernel.algogen.features import WINDOWS, feature_prompt
+from fraudkernel.features import build_features
 
 ENT = ["account_id", "device_id", "ip_id"]
 
@@ -228,15 +230,20 @@ def test_day_grouped_bootstrap_is_wider_than_the_event_bootstrap_when_fraud_is_b
     assert multi == _paired_bootstrap_ci(y, [new, new], [base, base], 0.9, 100, 0, days)
 
 
-def test_guard_keeps_a_proposal_that_restores_a_dropped_informative_feature(frame):
-    df = frame
-    drop = lambda c: "_cnt_" in c or ("_amt_" in c and "ratio" not in c) or c.endswith("n_prior") or "known_fraud" in c  # noqa: E731
-    full = run_feature_guard(df, {"grid": grid_feature_proposer}, n_boot=300)
-    ctrl = run_feature_guard(df, {"grid": grid_feature_proposer}, n_boot=300, drop_from_baseline=drop)
-    assert ctrl.base_ap < full.base_ap  # the dropped family really carried signal
+def test_guard_says_yes_in_a_world_where_the_baseline_lacks_a_useful_family():
+    """The notebook's R2 positive control: unchanged guard, `promo_abuse`, grid search proposes geo_km aggregates.
+
+    The built-in baseline has no feature built from ``geo_km`` and fraud sits far from home in this world, so the
+    right answer is "keep". An earlier control removed the rolling-count families from the card-testing baseline;
+    grid search ranks the whole grammar by univariate average precision and proposed geo_km aggregates, not the
+    removed families, so that control kept 0 of 6 and did not test what it claimed.
+    """
+    df = fraudkernel.make("promo_abuse", seed=0, n_events=60_000)
+    assert not any("geo_km" in c for c in build_features(df).columns)
+    ctrl = run_feature_guard(df, {"grid": grid_feature_proposer})
     kept = ctrl.table[ctrl.table.status == "kept"]
     assert len(kept) >= 1 and (kept.lift_low > 0).all()  # positive control: the guard says yes
-    assert (full.table.status == "kept").sum() < len(kept)  # and without the drop it says yes less often
+    assert kept.spec.str.contains("geo_km").all()
 
 
 def test_drop_from_baseline_accepts_names_and_defaults_to_dropping_nothing(small):

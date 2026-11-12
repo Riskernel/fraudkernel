@@ -182,14 +182,16 @@ def test_most_robust_sentence_follows_the_cells(results):
     assert base.startswith("The most robust result is ") and "interval excluding 0" in base
     # every gap near zero everywhere: the sentence says no gap is large
     p = copy.deepcopy(results)
-    for blk in ("headline", "headline_raw"):
-        for sc in p["headline_scenarios"]:
+    for blk in ("headline", "headline_raw", "headline_tuned"):
+        for sc in p["headline_scenarios"] if blk in p else []:
             for g in p[blk][sc]["gaps"].values():
                 g.update(mean=0.0, lo=-0.01, hi=0.01, crosses_zero=True)
     assert rr.most_robust(p).startswith("No protocol gap is large in any world")
     # a regularised arm adds a column of cells to the count
-    t = _tuned(results)
-    assert "the regularised model" in rr.most_robust(t) and rr.most_robust(t) != base
+    untuned = copy.deepcopy(results)
+    untuned.pop("headline_tuned", None)
+    t = _tuned(untuned)
+    assert "the regularised model" in rr.most_robust(t) and rr.most_robust(t) != rr.most_robust(untuned)
 
 
 def test_regularised_arm_is_absent_from_the_bullets_without_headline_tuned(results):

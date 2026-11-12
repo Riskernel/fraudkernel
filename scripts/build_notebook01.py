@@ -180,12 +180,22 @@ else:
     def val(k, field="mean"):
         return np.array([H[sc][k][field] for sc in SCENARIOS])
 
+    pale = [i for i, sc in enumerate(SCENARIOS) if sc == "app_scam_mules"]  # re-parameterised world: no headline number
+
+    def dim(bars):
+        for i in pale:
+            for b in bars:
+                b[i].set_alpha(0.3)
+        return bars
+
     def frame(draw):
-        fig, ax = plt.subplots(figsize=(7.2, 4.6), dpi=100)
+        fig, ax = plt.subplots(figsize=(7.2, 4.8), dpi=100)
         draw(ax)
         ax.set_xticks(x, labels, fontsize=8)
         ax.set_ylim(0, 1.08)
-        fig.tight_layout()
+        if pale:
+            fig.text(0.01, 0.01, "Pale bars: app scam mules is not a headline world (re-parameterised after a perfectly separable first build).", fontsize=6.5, color=grey)
+        fig.tight_layout(rect=(0, 0.03, 1, 1))
         buf = io.BytesIO()
         fig.savefig(buf, format="png")
         plt.close(fig)
@@ -193,20 +203,24 @@ else:
         return Image.open(buf).convert("P", palette=Image.ADAPTIVE)
 
     def f1(ax):
-        ax.bar(x - 0.19, val("auc_honest"), 0.38, color=grey, label="AUC")
-        ax.bar(x + 0.19, val("recall_honest"), 0.38, yerr=val("recall_honest", "sd"), color=red, label="recall at a 1% queue", capsize=3)
+        b1 = ax.bar(x - 0.19, val("auc_honest"), 0.38, color=grey, label="AUC")
+        b2 = ax.bar(x + 0.19, val("recall_honest"), 0.38, yerr=val("recall_honest", "sd"), color=red, label="recall at a 1% queue", capsize=3)
+        dim([b1, b2])
+        ceil = val("max_recall")
+        ax.hlines(ceil, x + 0.19 - 0.22, x + 0.19 + 0.22, color=ink, linewidth=2, label="max recall a 1% queue allows", zorder=5)
         ax.set_title("Honest time split: a high AUC does not mean the queue catches the fraud", fontsize=9)
         ax.legend(fontsize=8, loc="lower left")
 
     def f2(ax):
         for i, (k, lab, c) in enumerate([("recall_honest", "honest", red), ("recall_matured", "matured labels", blue), ("recall_oracle", "oracle labels", ink), ("recall_naive", "naive random", grey)]):
-            ax.bar(x + (i - 1.5) * 0.2, val(k), 0.2, yerr=val(k, "sd"), color=c, label=lab, capsize=2)
+            dim([ax.bar(x + (i - 1.5) * 0.2, val(k), 0.2, yerr=val(k, "sd"), color=c, label=lab, capsize=2)])
         ax.set_title(f"Same test rows, four training protocols (mean ± sd, {len(R['seeds'])} seeds)", fontsize=9)
         ax.legend(fontsize=7, loc="lower left", ncol=2)
 
     def f3(ax):
-        ax.bar(x - 0.19, val("recall_honest"), 0.38, color=red, label="event recall")
-        ax.bar(x + 0.19, val("dollar_recall_honest"), 0.38, yerr=val("dollar_recall_honest", "sd"), color=blue, label="dollar recall (loss_usd)", capsize=3)
+        b1 = ax.bar(x - 0.19, val("recall_honest"), 0.38, color=red, label="event recall")
+        b2 = ax.bar(x + 0.19, val("dollar_recall_honest"), 0.38, yerr=val("dollar_recall_honest", "sd"), color=blue, label="dollar recall (loss_usd)", capsize=3)
+        dim([b1, b2])
         ax.set_title("Event recall and dollar recall are different questions", fontsize=9)
         ax.legend(fontsize=8, loc="lower left")
 

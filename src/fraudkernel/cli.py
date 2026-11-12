@@ -80,7 +80,11 @@ def _build_parser() -> argparse.ArgumentParser:
     a.add_argument(
         "--capacity", type=int, help="analyst capacity per day for the cost-optimal threshold (default: the daily queue)"
     )
-    a.add_argument("--boot", type=int, default=1000, help="bootstrap resamples (default 1000)")
+    a.add_argument(
+        "--boot", type=int, default=1000,
+        help="bootstrap resamples (default 1000). Run time grows with rows x resamples: about 0.1 s per resample on 200,000 rows "
+        "(measured on a busy 2-thread machine), so the default takes minutes on a large file; use --boot 200 for a quick look",
+    )  # fmt: skip
     a.add_argument("--seed", type=int, default=0, help="random seed (default 0)")
 
     sub.add_parser("recipes", help="list the Algogen recipes", description="List the Algogen recipes shipped in this package.")
@@ -145,6 +149,12 @@ def _audit(args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
         result = run_audit(tab, opts, provenance=make_provenance(args.file, cols, opts, len(raw), args))
+        if result["summary"].get("low_label_share"):
+            print(
+                "fraudkernel audit: most rows have no label, so the graded rows are a selected sample. The daily-queue recall and "
+                "the cost-optimal threshold are marked not meaningful (no threshold is computed); rerun with --unlabelled negative.",
+                file=sys.stderr,
+            )
         out = write_report(result, args.out, source=Path(args.file).name)
     except AuditInputError as exc:
         print(f"fraudkernel audit: {exc}", file=sys.stderr)

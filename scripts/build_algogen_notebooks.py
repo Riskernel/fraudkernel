@@ -85,10 +85,25 @@ print(f"model calls made: {client.calls}; spend: ${client.spent_usd:.2f}")
 print(f"precision floor {report.floor:.0%}; test window holds {report.n_test:,} events, {report.n_test_fraud} of them fraud")
 report.summary().round(3)
 """),
-    md("## 3. Every rule the recorded model proposed, and why each was or was not admitted"),
+    md("""
+## 3. Every rule the recorded model proposed, and why each was or was not admitted
+
+`test_alerts` and `test_precision` count events. The gate does not. It counts units: one fraud case is one unit (a burst of 30
+probes is one attacker) and one legitimate account is one unit. The p-value and the Wilson bound are computed over
+`n_units_alerted` units, of which `n_cases_alerted` are fraud units, so `unit_precision` is `n_cases_alerted / n_units_alerted`.
+That is why a Wilson bound can sit above the event precision beside it. Read the bound next to the unit count and the unit
+precision, not next to the event precision.
+"""),
     code("""
-cols = ["rule", "status", "train_precision", "test_alerts", "test_precision", "wilson_low", "p_adjusted", "reason"]
-report.table[report.table.proposer == "llm (recorded)"][cols].round(3)
+cols = ["rule", "status", "train_precision", "test_alerts", "test_precision", "n_units_alerted", "n_cases_alerted",
+        "unit_precision", "wilson_low", "p_adjusted", "reason"]
+t = report.table[report.table.proposer == "llm (recorded)"].copy()
+t["unit_precision"] = t.n_cases_alerted / t.n_units_alerted
+for r in t[t.status == "admitted"].itertuples():
+    print(f"admitted: {r.rule}: {int(r.test_alerts)} alerted events, event precision {r.test_precision:.3f}; over "
+          f"{int(r.n_units_alerted)} units ({int(r.n_cases_alerted)} of them fraud), unit precision {r.unit_precision:.3f}, "
+          f"Wilson lower bound {r.wilson_low:.3f}")
+t[cols].round(3)
 """),
     md("## 4. The scripted bad proposer: leaks and overfits"),
     code("""
@@ -134,7 +149,11 @@ control = run_gate(promo, {"enumerator": enumerator_proposer}, precision_floor=R
 ok = control.table[control.table.status == "admitted"]
 assert len(ok) > 0, "the positive control must admit at least one rule"
 print(f"promo_abuse: {int(control.summary().loc['enumerator'].admitted)} of {int(control.summary().loc['enumerator'].proposed)} rules admitted")
-ok[["rule", "test_alerts", "test_precision", "wilson_low", "p_adjusted"]].round(3)
+ok = ok.assign(unit_precision=ok.n_cases_alerted / ok.n_units_alerted)
+print(f"each admitted rule rests on {int(ok.n_units_alerted.min())} to {int(ok.n_units_alerted.max())} independent alerted units "
+      f"({int(ok.n_cases_alerted.min())} to {int(ok.n_cases_alerted.max())} of them fraud), "
+      f"not on its {int(ok.test_alerts.min())} to {int(ok.test_alerts.max())} alerted events")
+ok[["rule", "test_alerts", "test_precision", "n_units_alerted", "n_cases_alerted", "unit_precision", "wilson_low", "p_adjusted"]].round(3)
 """),
     md(
         """
@@ -145,7 +164,9 @@ the bound was computed over cases those admissions did not survive, which is the
 overfit (log_amount, precision 1.00 on 34 test alerts) fails on the adjusted p-value, and the leaks are refused by name. That 34
 alerts are mostly a few card-testing bursts is why they count for little. The result is the finding, not a hedge, and it is one
 recording in one world, so a different recording, floor or world would change the counts. What does not change is that nothing
-admitted depends on trusting the proposer. Section 7 shows the same gate admitting rules in a world where a precise rule exists.
+admitted depends on trusting the proposer. Section 7 shows the same gate admitting rules in a world where a precise rule exists. The control's Wilson bounds rest on the few
+independent units printed just above its table, not on its alerted events, so read the control as a small-sample yes. The floor
+`min_alerts` (20) still counts events, not units; counting it in units would change which rules are admitted, so it is left as it is.
 
 **Next.** Pass your own event table to `run_gate` (it expects the columns in `fraudkernel.features.schema.Schema`), set your
 own `precision_floor`, and for live proposals build `LLMClient(mode="live")` with `pip install "fraudkernel[llm]"`
@@ -353,6 +374,40 @@ print(f"\\nmodel calls made: {client.calls}; spend: ${client.spent_usd:.2f}")
 cases = {name: render_case(p, n_events=20_000, seed=0) for name, p in results.items()}
 for name, c in cases.items():
     print(f"{name}: accepted={c.accepted}, {len(c.frame):,} events, {int(c.frame.is_fraud.sum())} fraud")
+def blend_proxy(frame, min_events=4):
+    # Observable check of the blend guard. Skill belongs to the operator (the fraud case), and a skilled one blends every signal.
+    # Classify each case on geo_km alone (share of its events inside the honest 10th to 90th percentile band), then measure the
+    # other signal, session_sec, in each group: a different column is measured than the one that split the cases.
+    legit, fraud = frame[frame.is_fraud == 0], frame[(frame.is_fraud == 1) & (frame.case_id >= 0)]
+    g = legit.geo_km.quantile([0.1, 0.9]).to_numpy()
+    s = legit.session_sec.quantile([0.1, 0.9]).to_numpy()
+    d = pd.DataFrame({
+        "case": fraud.case_id.to_numpy(),
+        "geo_in": fraud.geo_km.between(*g).to_numpy(),
+        "sess_in": fraud.session_sec.between(*s).to_numpy(),
+    })
+    per = d.groupby("case").agg(n=("geo_in", "size"), geo=("geo_in", "mean"), sess=("sess_in", "mean"))
+    per = per[per.n >= min_events]
+    blenders = per.geo >= 0.5
+    return {
+        "cases (4+ events)": len(per),
+        "share that look blended on geo_km": round(float(blenders.mean()), 3),
+        "session_sec in honest band, blended-on-geo cases": round(float(per.sess[blenders].mean()), 3),
+        "session_sec in honest band, other cases": round(float(per.sess[~blenders].mean()), 3),
+        "honest events in that band (baseline)": round(float(legit.session_sec.between(*s).mean()), 3),
+    }
+
+measured = pd.DataFrame({n: blend_proxy(c.frame) for n, c in cases.items()})
+print("Measured from the rendered frames (an observable proxy for operator skill, not the latent flag):")
+print(measured.to_string())
+higher = int((measured.loc["session_sec in honest band, blended-on-geo cases"] >= measured.loc["session_sec in honest band, other cases"]).sum())
+print(
+    f"The blended-on-geo group also shows the higher session_sec rate in {higher} of {measured.shape[1]} worlds, on only "
+    f"{', '.join(str(int(v)) for v in measured.loc['cases (4+ events)'])} cases. That is too few, and the signals overlap even for unblended fraud, "
+    "so this proxy cannot confirm the configured 0.80 against 0.10. The last guard row below checks the configuration "
+    "(the values handed to the simulator), not the data."
+)
+print()
 pd.concat({n: c.guards for n, c in cases.items()}).round(3)
 """),
     md("""

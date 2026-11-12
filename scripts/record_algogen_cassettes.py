@@ -1,8 +1,9 @@
 """Record the Algogen recipe cassettes through the local subscription gateway (no paid key).
 
 Needs ``ANTHROPIC_BASE_URL`` (the gateway) and ``ANTHROPIC_AUTH_TOKEN`` in the environment. Never prints
-credentials. The gateway prepends a fixed preamble of about 490 tokens to each prompt; that is written
-into each cassette's metadata. Usage: ``python scripts/record_algogen_cassettes.py [r1] [r2] [r3]``.
+credentials. The gateway's default cloaking adds a preamble to each request (about 490 tokens by the author's
+session note; the text was not captured); a note saying so is written into each cassette's metadata.
+Usage: ``python scripts/record_algogen_cassettes.py [r1] [r2] [r3]``.
 The held recipes are recorded only on request: ``python scripts/record_algogen_cassettes.py r4`` (or ``r5``, ``r6``).
 Record mode appends, so a bare run never touches them.
 """
@@ -24,8 +25,9 @@ from fraudkernel.algogen import (
 from fraudkernel.algogen.demo import CASSETTES, DEMO_CASES, DEMO_CATEGORY_NAMES, RULE_PRECISION_FLOOR, demo_frame
 
 NOTE = (
-    "Recorded through a local subscription gateway; the gateway adds a fixed preamble of about 490 tokens "
-    "to every request, so input token counts include it. Cost to the author: nothing beyond the subscription."
+    "Recorded through a local subscription gateway. Its default cloaking adds a preamble to every request, about 490 tokens "
+    "by the author's session note; the text was not captured and the figure was not reproduced. The recorded input_tokens "
+    "are the SDK's uncached count (2 per call), so they do not include it. Cost to the author: nothing beyond the subscription."
 )
 
 

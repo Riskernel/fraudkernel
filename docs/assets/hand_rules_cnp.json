@@ -1,0 +1,26 @@
+{
+  "scenario": "cnp_card_testing",
+  "n_events": 200000,
+  "seed": 0,
+  "velocity_threshold": 5,
+  "velocity_share_legit": {
+    "account_id_cnt_1h": 0.0,
+    "device_id_cnt_1h": 0.0,
+    "ip_id_cnt_1h": 0.0001312992056398059,
+    "counterparty_id_cnt_1h": 0.10039844258942233,
+    "referrer_id_cnt_1h": 0.0
+  },
+  "velocity_share_fraud": {
+    "account_id_cnt_1h": 0.0,
+    "device_id_cnt_1h": 0.18595250126326426,
+    "ip_id_cnt_1h": 0.04598281960586155,
+    "counterparty_id_cnt_1h": 0.4866093986862052,
+    "referrer_id_cnt_1h": 0.0
+  },
+  "any_entity_velocity_share": {
+    "legit": 0.10049944197837603,
+    "fraud": 0.4881253158160687
+  },
+  "share_of_rows_scoring_at_least_1": 0.994555,
+  "recall_at_1pct": 0.006568974229408792
+}

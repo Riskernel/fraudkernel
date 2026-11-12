@@ -25,7 +25,7 @@
   "base_url": "http://127.0.0.1:8318",
   "extra": {},
   "model": "claude-sonnet-5-5",
-  "note": "Recorded through a local subscription gateway; the gateway adds a fixed preamble of about 490 tokens to every request, so input token counts include it. Cost to the author: nothing beyond the subscription.",
+  "note": "Recorded through a local subscription gateway. Its default cloaking adds a preamble to every request, about 490 tokens by the author's session note; the text was not captured and the figure was not reproduced. The recorded input_tokens are the SDK's uncached count (2 per call), so they do not include it. Cost to the author: nothing beyond the subscription.",
   "recorded_at": "2026-11-12T05:09:30Z",
   "transport": "anthropic"
  }

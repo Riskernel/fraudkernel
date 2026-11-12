@@ -64,6 +64,13 @@ def _tile(k: str, d: dict[str, Any], pct: bool = True) -> str:
     return f'<div class="tile"><div class="k">{html.escape(k)}</div><div class="v">{v}</div><div class="ci">{_ci(d, pct)}</div></div>'
 
 
+def _tile_not_meaningful(k: str) -> str:
+    return (
+        f'<div class="tile"><div class="k">{html.escape(k)}</div><div class="v muted">n/m</div>'
+        '<div class="ci">not meaningful: rerun with --unlabelled negative</div></div>'
+    )
+
+
 def _gap_section(r: dict[str, Any]) -> str:
     g = r["split_gap"]
     rnd, lat = g["random"], g["latest"]
@@ -109,9 +116,18 @@ def _gap_section(r: dict[str, Any]) -> str:
     )
 
 
+_NOT_MEANINGFUL = "Not meaningful: most rows have no label, so this is computed on a selected sample. Rerun with <code>--unlabelled negative</code>."
+
+
 def _queue_section(r: dict[str, Any]) -> str:
     d = r["daily_queue"]
     rec = d["recall"]
+    if d.get("not_meaningful"):
+        return (
+            '<section id="queue"><h2>2. Recall at a daily analyst queue</h2>'
+            f'<p class="why">Analysts review {d["per_day"]:,} events a day, the highest scores of each day.</p>'
+            f'<p class="muted"><strong>{_NOT_MEANINGFUL}</strong></p></section>'
+        )
     return (
         '<section id="queue"><h2>2. Recall at a daily analyst queue</h2>'
         f'<p class="why">Analysts review {d["per_day"]:,} events a day, the highest scores of each day. Over {d["days"]} days that is '
@@ -163,17 +179,37 @@ def _dollar_section(r: dict[str, Any]) -> str:
 
 
 def _near_best(t: dict[str, Any]) -> tuple[list[float], list[float]]:
-    """The part of the net-benefit curve worth drawing: out to five times the best alert count."""
-    return list(t["curve"]["alerts"]), list(t["curve"]["net_benefit"])
+    """The part of the net-benefit curve worth drawing: the capacity search, ``1..max_alerts``.
+
+    The stored curve runs further out so the unconstrained optimum is on it, but the threshold is searched only up to
+    analyst capacity, and a chart that runs to ten times that shows a region the team cannot work. With fewer than
+    three points inside capacity the whole curve is drawn.
+    """
+    xs, ys = list(t["curve"]["alerts"]), list(t["curve"]["net_benefit"])
+    cap = t.get("max_alerts")
+    if cap:
+        keep = [i for i, x in enumerate(xs) if x <= cap]
+        if len(keep) >= 3:
+            return [xs[i] for i in keep], [ys[i] for i in keep]
+    return xs, ys
 
 
 def _threshold_section(r: dict[str, Any]) -> str:
     t = r["threshold"]
+    if not t and "threshold" in (r["summary"].get("not_meaningful") or []):
+        return (
+            '<section id="threshold"><h2>5. Cost-optimal threshold</h2>'
+            f'<p class="muted"><strong>{_NOT_MEANINGFUL}</strong> No threshold is shown: on a selected sample it can alert on '
+            "half the book.</p></section>"
+        )
     if not t:
         return ""
+    xs, ys = _near_best(t)
+    clipped = len(xs) < len(t["curve"]["alerts"])
     chart = svg.line_chart(
-        [("Net benefit", *_near_best(t), svg.TEAL)],
-        x_label="Alerts raised (highest scores first)", y_label="Net benefit, USD", pct=False,
+        [("Net benefit", xs, ys, svg.TEAL)],
+        x_label="Alerts raised (highest scores first), up to analyst capacity" if clipped else "Alerts raised (highest scores first)",
+        y_label="Net benefit, USD", pct=False,
         marker_x=t["alerts"] if t["alerts"] else None, title="Net benefit by alert count",
     )  # fmt: skip
     if not t["alerts"]:
@@ -261,7 +297,9 @@ def render_report(result: dict[str, Any], *, source: str = "your file", generate
     s = result["summary"]
     h = result["headline"]
     tiles = [
-        _tile(f"Recall, {s['queue_per_day']:,}/day queue", h["daily_queue_recall"]),
+        _tile_not_meaningful(f"Recall, {s['queue_per_day']:,}/day queue")
+        if "queue" in (s.get("not_meaningful") or [])
+        else _tile(f"Recall, {s['queue_per_day']:,}/day queue", h["daily_queue_recall"]),
         _tile("PR-AUC", h["pr_auc"], pct=False),
         _tile("ROC AUC", h["auc"], pct=False),
     ]

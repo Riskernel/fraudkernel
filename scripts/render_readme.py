@@ -223,7 +223,9 @@ def render_lead(results: dict, docs: bool = False) -> str:
     """The first screen: what fraudkernel is, the most robust finding, then the findings as bullets (docs adds the lead style)."""
     head = f"**{STATEMENT}**" + ("\n{ .lead }" if docs else "")
     bullets = "\n".join(f"- {b}" for b in render_findings(results))
-    return "\n\n".join([head, most_robust(results), bullets])
+    out = "\n\n".join([head, most_robust(results), bullets])
+    # README links are repo-relative (docs/design.md); docs/index.md sits inside docs/, so its links drop the prefix.
+    return out.replace("](docs/", "](") if docs else out
 
 
 def _f(v: float) -> str:

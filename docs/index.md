@@ -21,7 +21,7 @@ The most robust result is the label-noise gap (oracle minus matured labels): it 
 - The random-split gap (naive minus honest) is large in one of four worlds on point-in-time features and near zero on raw columns.
 - Case recall is at its ceiling in all four worlds, so it cannot show a gap.
 - Only the label-noise gap (oracle minus matured labels) stays large with both feature sets, in one of four worlds.
-- With a regularised gradient boosting (settings in the [design notes](docs/design.md)) the label-noise gap is large in two of four worlds and the random-split gap is large in one of four worlds. In `ato_payout_change`, the world where it is largest, label noise (oracle minus matured labels) costs +0.23 [+0.17, +0.30] (10 of 10 seeds positive) with the default gradient boosting and +0.19 [+0.12, +0.26] (10 of 10 seeds positive) with the regularised one: smaller with the regularised model.
+- With a regularised gradient boosting (settings in the [design notes](design.md)) the label-noise gap is large in two of four worlds and the random-split gap is large in one of four worlds. In `ato_payout_change`, the world where it is largest, label noise (oracle minus matured labels) costs +0.23 [+0.17, +0.30] (10 of 10 seeds positive) with the default gradient boosting and +0.19 [+0.12, +0.26] (10 of 10 seeds positive) with the regularised one: smaller with the regularised model.
 - Taking the `*_known_fraud` label-count columns out of the point-in-time model raises honest recall in one of four worlds and lowers it in one of four (paired 95% intervals excluding 0): a label-derived feature can be fragile under label delay (ablation below).
 <!-- lead:end -->
 

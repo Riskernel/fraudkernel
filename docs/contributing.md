@@ -1,13 +1,13 @@
 # Contributing
 
 Small, well-tested changes are the easiest to merge. The short rules file is
-[CONTRIBUTING.md](https://github.com/ashachar/fraudkernel/blob/main/CONTRIBUTING.md); this page adds how to extend each part of
+[CONTRIBUTING.md](https://github.com/Riskernel/fraudkernel/blob/main/CONTRIBUTING.md); this page adds how to extend each part of
 the lab.
 
 ## Setup and checks
 
 ```bash
-git clone https://github.com/ashachar/fraudkernel && cd fraudkernel
+git clone https://github.com/Riskernel/fraudkernel && cd fraudkernel
 python -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev,ml,viz]'
 pytest

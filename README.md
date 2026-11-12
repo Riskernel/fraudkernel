@@ -90,7 +90,7 @@ On the real ULB `creditcard.csv` (284,807 rows, 492 fraud, two days; downloaded 
 [![License: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
 [![Docs: CC BY 4.0](https://img.shields.io/badge/docs-CC%20BY%204.0-lightgrey.svg)](LICENSE-docs)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
-[![Open the headline notebook in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ashachar/fraudkernel/blob/main/notebooks/01_the_creditcard_csv_trap.ipynb)
+[![Open the headline notebook in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Riskernel/fraudkernel/blob/main/notebooks/01_the_creditcard_csv_trap.ipynb)
 
 ## Quickstart
 

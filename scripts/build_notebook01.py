@@ -20,7 +20,7 @@ NB = ROOT / "notebooks" / "01_the_creditcard_csv_trap.ipynb"
 
 INTRO = """# What the model saw in training: protocols and the alert queue
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ashachar/fraudkernel/blob/main/notebooks/01_the_creditcard_csv_trap.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Riskernel/fraudkernel/blob/main/notebooks/01_the_creditcard_csv_trap.ipynb)
 
 Most people learn fraud detection on Kaggle's `creditcard.csv`: shuffle all the rows, train on most, score the rest, read off an AUC
 (section 8 runs that habit on the real file). This notebook asks one question about a world with late labels: **holding the test rows fixed, how much does recall at a 1% alert
@@ -51,7 +51,7 @@ carries the label."""
 SETUP = """try:
     import fraudkernel
 except ImportError:  # on Colab: install from the repo (use the PyPI name once released)
-    %pip install -q "fraudkernel[ml,viz] @ git+https://github.com/ashachar/fraudkernel"
+    %pip install -q "fraudkernel[ml,viz] @ git+https://github.com/Riskernel/fraudkernel"
     import fraudkernel
 
 from pathlib import Path

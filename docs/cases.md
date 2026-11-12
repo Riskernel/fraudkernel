@@ -9,7 +9,7 @@ Cases are numbered after the episodes of Missed Signals, the companion video ser
 
 | notebook | pattern | scenario it uses |
 |---|---|---|
-| [The creditcard.csv trap](notebooks/01_the_creditcard_csv_trap.ipynb) | the random split versus the time split | all of them |
+| [What the model saw in training: protocols and the alert queue](notebooks/01_the_creditcard_csv_trap.ipynb) | the random split versus the time split | all of them |
 | [001 The infinite money glitch](notebooks/02_the_infinite_money_glitch.ipynb) | withdrawing against a deposit that has not cleared | `ato_payout_change` |
 | [010 New payout method added](notebooks/03_new_payout_method_added.ipynb) | account takeover with a payout-method change | `ato_payout_change` |
 | [015 Card testing on donation forms](notebooks/04_card_testing_on_donation_forms.ipynb) | bursts of tiny payments to find live cards | `cnp_card_testing` |

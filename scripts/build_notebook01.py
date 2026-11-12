@@ -17,12 +17,12 @@ from nbclient import NotebookClient
 ROOT = Path(__file__).resolve().parents[1]
 NB = ROOT / "notebooks" / "01_the_creditcard_csv_trap.ipynb"
 
-INTRO = """# The creditcard.csv trap
+INTRO = """# What the model saw in training: protocols and the alert queue
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ashachar/fraudkernel/blob/main/notebooks/01_the_creditcard_csv_trap.ipynb)
 
-Most people learn fraud detection on Kaggle's `creditcard.csv`: shuffle all the rows, train on most, score the rest, read off an AUC.
-This notebook asks one question about a world with late labels: **holding the test rows fixed, how much does recall at a 1% alert
+Most people learn fraud detection on Kaggle's `creditcard.csv`: shuffle all the rows, train on most, score the rest, read off an AUC
+(section 8 runs that habit on the real file). This notebook asks one question about a world with late labels: **holding the test rows fixed, how much does recall at a 1% alert
 queue depend on what the model was allowed to see in training?**
 
 Five training protocols, one model (gradient boosting), the same final-period test rows for all five:

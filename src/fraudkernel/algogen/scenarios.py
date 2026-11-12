@@ -5,6 +5,9 @@ scenario must exist, every parameter must be a known option inside a documented 
 rendered world must pass realism guards (no single signal that separates fraud from legitimate
 events with an AUC of 0.95 or more, and skilled operators must blend in at least as often as sloppy
 ones). Only then does the frame count as a case.
+
+Every option changes the rendered events except ``label_maturity_days``: it leaves the events alone and sets the
+training-label view (``CaseResult.train_labels``) a team would have at the end of the world's horizon.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 from fraudkernel.sim import SimConfig, list_scenarios, make
+from fraudkernel.sim.labels import labels_as_of
 
 from .llm import LLMClient, extract_json
 
@@ -121,6 +125,21 @@ class CaseResult:
     guards: pd.DataFrame
     accepted: bool
     problems: list[str]
+    train_labels: pd.Series  # what a team could train on at the end of the horizon (NaN = unknown); see label_view_summary
+    label_view: dict[str, int]
+
+
+def label_view_summary(frame: pd.DataFrame, train_labels: pd.Series) -> dict[str, int]:
+    """Count the fraud events in a training-label view: labelled fraud, treated as legitimate, or still unknown."""
+    fraud = frame["is_fraud"].to_numpy().astype(bool)
+    t = train_labels.to_numpy("float64")[fraud]
+    return {
+        "events": len(frame),
+        "fraud_events": int(fraud.sum()),
+        "fraud_labelled_fraud": int((t == 1.0).sum()),
+        "fraud_treated_legitimate": int((t == 0.0).sum()),
+        "fraud_unknown": int(np.isnan(t).sum()),
+    }
 
 
 def render_case(proposal: ScenarioProposal, *, n_events: int = 20_000, seed: int = 0) -> CaseResult:
@@ -141,7 +160,11 @@ def render_case(proposal: ScenarioProposal, *, n_events: int = 20_000, seed: int
     problems = [
         f"guard failed: {r.guard} (value {r.value:.3f}, limit {r.limit:.3f})" for r in guards.itertuples() if not r.passed
     ]
-    return CaseResult(proposal, df, guards, not problems, problems)
+    # The labels a team could train on when the world ends. ``label_maturity_days`` (read from ``df.attrs``) decides which
+    # events with no label yet count as legitimate; it never changes the events or when labels arrive.
+    end = pd.Timestamp(df.attrs["start"]) + pd.Timedelta(days=df.attrs["horizon_days"])
+    train_labels = labels_as_of(df, end)
+    return CaseResult(proposal, df, guards, not problems, problems, train_labels, label_view_summary(df, train_labels))
 
 
 PROMPT_SCENARIOS = ("cnp_card_testing", "app_scam_mules", "ato_payout_change", "promo_abuse")

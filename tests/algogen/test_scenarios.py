@@ -7,7 +7,8 @@ import pytest
 from fraudkernel.algogen import LLMClient, ScenarioProposal, propose_scenario, render_case, validate_scenario
 from fraudkernel.algogen.demo import CASSETTES, DEMO_CASES
 from fraudkernel.algogen.scenarios import AUC_CEILING, RANGES, scenario_prompt, signal_aucs
-from fraudkernel.sim import SimConfig, list_scenarios
+from fraudkernel.sim import SimConfig, list_scenarios, make
+from fraudkernel.sim.labels import labels_as_of
 
 SCEN = {"app_scam_mules": "x", "cnp_card_testing": "y"}
 
@@ -102,3 +103,69 @@ def test_shipped_cassette_cases_validate_and_render():
 def test_prompt_contains_the_case_the_ranges_and_the_scenarios():
     pr = scenario_prompt("CASE TEXT HERE", SCEN)
     assert "CASE TEXT HERE" in pr and "fraud_rate" in pr and "app_scam_mules" in pr
+
+
+def test_label_maturity_changes_the_training_labels_and_not_the_world():
+    """The model-set ``label_maturity_days`` shapes the label view a team trains on, never the events themselves."""
+    short = render_case(ScenarioProposal("cnp_card_testing", {"label_maturity_days": 14}), n_events=20_000)
+    long = render_case(ScenarioProposal("cnp_card_testing", {"label_maturity_days": 45}), n_events=20_000)
+    assert short.frame.equals(long.frame)  # same events, same labels, same label times
+    assert not short.train_labels.equals(long.train_labels)
+    s, lg = short.label_view, long.label_view
+    assert s["fraud_events"] == lg["fraud_events"]
+    for v in (s, lg):  # every fraud event lands in exactly one bucket
+        assert v["fraud_labelled_fraud"] + v["fraud_treated_legitimate"] + v["fraud_unknown"] == v["fraud_events"]
+    assert s["fraud_labelled_fraud"] == lg["fraud_labelled_fraud"]  # labels that arrived do not depend on the window
+    assert lg["fraud_unknown"] > s["fraud_unknown"] and lg["fraud_treated_legitimate"] < s["fraud_treated_legitimate"]
+
+
+def test_label_view_follows_the_documented_labels_as_of_rule():
+    r = render_case(ScenarioProposal("app_scam_mules", {"label_maturity_days": 30}), n_events=15_000)
+    f = r.frame
+    end = pd.Timestamp(f.attrs["start"]) + pd.Timedelta(days=f.attrs["horizon_days"])
+    assert r.train_labels.equals(labels_as_of(f, end))
+    assert r.train_labels.index.equals(f.index)
+    fraud = f[f.is_fraud == 1]
+    t = r.train_labels[fraud.index]
+    arrived = fraud.label_time.notna() & (fraud.label_time <= end)
+    assert (t[arrived] == fraud.observed_label[arrived].astype(float)).all()
+    # treated-as-legitimate fraud is old enough and has no arrived label; unknown fraud is younger than the window
+    assert (fraud.event_time[(t == 0) & ~arrived] <= end - pd.Timedelta(days=30)).all()
+    assert (fraud.event_time[t.isna()] > end - pd.Timedelta(days=30)).all()
+
+
+# Options that never touch ``make()`` output: they only set the label view a team trains on (``labels_as_of``), so their
+# effect is checked through ``CaseResult.train_labels`` (see the first test above), not through the events.
+LABEL_VIEW_OPTIONS = {"label_maturity_days"}
+
+# For options that need a particular scenario, or a value that moves them: scenario, value. Others use cnp_card_testing and
+# a value on the far side of the default.
+_APPLIES = {
+    "mule_pool_factor": ("app_scam_mules", 40.0),
+    "mule_life_days": ("app_scam_mules", 3.0),
+    "legit_new_payee_rate": ("app_scam_mules", 0.55),
+    "legit_external_rate": ("app_scam_mules", 0.28),
+    "legit_new_device_rate": ("app_scam_mules", 0.28),
+}
+
+
+def _other_value(key: str) -> float:
+    lo, hi, is_int = RANGES[key]
+    cfg = getattr(SimConfig(scenario="cnp_card_testing"), key)
+    v = hi * 0.8 if cfg is None or cfg < (lo + hi) / 2 else lo + (hi - lo) * 0.2
+    return int(round(v)) if is_int else float(v)
+
+
+def test_every_tunable_option_changes_the_world_or_is_a_declared_label_view_option():
+    assert LABEL_VIEW_OPTIONS <= set(RANGES)
+    inert = []
+    for key in sorted(set(RANGES) - LABEL_VIEW_OPTIONS):
+        scen, value = _APPLIES.get(key, ("cnp_card_testing", None))
+        value = _other_value(key) if value is None else value
+        if make(scen, seed=0, n_events=6_000).equals(make(scen, seed=0, n_events=6_000, **{key: value})):
+            inert.append(f"{key} (on {scen})")
+    assert inert == [], inert
+    # the declared label-view options really are inert for make(), so listing them is not a loophole
+    base = make("cnp_card_testing", seed=0, n_events=6_000)
+    for key in LABEL_VIEW_OPTIONS:
+        assert base.equals(make("cnp_card_testing", seed=0, n_events=6_000, **{key: _other_value(key)}))

@@ -411,7 +411,36 @@ print()
 pd.concat({n: c.guards for n, c in cases.items()}).round(3)
 """),
     md("""
-## 3. The validator says no
+## 3. The one setting that is not about the events: the label window
+
+Of everything the model can set, `label_maturity_days` is the odd one out. It does not change a single event, label or label time
+in the rendered world. It decides which events with no label yet a team would treat as legitimate when it trains on the last
+day: an event older than the window with no label becomes a negative (how teams label in practice, so late fraud turns into
+negatives), and a younger one stays unknown and is left out of training. The table counts only the fraud events in that view.
+"""),
+    code("""
+from dataclasses import replace
+
+print("Training labels at the end of each world, with the window the model chose:")
+view = pd.DataFrame({n: c.label_view for n, c in cases.items()}).drop(index="events")
+view.loc["label_maturity_days"] = [int(c.frame.attrs["label_maturity_days"]) for c in cases.values()]
+print(view.to_string())
+print()
+print("The same proposal rendered again with other windows (14, 45, 90 days): same events, different training labels.")
+rows = []
+for n, c in cases.items():
+    for days in (14, 45, 90):
+        alt = render_case(replace(results[n], options={**results[n].options, "label_maturity_days": days}), n_events=20_000, seed=0)
+        rows.append({
+            "case": n, "window_days": days, "events_identical": alt.frame.equals(c.frame),
+            "fraud_labelled_fraud": alt.label_view["fraud_labelled_fraud"],
+            "fraud_treated_legitimate": alt.label_view["fraud_treated_legitimate"],
+            "fraud_unknown": alt.label_view["fraud_unknown"],
+        })
+print(pd.DataFrame(rows).to_string(index=False))
+"""),
+    md("""
+## 4. The validator says no
 
 Proposals the code refuses, each with a reason. None of these ever reaches the simulator.
 """),
@@ -428,7 +457,7 @@ for label, raw in bad_proposals.items():
     print(f"{label}:\\n   " + "\\n   ".join(problems))
 """),
     md("""
-## 4. A world that looks too easy is refused too
+## 5. A world that looks too easy is refused too
 
 The guard that matters most for honest benchmarks: if one column alone nearly separates fraud from legitimate events,
 a model would score well for the wrong reason. Here a made-up column is added that leaks the label.
@@ -443,12 +472,16 @@ print("best single signal with a leak:", signal_aucs(frame).round(3).head(1).to_
 """),
     md(
         """
-**What the model contributed here.** Each recorded proposal picks one of the six existing scenarios and sets a maturity parameter, so
-it is closer to case-to-scenario classification plus one parameter than to open-ended world building.
+**What the model contributed here.** Two things. First, it classified each write-up into one of the four scenarios it was offered
+(`app_scam_mules` for the phone scam, `cnp_card_testing` for the donation page). Second, it set one number, the label window,
+and that number leaves the events exactly as they were. What it decides is the training-label view printed in section 3: of the fraud
+events no label has reached by the last day, those older than the window count as legitimate (the "treated as legitimate" column) and
+younger ones are left out as unknown. A longer window leaves more fraud in the unknown column and less in the legitimate column; the
+fraud that was labelled does not change. In these two recorded proposals everything else in the world comes from the scenario's own defaults, so this is
+case-to-scenario classification plus one label-window setting, not open-ended world building.
 
 **Next.** Write your own case text, call `propose_scenario(LLMClient(mode="live"), text)` after
 `pip install "fraudkernel[llm]"`, validate, render, and keep only accepted worlds.
-
 """
         + FOOT
     ),

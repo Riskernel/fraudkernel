@@ -135,6 +135,22 @@ def _bar_phrase(c: tuple[str, str, str, str, dict]) -> str:
     return f"the {word} in `{sc}` with {lab} is {_gap3(g)}, {side} the {LARGE_GAP:.2f} bar{note}"
 
 
+def near_bar_note(results: dict) -> str:
+    """The table-note sentence that names every counted cell within BAR_MARGIN of LARGE_GAP at three decimals (empty if none).
+
+    These cells are not in the lead bullets any more: the lead stays short and this note, in the README numbers block,
+    keeps each of them named so a reader can see which counts a rounding choice could move.
+    """
+    bars = near_bar(results)
+    if not bars:
+        return ""
+    return (
+        f"Counted cells within {BAR_MARGIN:.2f} of the {LARGE_GAP:.2f} bar, at three decimals: "
+        + "; ".join(_bar_phrase(c) for c in bars)
+        + "."
+    )
+
+
 def _make_results():
     """scripts/make_results.py as a module: its ``_paired`` is the one seed-paired interval used for every gap in results.json."""
     spec = importlib.util.spec_from_file_location("make_results", ROOT / "scripts" / "make_results.py")
@@ -293,7 +309,6 @@ def render_findings(results: dict) -> list[str]:
     arms = _arms(results)
     total = len(arms) * n
     cells = lead_cells(results)
-    bars = near_bar(results)
     out: list[str] = []
 
     # 1. label noise: how many cells are large and where
@@ -311,7 +326,6 @@ def render_findings(results: dict) -> list[str]:
         f"excluding 0) in {len(large_n)} of {total} cells ({nw} worlds, each under {_NUMBER_WORDS[len(arms)]} models)"
         + (f": {where}." if large_n else ".")
     )
-    extra = [_bar_phrase(c) for c in bars if c[3] == "label_noise"]
     dcells = dollar_noise_cells(results)
     dlarge = [c for c in dcells if is_large(c[3])]
     dneg = [c for c in dcells if not c[3]["crosses_zero"] and c[3]["mean"] < 0]
@@ -322,7 +336,7 @@ def render_findings(results: dict) -> list[str]:
             f": {fmt(dlarge)}" if dlarge else ""
         )
         s1d += (f", and negative (interval excluding 0) in {fmt(dneg)}" if dneg else "") + "."
-    out.append(s1 + "".join(f" Near the bar: {x}." for x in extra) + s1d)
+    out.append(s1 + s1d)
 
     # 2. random split: per model, where it is large
     big_by_world: dict[str, list[str]] = {}
@@ -343,8 +357,7 @@ def render_findings(results: dict) -> list[str]:
         s2 += ("; it is not large in any world with " if big_parts else "; with ") + " or ".join(
             f"{lab} (largest {top:+.2f})" for lab, top in none_arms
         )
-    extra = [_bar_phrase(c) for c in bars if c[3] == "naive_vs_honest"]
-    out.append(s2 + "." + "".join(f" Near the bar: {x}." for x in extra))
+    out.append(s2 + ".")
 
     # 3. the same gap in dollars
     dol = [(sc, results["headline"][sc]["unit_gaps"]["dollar_recall"]["naive_vs_honest"]) for sc in scs]
@@ -786,6 +799,7 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
         f"Mean ± sd over {n_seeds} seeds, {events} events per scenario, {backend} on point-in-time plus raw observable "
         'features. The "label delay", "label noise" and "naive minus honest" columns are seed-paired differences with a 95% '
         "interval across seeds and a sign count; the intervals are per cell and uncorrected for multiple comparisons. "
+        f"{near_bar_note(results)}{' ' if near_bar_note(results) else ''}"
         '"Honest" trains on the past with labels as known at the cutoff; the '
         "protocols differ in what training may see, never in the test rows. The four scenarios were fixed at v0.1, before "
         "`credit_bust_out` and `refund_abuse` existed; all six are in "

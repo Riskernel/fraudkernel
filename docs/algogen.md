@@ -94,6 +94,11 @@ the model.
 | **Code decides** | the scenario exists, every option is known and inside a documented range, and the rendered world passes realism guards (no single signal separates fraud from honest events with an AUC of 0.95 or more) |
 | **Start here** | `fraudkernel.algogen.render_case`, [notebook R3](notebooks/algogen_r3_case_to_scenario.ipynb) |
 
+What the model contributes is mostly scenario classification. The one setting it can make that leaves the events alone is
+`label_maturity_days`: it changes no event, label or label time. It decides which fraud events with no label yet a team would
+treat as legitimate (older than the window) and which stay unknown (younger) when it trains at the end of the horizon.
+`CaseResult.train_labels` holds that label view and `CaseResult.label_view` counts the fraud events in it.
+
 !!! limit "What this does not prove"
     That the proposed option values match any real case. When a text gives only a qualitative hint, the model picks a rough
     value and says so; treat it as illustrative. The notebook's two write-ups are invented for the demonstration.

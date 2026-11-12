@@ -152,7 +152,8 @@ def _audit(args: argparse.Namespace) -> int:
         if result["summary"].get("low_label_share"):
             print(
                 "fraudkernel audit: most rows have no label, so the graded rows are a selected sample. The daily-queue recall and "
-                "the cost-optimal threshold are marked not meaningful (no threshold is computed); rerun with --unlabelled negative.",
+                "the cost-optimal threshold are marked not meaningful (no threshold is computed), and dollar recall, PR-AUC and ROC AUC are "
+                "flagged as computed on the labelled rows only; rerun with --unlabelled negative.",
                 file=sys.stderr,
             )
         out = write_report(result, args.out, source=Path(args.file).name)

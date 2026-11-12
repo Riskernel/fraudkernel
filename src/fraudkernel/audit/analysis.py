@@ -101,6 +101,14 @@ def run_audit(tab: AuditTable, opts: AuditOptions | None = None, provenance: dic
     # The daily queue and the cost-optimal threshold are then answers about that selection, not about the book, so they
     # are flagged (and the threshold is not computed); rerunning with unlabelled="negative" grades every row.
     summary["not_meaningful"] = ["queue", "threshold"] if summary["low_label_share"] else []
+    if summary["low_label_share"]:
+        # The same condition also qualifies the headline rows that are still printed: they are computed on the labelled
+        # rows only. The key exists only for such files, so every other result is unchanged.
+        summary["labelled_only"] = ["dollar_recall", "pr_auc", "auc"]
+        notes.append(
+            f"Dollar recall, PR-AUC and ROC AUC are computed on the labelled {tab.labelled_share:.1%} of rows only, a selected sample, "
+            "so read them as that sample's numbers, not the book's. Rerun with --unlabelled negative to grade every row."
+        )
     if y.sum() < 30:
         notes.append(f"Only {int(y.sum())} fraud rows: every interval below is wide, and some are unreliable.")
     if days < 14:

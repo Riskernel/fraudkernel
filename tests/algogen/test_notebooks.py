@@ -77,3 +77,20 @@ def test_r2_conclusion_names_the_kept_spec_that_the_table_shows():
     # the positive-control count is the one the control cell printed
     printed = re.search(r"positive control: (\d+) of (\d+) proposals kept", "".join(t for _, t in cells))
     assert printed and f"kept {printed.group(1)} of {printed.group(2)} proposals" in conclusion
+
+
+def test_r3_label_window_cell_shows_an_inert_world_and_a_moving_label_view():
+    """The R3 notebook's label-window cell: events identical at every window, labelled fraud fixed, the other two buckets move."""
+    nb = nbformat.read(ROOT / "notebooks" / "algogen_r3_case_to_scenario.ipynb", 4)
+    out = next(
+        "".join(o.get("text", "") for o in c.outputs)
+        for c in nb.cells
+        if c.cell_type == "code" and "label_maturity_days" in c.source and "events_identical" in c.source
+    )
+    rows = [ln.split() for ln in out.splitlines() if ln.split()[-5:-4] and ln.split()[-5] in ("14", "45", "90")]
+    assert len(rows) == 6, out
+    assert all(r[-4] == "True" for r in rows)  # events identical at every window
+    for case in ("phone_scam", "donation_testing"):
+        mine = [r for r in rows if r[0] == case]
+        assert len({r[-3] for r in mine}) == 1  # labels that arrived do not depend on the window
+        assert len({(r[-2], r[-1]) for r in mine}) > 1  # the window moves fraud between "treated as legitimate" and "unknown"

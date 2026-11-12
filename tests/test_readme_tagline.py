@@ -1,9 +1,9 @@
-"""Guard: the README first screen says "large / small / near zero" only where results/results.json says so.
+"""Guard: the README first screen says "large" only where results/results.json says so, on the raw mean.
 
-``scripts/render_readme.py`` generates the first screen (one plain sentence on what fraudkernel is, the most robust finding,
-then a bullet list of findings) from the seed-paired gaps with named thresholds. This test re-derives each bullet
-independently from the JSON and compares it with the committed text, then perturbs the numbers (both ways for the
-regularised arm) to show the derived wording moves with them, so the check cannot pass vacuously.
+``scripts/render_readme.py`` generates the first screen (one plain sentence on what fraudkernel is, one short sentence with the
+most robust finding, then non-overlapping bullets) from the seed-paired gaps with one named threshold. These tests re-derive each
+claim independently from the JSON, perturb the numbers to show the wording moves with them (so nothing passes vacuously), and
+fail when a counted cell sits within BAR_MARGIN of the threshold without being named at three decimals.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import re
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,161 +38,192 @@ def results() -> dict:
     return json.loads((ROOT / "results" / "results.json").read_text())
 
 
-def _cells(results: dict, block: str, unit: str) -> list[dict]:
-    out = []
-    for sc in results["headline_scenarios"]:
-        h = results[block][sc]
-        out.append(h["gaps"]["naive_vs_honest"] if unit == "events" else h["unit_gaps"][unit]["naive_vs_honest"])
-    return out
-
-
-def _level(g: dict) -> str:
-    """Independent restatement of the documented rule (thresholds read from the script's named constants)."""
-    if g["lo"] <= 0 <= g["hi"] or abs(g["mean"]) < rr.NEAR_ZERO_GAP:
-        return "near zero"
-    return "large" if g["mean"] >= rr.LARGE_GAP else "small"
-
-
-def _noise(results: dict, block: str) -> list[str]:
-    return [_level(results[block][sc]["gaps"]["label_noise"]) for sc in results["headline_scenarios"]]
+@pytest.fixture(scope="module")
+def readme() -> str:
+    return (ROOT / "README.md").read_text(encoding="utf-8")
 
 
 def _lead_of(text: str) -> str:
     return text[text.index(rr.LEAD_START) : text.index(rr.LEAD_END) + len(rr.LEAD_END)]
 
 
-def _bullets(results: dict) -> list[str]:
-    return rr.render_findings(results)
+def _tuned_per_seed(p: dict, sc: str, per_seed: list[float]) -> None:
+    g = p["headline_tuned"][sc]["gaps"]["label_noise"]
+    arr = np.asarray(per_seed, dtype="float64")
+    g.update(per_seed=per_seed, mean=float(arr.mean()))
 
 
-def _tuned(results: dict, **gap: dict):
-    """A copy of ``results`` with a regularised arm: the default arm's numbers, then the given overrides per gap name."""
-    p = copy.deepcopy(results)
-    p["headline_tuned"] = copy.deepcopy(p["headline"])
-    for sc in p["headline_scenarios"]:
-        for gname, upd in gap.items():
-            p["headline_tuned"][sc]["gaps"][gname].update(upd)
-    return p
-
-
-def test_first_screen_is_the_plain_statement_then_the_generated_findings(results):
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+def test_first_screen_is_the_plain_statement_then_the_generated_findings(results, readme):
     lines = readme.splitlines()
     assert lines[0] == "# fraudkernel" and lines[2].startswith("<!-- lead:start")
     assert lines[3] == f"**{rr.STATEMENT}**", "line 4 must say plainly what fraudkernel is"
-    lead = _lead_of(readme)
-    assert lead == "\n".join([rr.LEAD_START, rr.render_lead(results), rr.LEAD_END]), "run python scripts/render_readme.py"
-    assert "by Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel)." in readme  # byline kept
+    assert _lead_of(readme) == "\n".join([rr.LEAD_START, rr.render_lead(results), rr.LEAD_END]), (
+        "run python scripts/render_readme.py"
+    )
+    assert "by Amir Shachar, founder of [Riskernel](https://riskernel.com/?r=gh-fraudkernel)." in readme
     assert readme.index(rr.LEAD_END) < readme.index("The open lab for production fraud data science, by Amir Shachar")
 
 
 def test_statement_names_the_four_parts_and_no_number():
     for part in ("simulator", "evaluation protocols", "audit", "Algogen recipes"):
         assert part in rr.STATEMENT
-    assert not re.search(r"\d", rr.STATEMENT) and "\u2122" not in rr.STATEMENT
+    assert not re.search(r"\d", rr.STATEMENT) and "™" not in rr.STATEMENT
 
 
-def test_findings_are_a_short_bullet_list(results):
-    bullets = _bullets(results)
+def test_robust_sentence_is_one_short_sentence(results):
+    s = rr.most_robust(results)
+    assert len(s.split()) <= 40 and s.count("(") <= 1 and s.endswith(".")
+    assert "1% alert queue" in s and "label-noise gap" in s
+    g = results["headline"]["ato_payout_change"]["gaps"]["label_noise"]
+    assert f"{g['mean']:+.2f} [{g['lo']:+.2f}, {g['hi']:+.2f}]" in s
+
+
+def test_findings_are_a_short_plain_bullet_list(results):
+    bullets = rr.render_findings(results)
     assert 3 <= len(bullets) <= 6 and all(b.endswith(".") for b in bullets)
+    assert rr.render_lead(results).count("\n- ") == len(bullets)
+    text = " ".join([rr.most_robust(results), *bullets])
+    assert "near zero" not in text and not re.search(r"\bsmall\b", text), "the lead says large or not large, nothing in between"
+    # every recall claim is scoped to the alert queue
+    for b in (bullets[0], bullets[1], bullets[3]):
+        assert "1% alert queue" in b or "1% queue" in b
+    # the old overlapping phrasing is gone
+    assert "stays large with both feature sets" not in text and "in one of four worlds on" not in text
+
+
+def test_label_noise_bullet_counts_cells_from_the_json(results):
+    b = rr.render_findings(results)[0]
+    arms = [k for k, _ in rr.ARMS if results.get(k)]
+    large = sum(
+        1
+        for k in arms
+        for sc in results["headline_scenarios"]
+        if not results[k][sc]["gaps"]["label_noise"]["crosses_zero"] and results[k][sc]["gaps"]["label_noise"]["mean"] >= 0.05
+    )
+    assert f"in {large} of {len(arms) * len(results['headline_scenarios'])} cells" in b
+    p = copy.deepcopy(results)
+    for k in arms:
+        for sc in p["headline_scenarios"]:
+            p[k][sc]["gaps"]["label_noise"].update(mean=0.0, lo=-0.01, hi=0.01, crosses_zero=True)
+    assert "in 0 of 12 cells" in rr.render_findings(p)[0]
+
+
+def test_thresholds_are_frozen_and_the_rule_runs_on_the_raw_mean():
+    assert (rr.LARGE_GAP, rr.NEAR_ZERO_GAP, rr.BAR_MARGIN) == (0.05, 0.015, 0.01)
+    just_under = {"mean": 0.0499, "lo": 0.01, "hi": 0.09, "crosses_zero": False}
+    just_over = {"mean": 0.0501, "lo": 0.01, "hi": 0.09, "crosses_zero": False}
+    assert f"{just_under['mean']:.2f}" == f"{just_over['mean']:.2f}" == "0.05"  # equal when printed to 2 decimals
+    assert rr.gap_level(just_under) == "small" and rr.gap_level(just_over) == "large"
+    assert not rr.is_large({**just_over, "crosses_zero": True})
+
+
+def test_every_counted_cell_near_the_bar_is_named_at_three_decimals(results):
+    """Margin test: a cell the lead counts within BAR_MARGIN of LARGE_GAP must appear by name and 3-decimal mean."""
     lead = rr.render_lead(results)
-    assert lead.count("\n- ") == len(bullets)
+    near = rr.near_bar(results)
+    assert near, "the shipped results hold counted cells near the bar (ATO random split, regularised cnp label noise)"
+    for _blk, _lab, sc, _gname, g in near:
+        assert f"`{sc}`" in lead and f"{g['mean']:+.3f}" in lead, (sc, g["mean"])
+    named = {(c[2], c[3]) for c in near}
+    assert ("ato_payout_change", "naive_vs_honest") in named and ("cnp_card_testing", "label_noise") in named
+    assert "just under the 0.05 bar" in lead and "just over the 0.05 bar" in lead
+    # independent re-derivation of which cells are near the bar
+    expected = {
+        (sc, gname)
+        for blk in ("headline", "headline_raw", "headline_tuned")
+        for sc in results["headline_scenarios"]
+        for gname in ("label_noise", "naive_vs_honest")
+        if abs(results[blk][sc]["gaps"][gname]["mean"] - 0.05) <= 0.01
+    }
+    assert expected == named
 
 
-def test_each_bullet_is_rederived_from_the_json(results):
-    bullets = _bullets(results)
-    n = len(results["headline_scenarios"])
-    words = {1: "one", 2: "two", 3: "three", 4: "four"}
-    pit_e = [_level(g) for g in _cells(results, "headline", "events")]
-    raw_e = [_level(g) for g in _cells(results, "headline_raw", "events")]
-    # bullet 1: point-in-time events, then raw events
-    if pit_e.count("large"):
-        assert f"is large in {words[pit_e.count('large')]} of {words[n]} worlds on point-in-time features" in bullets[0]
-    if not raw_e.count("large"):
-        worst = "small" if "small" in raw_e else "near zero"
-        assert f"and {worst} on raw columns" in bullets[0]
-    # bullet 2: the case metric is a ceiling where honest case recall is at least CASE_CEILING
-    ceiling = sum(results["headline"][sc]["case_recall_honest"]["mean"] >= 0.97 for sc in results["headline_scenarios"])
-    assert rr.CASE_CEILING == 0.97
-    if ceiling:
-        where = f"all {words[n]}" if ceiling == n else f"{words[ceiling]} of {words[n]}"
-        assert f"Case recall is at its ceiling in {where} worlds, so it cannot show a gap" in bullets[1]
-        assert "small" not in bullets[1]
-    # bullet 3: which gaps stay large under BOTH feature sets
-    k_noise = sum(a == b == "large" for a, b in zip(_noise(results, "headline"), _noise(results, "headline_raw"), strict=True))
-    k_split = sum(a == b == "large" for a, b in zip(pit_e, raw_e, strict=True))
-    if k_noise and not k_split:
-        assert (
-            f"Only the label-noise gap (oracle minus matured labels) stays large with both feature sets, "
-            f"in {words[k_noise]} of {words[n]} worlds"
-        ) in bullets[2]
-    if not k_noise and not k_split:
-        assert "No gap stays large with both feature sets" in bullets[2]
-    assert (k_noise > 0) == ("label-noise gap" in bullets[2])
+def test_a_new_near_bar_cell_must_be_named(results):
+    p = copy.deepcopy(results)
+    g = p["headline_raw"]["promo_abuse"]["gaps"]["naive_vs_honest"]
+    g.update(mean=0.0553, lo=0.02, hi=0.09, crosses_zero=False)
+    lead = rr.render_lead(p)
+    assert (
+        "+0.055" in lead
+        and "`promo_abuse`" in lead
+        and "raw columns" in lead.split("+0.055")[0][-300:] + lead.split("+0.055")[1][:300]
+    )
+    far = copy.deepcopy(results)
+    far["headline_raw"]["promo_abuse"]["gaps"]["naive_vs_honest"].update(mean=0.20, lo=0.1, hi=0.3, crosses_zero=False)
+    assert "+0.200" not in rr.render_lead(far)  # far from the bar: printed like any other cell, not as a near-bar note
 
 
-def test_thresholds_are_frozen():
-    assert (rr.LARGE_GAP, rr.NEAR_ZERO_GAP) == (0.05, 0.015)
-
-
-def _first(p: dict) -> str:
-    return p["headline_scenarios"][0]
-
-
-def test_perturbing_the_numbers_changes_the_wording(results):
-    base = rr.render_findings(results)
-    # 1. make every point-in-time event gap tiny: "large in two of four worlds" must disappear
+def test_dollar_clause_is_derived_from_unit_gaps(results):
+    b = rr.render_findings(results)[2]
+    det = [
+        sc
+        for sc in results["headline_scenarios"]
+        if not results["headline"][sc]["unit_gaps"]["dollar_recall"]["naive_vs_honest"]["crosses_zero"]
+        and results["headline"][sc]["unit_gaps"]["dollar_recall"]["naive_vs_honest"]["mean"] > 0
+    ]
+    assert len(det) == 3 and "excludes 0 in three of four worlds" in b
+    for sc in det:
+        g = results["headline"][sc]["unit_gaps"]["dollar_recall"]["naive_vs_honest"]
+        assert f"`{sc}` ({g['mean']:+.2f} [{g['lo']:+.2f}, {g['hi']:+.2f}])" in b
     p = copy.deepcopy(results)
     for sc in p["headline_scenarios"]:
-        p["headline"][sc]["gaps"]["naive_vs_honest"].update(mean=0.001, lo=0.0005, hi=0.0015, crosses_zero=False)
-    t = rr.render_findings(p)[0]
-    assert t != base[0] and "is large in" not in t.split(" on point-in-time")[0]
-    # 2. make one raw event gap large in a world where the point-in-time gap is large too: the split gap survives both sets
+        p["headline"][sc]["unit_gaps"]["dollar_recall"]["naive_vs_honest"].update(lo=-0.01, crosses_zero=True)
+    assert "includes 0 in every world" in rr.render_findings(p)[2]
+
+
+def test_case_ceiling_bullet_moves_with_the_numbers(results):
+    base = rr.render_findings(results)[3]
+    assert "at its ceiling in all four worlds" in base
     p = copy.deepcopy(results)
-    sc = next(s for s in p["headline_scenarios"] if _level(p["headline"][s]["gaps"]["naive_vs_honest"]) == "large")
-    p["headline_raw"][sc]["gaps"]["naive_vs_honest"].update(mean=0.30, lo=0.2, hi=0.4, crosses_zero=False)
-    b = rr.render_findings(p)
-    assert b[0] != base[0] and "near zero on raw" not in b[0] and "random-split gap in one of" in b[2]
-    # 3. pull honest case recall below the ceiling in one world: the ceiling count drops and nothing is called "small"
-    p = copy.deepcopy(results)
-    p["headline"][_first(p)]["case_recall_honest"]["mean"] = 0.80
-    t = rr.render_findings(p)[1]
-    assert t != base[1] and "at its ceiling in three of four" in t
-    # 4. no world at the ceiling: the bullet falls back to the derived level of the whole-case gap
-    p = copy.deepcopy(results)
+    p["headline"][p["headline_scenarios"][0]]["case_recall_honest"]["mean"] = 0.8
+    assert "at its ceiling in three of four" in rr.render_findings(p)[3]
     for sc in p["headline_scenarios"]:
         p["headline"][sc]["case_recall_honest"]["mean"] = 0.5
-    t = rr.render_findings(p)[1]
-    assert "ceiling" not in t and "whole-case gap is" in t
-    # 5. an interval that includes 0 turns a large cell into near zero
-    p = copy.deepcopy(results)
-    sc = next(s for s in p["headline_scenarios"] if _level(p["headline"][s]["gaps"]["naive_vs_honest"]) == "large")
-    p["headline"][sc]["gaps"]["naive_vs_honest"].update(lo=-0.01, crosses_zero=True)
-    assert rr.render_findings(p) != base
-    # 6. a label-noise gap that is near zero in every world removes the survivor clause
-    p = copy.deepcopy(results)
-    for blk in ("headline", "headline_raw"):
-        for sc in p["headline_scenarios"]:
-            p[blk][sc]["gaps"]["label_noise"].update(mean=0.0, lo=-0.01, hi=0.01, crosses_zero=True)
-    t = rr.render_findings(p)[2]
-    assert "No gap stays large with both feature sets" in t and "label-noise" not in t
+    t = rr.render_findings(p)[3]
+    assert "ceiling" not in t and "whole-case gap" in t
 
 
-def test_most_robust_sentence_follows_the_cells(results):
-    base = rr.most_robust(results)
-    assert base.startswith("The most robust result is ") and "interval excluding 0" in base
-    # every gap near zero everywhere: the sentence says no gap is large
+def test_regularised_difference_uses_the_repos_own_paired_interval(results):
+    mr = rr._make_results()
+    for sc in results["headline_scenarios"]:
+        a, b = results["headline"][sc]["gaps"]["label_noise"], results["headline_tuned"][sc]["gaps"]["label_noise"]
+        assert len(a["per_seed"]) == len(b["per_seed"]) == len(results["seeds"])
+        want = mr._paired(np.asarray(a["per_seed"], dtype="float64"), np.asarray(b["per_seed"], dtype="float64"))
+        assert rr.tuned_difference(results, sc) == want
+    # seeds align: per_seed gap == oracle minus matured per seed in both arms
+    for blk in ("headline", "headline_tuned"):
+        h = results[blk]["ato_payout_change"]
+        diff = np.asarray(h["recall_oracle"]["per_seed"]) - np.asarray(h["recall_matured"]["per_seed"])
+        assert np.allclose(diff, h["gaps"]["label_noise"]["per_seed"], atol=1e-5)
+
+
+def test_smaller_with_regularised_only_where_the_paired_interval_excludes_zero(results):
+    text = " ".join(rr._tuned_sentences(results))
+    ato, cnp = text.split("Label noise in `cnp_card_testing`")
+    assert "smaller with the regularised setting" in ato and "only just excludes 0" in ato  # ATO: +0.043 [+0.004, +0.082]
+    assert "do not show a difference" in cnp and "smaller" not in cnp  # CNP: interval includes 0
+    d = rr.tuned_difference(results, "ato_payout_change")
+    assert f"{d['mean']:+.3f} [{d['lo']:+.3f}, {d['hi']:+.3f}]" in ato
+    # a regularised arm identical to the default one: nothing is smaller
     p = copy.deepcopy(results)
-    for blk in ("headline", "headline_raw", "headline_tuned"):
-        for sc in p["headline_scenarios"] if blk in p else []:
-            for g in p[blk][sc]["gaps"].values():
-                g.update(mean=0.0, lo=-0.01, hi=0.01, crosses_zero=True)
-    assert rr.most_robust(p).startswith("No protocol gap is large in any world")
-    # a regularised arm adds a column of cells to the count
-    untuned = copy.deepcopy(results)
-    untuned.pop("headline_tuned", None)
-    t = _tuned(untuned)
-    assert "the regularised model" in rr.most_robust(t) and rr.most_robust(t) != rr.most_robust(untuned)
+    for sc in p["headline_scenarios"]:
+        base = p["headline"][sc]["gaps"]["label_noise"]
+        p["headline_tuned"][sc]["gaps"]["label_noise"].update(per_seed=list(base["per_seed"]), mean=base["mean"])
+    t = " ".join(rr._tuned_sentences(p))
+    assert "smaller" not in t and t.count("do not show a difference") == 2
+    # a clearly smaller regularised gap in ato: smaller, interval clear of 0
+    p = copy.deepcopy(results)
+    _tuned_per_seed(
+        p, "ato_payout_change", [x - 0.15 for x in results["headline"]["ato_payout_change"]["gaps"]["label_noise"]["per_seed"]]
+    )
+    t = rr._tuned_sentences(p)[0]
+    assert "smaller with the regularised setting" in t and "only just" not in t
+    # a regularised gap that is larger
+    p = copy.deepcopy(results)
+    _tuned_per_seed(
+        p, "ato_payout_change", [x + 0.15 for x in results["headline"]["ato_payout_change"]["gaps"]["label_noise"]["per_seed"]]
+    )
+    assert "larger with the regularised setting" in rr._tuned_sentences(p)[0]
 
 
 def test_regularised_arm_is_absent_from_the_bullets_without_headline_tuned(results):
@@ -201,39 +233,113 @@ def test_regularised_arm_is_absent_from_the_bullets_without_headline_tuned(resul
     assert rr.render_tuned(p) == ""
 
 
-def test_regularised_arm_gap_shrinks(results):
-    """Label noise costs much less with the regularised model: the bullet says smaller and quotes both gaps."""
-    sc = max(results["headline_scenarios"], key=lambda s: results["headline"][s]["gaps"]["label_noise"]["mean"])
-    base = results["headline"][sc]["gaps"]["label_noise"]
-    p = _tuned(results, label_noise={"mean": 0.002, "lo": -0.01, "hi": 0.014, "crosses_zero": True})
-    bullet = next(b for b in rr.render_findings(p) if "regularised" in b)
-    assert "label-noise gap is near zero" in bullet and f"In `{sc}`" in bullet
-    assert "not detected with the regularised model" in bullet or "smaller with the regularised model" in bullet
-    assert f"{base['mean']:+.2f}" in bullet
-    # a clearly smaller but still large gap reads "smaller"
-    p = _tuned(results, label_noise={"mean": base["mean"] - 0.10, "lo": 0.05, "hi": 0.2, "crosses_zero": False})
-    assert "smaller with the regularised model" in next(b for b in rr.render_findings(p) if "regularised" in b)
+def test_overclaiming_phrases_are_gone(readme):
+    for phrase in ("under-regularised", "rests on", "Label delay alone costs", "'Gap' cells", '"Gap" cells', "about 2 seconds"):
+        assert phrase not in readme, phrase
+    assert "one fixed regularised setting" in readme
 
 
-def test_regularised_arm_gap_does_not_shrink(results):
-    sc = max(results["headline_scenarios"], key=lambda s: results["headline"][s]["gaps"]["label_noise"]["mean"])
-    base = results["headline"][sc]["gaps"]["label_noise"]
-    same = _tuned(results, label_noise={k: base[k] for k in ("mean", "lo", "hi", "crosses_zero")})
-    assert "about the same with the regularised model" in next(b for b in rr.render_findings(same) if "regularised" in b)
-    larger = _tuned(results, label_noise={"mean": base["mean"] + 0.10, "lo": 0.1, "hi": 0.3, "crosses_zero": False})
-    bullet = next(b for b in rr.render_findings(larger) if "regularised" in b)
-    assert "larger with the regularised model" in bullet and "label-noise gap is large in" in bullet
-    # and the tagline-level sentence counts the new arm as a column of cells
-    assert "the regularised model" in rr.most_robust(larger)
+def test_label_noise_source_is_split_by_typology_from_per_seed_csv(results, readme):
+    import pandas as pd
+
+    d = pd.read_csv(ROOT / "results" / "per_seed.csv")
+    g = d[
+        (d.scenario == "ato_payout_change") & (d.baseline == "gradient_boosting") & d.protocol.isin(["oracle", "matured_labels"])
+    ]
+    piv = g.pivot(index="seed", columns="protocol", values="recall[credential_stuffing]")
+    stuff = float((piv["oracle"] - piv["matured_labels"]).mean())
+    piv = g.pivot(index="seed", columns="protocol", values="recall[ato_takeover]")
+    take = float((piv["oracle"] - piv["matured_labels"]).mean())
+    text = rr.render_noise_source(results)
+    assert f"`credential_stuffing` events {stuff:+.2f}, `ato_takeover` events {take:+.2f}" in text
+    sys.path.insert(0, str(ROOT / "src"))
+    from fraudkernel.sim.config import DEFAULT_LABEL_SPECS
+    from fraudkernel.sim.costs import _NO_LOSS_TYPOLOGY
+
+    assert "credential_stuffing" in _NO_LOSS_TYPOLOGY
+    assert f"`report_prob` {DEFAULT_LABEL_SPECS['credential_stuffing'].report_prob:.2f}" in text
+    assert f"`report_prob` {DEFAULT_LABEL_SPECS['ato_takeover'].report_prob:.2f}" in text
+    assert "scored (not filtered out" in text and "10 of 10 seeds" in text
+    assert text in readme and stuff > take  # the stuffing events carry most of the gap
 
 
-def test_regularised_table_has_one_row_per_world_and_both_models(results):
-    p = _tuned(results)
-    text = rr.render_tuned(p)
+def test_seed_spread_sentence_matches_per_seed_values(results, readme):
+    s = rr.render_spread(results)
+    h = results["headline"]
+    top = sorted(results["headline_scenarios"], key=lambda sc: -h[sc]["recall_honest"]["sd"])[0]
+    r = h[top]["recall_honest"]
+    assert f"from {min(r['per_seed']):.2f} to {max(r['per_seed']):.2f} in `{top}` (sd {r['sd']:.2f})" in s and s in readme
+
+
+def test_caption_is_provenance_and_leads_with_the_cell_whose_interval_excludes_zero(results, readme):
+    cap = next(line for line in readme.splitlines() if line.startswith("*Source:"))
+    assert "costs" not in cap and "creditcard.csv` habit" not in cap
+    g = results["headline"]["ato_payout_change"]["gaps"]["label_delay"]
+    assert not g["crosses_zero"] and f"label delay is {g['mean']:+.3f} [{g['lo']:+.3f}, {g['hi']:+.3f}]" in cap
+    assert "the largest cell whose interval excludes 0" in cap and "`cnp_card_testing` is +0.048 (interval includes 0" in cap
+    assert cap.count("+0.11 [+0.05, +0.17]") == 0  # the cnp gap is in the table and the lead, not repeated here
+    # no cell excludes 0: the sentence says so and names no lead cell
+    p = copy.deepcopy(results)
     for sc in p["headline_scenarios"]:
-        assert f"| `{sc}` |" in text
-    assert "label noise, regularised" in text and "naive minus honest, default" in text
-    assert text in rr.render_block(p, {"worst_seconds": 12.0})
+        p["headline"][sc]["gaps"]["label_delay"].update(lo=-0.01, crosses_zero=True)
+    assert "no detected effect" in rr._delay_sentence(p)
+
+
+def test_promo_sentence_is_pinned_event_recall_and_dollar_effect(results, readme):
+    s = rr.render_pinned(results)
+    h = results["headline"]["promo_abuse"]
+    d = h["unit_gaps"]["dollar_recall"]
+    assert "pinned at its queue maximum" in s and "only the ranking among frauds can move" in s
+    assert f"{d['naive_vs_honest']['mean']:+.2f}" in s and f"{d['label_delay']['mean']:+.2f}" in s and s in readme
+    assert h["max_recall"]["mean"] - h["recall_honest"]["mean"] <= rr.PIN_MARGIN
+    p = copy.deepcopy(results)
+    p["headline"]["promo_abuse"]["recall_honest"]["mean"] = 0.2
+    assert rr.render_pinned(p) == ""
+
+
+def test_case_table_has_the_dollar_label_delay_column(results, readme):
+    assert "dollar recall, label delay (matured minus honest)" in readme
+    for sc in results["headline_scenarios"]:
+        g = results["headline"][sc]["unit_gaps"]["dollar_recall"]["label_delay"]
+        row = next(line for line in readme.splitlines() if line.startswith(f"| `{sc}` | ") and "(min " in line)
+        assert f"{g['mean']:+.2f}" in row
+
+
+def test_honest_exclude_is_mentioned_with_gap_and_row_loss(results, readme):
+    s = rr.render_exclude(results)
+    assert s in readme and "honest_exclude" in s and "28% fewer training rows" in s
+    g = results["headline"]["cnp_card_testing"]["gaps"]["immature_exclusion"]
+    assert f"`cnp_card_testing` {g['mean']:+.2f}" in s
+
+
+def test_speed_line_is_the_range_and_names_the_run(readme):
+    t = json.loads((ROOT / "results" / "timing_1m.json").read_text())
+    s = rr._speed(t)
+    secs = t["seconds_per_scenario"].values()
+    assert f"{min(secs):.1f} to {max(secs):.1f} seconds per scenario" in s and "one run" in s
+    assert f"{t['machine']['cpus']}-CPU" in s and str(t["machine"]["load_avg_1m_at_start"]) in s and s in readme
+
+
+def test_table_note_names_the_actual_columns(readme):
+    assert '"label delay", "label noise" and "naive minus honest" columns are seed-paired' in readme
+
+
+def test_alt_text_covers_all_three_frames(results, readme):
+    alt = rr._alt(results)
+    for frame in ("Frame 1", "Frame 2", "Frame 3", "maximum recall the queue allows", "app_scam_mules is drawn pale"):
+        assert frame in alt
+    assert f"![{alt}](docs/assets/headline.gif)" in readme
+
+
+def test_headline_gif_drawing_code_has_the_ceiling_tick_and_the_pale_world():
+    src = (ROOT / "scripts" / "build_notebook01.py").read_text()
+    pic = src[src.index("PICTURE =") : src.index("CC =")]
+    assert 'val("max_recall")' in pic and "ax.hlines" in pic and 'sc == "app_scam_mules"' in pic and "set_alpha" in pic
+
+
+def test_evaluation_doc_is_not_stale():
+    text = (ROOT / "docs" / "evaluation.md").read_text(encoding="utf-8")
+    assert "a few in card testing" not in text and "creditcard_split.json" in text
 
 
 def test_docs_index_lead_is_the_generated_first_screen(results):
@@ -242,12 +348,8 @@ def test_docs_index_lead_is_the_generated_first_screen(results):
     assert f"**{rr.STATEMENT}**\n{{ .lead }}" in text
 
 
-def test_render_rewrites_a_stale_lead(results):
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    m = re.search(r"is large in (\w+) of four", readme)
-    assert m, "the shipped results should have a world with a large random-split gap"
-    other = "three" if m.group(1) != "three" else "two"
-    stale = readme.replace(m.group(0), f"is large in {other} of four", 1)
+def test_render_rewrites_a_stale_lead(results, readme):
+    stale = readme.replace("excludes 0 in three of four worlds", "excludes 0 in two of four worlds", 1)
     assert stale != readme
     block = readme[readme.index(rr.START) : readme.index(rr.END) + len(rr.END)]
     assert rr.apply(stale, block, rr.render_lead(results)) == readme

@@ -320,8 +320,10 @@ labelled.
 `labels_as_of(df, t, maturity_days=90)` returns the training labels a team could build on day `t`:
 a label that already arrived is used; an event older than the maturity window with no label yet is
 treated as legitimate (the way teams label in practice, which turns late fraud into negatives);
-a younger event with no label is unknown. Using it for the training cutoff, and scoring the
-future with `is_fraud`, is the honest backtest.
+a younger event with no label is unknown. It is the per-day label view, and its 90-day default
+applies only to `labels_as_of`. It is not the headline protocol: `honest_time` treats every label that has not arrived by the
+cutoff as legitimate, with no maturity window and no unknown class (see docs/evaluation.md, "Same test rows, five training
+protocols"). Recipe R3 uses `labels_as_of` too, at the end of a rendered world, to show what a proposed label window does.
 
 Illustrative label parameters (median delay in days / probability fraud is ever reported):
 

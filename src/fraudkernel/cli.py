@@ -168,7 +168,7 @@ def _audit(args: argparse.Namespace) -> int:
 
 def _recipes(_: argparse.Namespace) -> int:
     installed = importlib.util.find_spec("fraudkernel.algogen") is not None
-    print("Algogen recipes (a generative model proposes, deterministic code decides)")
+    print("Algogen recipes in this package: a generative model proposes, deterministic code decides.")
     for rid, name, blurb in RECIPES:
         print(f"  {rid}  {name}\n      {blurb}")
     print("\nRun any recipe's notebook with no API key: it replays recorded responses.")

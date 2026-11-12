@@ -8,8 +8,9 @@ Alert budget
 
 Algogen recipe
 :   A fraudkernel recipe that follows the Algogen pattern: a proposer suggests, deterministic code decides. Algogen is a
-    method or category term, so "an Algogen" and "Algogens" are fine; it is never a product or company name, and it
-    takes no ™ or ® sign. See [Algogen recipes](algogen.md).
+    method or category term, so "an Algogen" and "Algogens" are fine; it is never a product or company name, it
+    takes no ™ or ® sign, and it appears only inside explanatory sentences, never as a badge, tagline, logo line or
+    "Powered by" style label. See [Algogen recipes](algogen.md).
 
 APP scam
 :   Authorised push payment scam. The victim sends the payment themselves, so it looks normal on the account side.

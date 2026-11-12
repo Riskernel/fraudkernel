@@ -21,9 +21,18 @@ Three things hold for every recipe:
    from a typed spec.
 3. **No API key needed.** Each notebook replays recorded responses (cassettes) shipped in the package. The LLM client
    behind them is provider-agnostic (the Anthropic SDK or any OpenAI-compatible endpoint), defaults to Claude Sonnet 5.5,
-   keeps a response cache and enforces a hard dollar cap. The cassettes were recorded once through a subscription gateway.
-   Their metadata notes that the gateway adds a fixed preamble of about 490 tokens to every request (so recorded input token
-   counts include it); the recipe does not add it.
+   keeps a response cache and enforces a hard dollar cap. The cassettes were recorded once through a subscription gateway: a
+   local proxy in front of a Claude subscription. By default it "cloaks" requests that do not come from the Claude Code app,
+   which puts Claude Code's standard identity line ("You are Claude Code, Anthropic's official CLI for Claude.") in front of
+   the request, and by the proxy's own settings text may also rewrite the system prompt. The cassette notes say the gateway adds
+   about 490 tokens. That figure is the author's session note: the exact preamble was not captured and the number was not
+   reproduced, so this page cannot show its full text. The only text we can identify is the identity line, which says nothing
+   about fraud, rules, features or scenarios. Any text placed in front of a prompt can in principle change a model's style or
+   defaults, so read the recorded answers as one recording through that gateway, not as a clean call to the raw API. The
+   recorded `input_tokens` are 2 per call, because the SDK reports only uncached input and the rest came from the gateway's
+   prompt cache, so those counts do not include the preamble. The recipe itself adds nothing: the system prompt and prompt it
+   sent are stored in full in each cassette, and replay keys on them only (never on the gateway or the notes). Re-recording
+   through the direct API with your own key removes the question.
 
 `fraudkernel recipes` lists the recipes that ship in your installed version. The install needs the `llm` extra only for live
 calls: `pip install "fraudkernel[llm]"`.

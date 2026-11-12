@@ -70,12 +70,90 @@ def test_statement_names_the_four_parts_and_no_number():
     assert not re.search(r"\d", rr.STATEMENT) and "™" not in rr.STATEMENT
 
 
-def test_robust_sentence_is_one_short_sentence(results):
+def _dollar_noise(results, block, sc):
+    """Independent re-derivation: dollar recall oracle minus matured per seed, mean and a t interval across seeds."""
+    from scipy import stats
+
+    b = results[block][sc]
+    d = np.asarray(b["dollar_recall_oracle"]["per_seed"], dtype=float) - np.asarray(
+        b["dollar_recall_matured"]["per_seed"], dtype=float
+    )
+    half = stats.t.ppf(0.975, len(d) - 1) * d.std(ddof=1) / np.sqrt(len(d))
+    return d.mean(), d.mean() - half, d.mean() + half
+
+
+def test_lead_sentence_does_not_call_a_zero_dollar_gap_the_most_robust_result(results):
     s = rr.most_robust(results)
-    assert len(s.split()) <= 40 and s.count("(") <= 1 and s.endswith(".")
-    assert "1% alert queue" in s and "label-noise gap" in s
+    assert "most robust" not in s and "1% alert queue" in s and "label-noise gap" in s
     g = results["headline"]["ato_payout_change"]["gaps"]["label_noise"]
     assert f"{g['mean']:+.2f} [{g['lo']:+.2f}, {g['hi']:+.2f}]" in s
+    # the qualifier: the typology that drives it, its $0 loss and its illustrative report rate, all read from the simulator
+    sys.path.insert(0, str(ROOT / "src"))
+    from fraudkernel.sim.config import DEFAULT_LABEL_SPECS
+    from fraudkernel.sim.costs import _NO_LOSS_TYPOLOGY
+
+    assert "credential_stuffing" in _NO_LOSS_TYPOLOGY and "`credential_stuffing` events" in s and "no `loss_usd`" in s
+    assert f"reported {DEFAULT_LABEL_SPECS['credential_stuffing'].report_prob:.0%} of the time (an illustrative setting)" in s
+    # the dollar sizes of the same gap, one per model arm, re-derived from the per-seed dollar recall
+    for blk in ("headline", "headline_raw", "headline_tuned"):
+        m, lo, hi = _dollar_noise(results, blk, "ato_payout_change")
+        assert f"{m:+.3f} [{lo:+.3f}, {hi:+.3f}]" in s, blk
+    assert s.endswith(".")
+
+
+def test_lead_claim_is_label_noise_because_the_dollar_gap_is_not_positive_in_every_arm(results):
+    """The dollar naive-minus-honest gap would be the alternative lead; it must exclude 0 in every model arm to take the lead."""
+    for blk in ("headline", "headline_raw", "headline_tuned"):
+        cells = [results[blk][sc]["unit_gaps"]["dollar_recall"]["naive_vs_honest"] for sc in results["headline_scenarios"]]
+        if blk == "headline_raw":
+            assert sum(not c["crosses_zero"] and c["mean"] > 0 for c in cells) < 3
+    # perturbed: when the interval excludes 0 in every cell of every arm, nothing in the lead may be called "most robust" either
+    assert "most robust" not in rr.most_robust(results)
+
+
+def test_dollar_label_noise_is_paired_per_seed_and_in_the_tables(results, readme):
+    for blk in ("headline", "headline_raw", "headline_tuned"):
+        for sc in results["headline_scenarios"]:
+            o = results[blk][sc]["dollar_recall_oracle"]["per_seed"]
+            m = results[blk][sc]["dollar_recall_matured"]["per_seed"]
+            assert len(o) == len(m) == len(results["seeds"])
+            d = rr.dollar_label_noise(results, blk, sc)
+            assert np.allclose(d["per_seed"], np.asarray(o, float) - np.asarray(m, float), atol=1e-9)
+            mean, lo, hi = _dollar_noise(results, blk, sc)
+            assert (d["mean"], d["lo"], d["hi"]) == pytest.approx((mean, lo, hi), abs=1e-5)
+            assert rr._dn(results, blk, sc) in readme, (blk, sc)
+    assert "dollar recall, label noise (oracle minus matured)" in readme and "dollar label noise, regularised" in readme
+    # the promo sign flip is visible: negative under the regularised model with an interval that excludes 0
+    pro = rr.dollar_label_noise(results, "headline_tuned", "promo_abuse")
+    assert pro["mean"] < 0 and not pro["crosses_zero"]
+    b = rr.render_findings(results)[0]
+    assert "In dollars (`loss_usd`) it is large in 1 of 12 cells" in b and "negative (interval excluding 0)" in b
+    # an arm without per-seed dollar arrays is skipped, not crashed on
+    p = copy.deepcopy(results)
+    p["headline_raw"]["promo_abuse"].pop("dollar_recall_oracle")
+    assert rr._dn(p, "headline_raw", "promo_abuse") == "n/a" and len(rr.dollar_noise_cells(p)) == 11
+
+
+def test_regularised_table_has_a_label_delay_column_and_the_caption_says_it_does_not_survive(results, readme):
+    t = rr.render_tuned(results)
+    assert "| label delay, regularised |" in t
+    for sc in results["headline_scenarios"]:
+        assert rr._gap(results["headline_tuned"][sc]["gaps"]["label_delay"]) in t
+    g = results["headline_tuned"]["ato_payout_change"]["gaps"]["label_delay"]
+    assert g["crosses_zero"]
+    s = rr._delay_regularised(results)
+    assert f"{rr._gap3(g)}, so it does not survive regularisation" in s and s in readme
+    # a regularised label delay that excludes 0 reads as surviving
+    p = copy.deepcopy(results)
+    base = p["headline"]["ato_payout_change"]["gaps"]["label_delay"]
+    p["headline_tuned"]["ato_payout_change"]["gaps"]["label_delay"].update(
+        mean=base["mean"], lo=base["lo"], hi=base["hi"], crosses_zero=False, per_seed=list(base["per_seed"])
+    )
+    assert "survives regularisation" in rr._delay_regularised(p) and "does not survive" not in rr._delay_regularised(p)
+    # no regularised arm, no sentence
+    q = copy.deepcopy(results)
+    q.pop("headline_tuned")
+    assert rr._delay_regularised(q) == ""
 
 
 def test_findings_are_a_short_plain_bullet_list(results):
@@ -201,7 +279,7 @@ def test_smaller_with_regularised_only_where_the_paired_interval_excludes_zero(r
     text = " ".join(rr._tuned_sentences(results))
     ato, cnp = text.split("Label noise in `cnp_card_testing`")
     assert "smaller with the regularised setting" in ato and "only just excludes 0" in ato  # ATO: +0.043 [+0.004, +0.082]
-    assert "do not show a difference" in cnp and "smaller" not in cnp  # CNP: interval includes 0
+    assert "no difference detected" in cnp and "smaller" not in cnp  # CNP: interval includes 0
     d = rr.tuned_difference(results, "ato_payout_change")
     assert f"{d['mean']:+.3f} [{d['lo']:+.3f}, {d['hi']:+.3f}]" in ato
     # a regularised arm identical to the default one: nothing is smaller
@@ -210,7 +288,7 @@ def test_smaller_with_regularised_only_where_the_paired_interval_excludes_zero(r
         base = p["headline"][sc]["gaps"]["label_noise"]
         p["headline_tuned"][sc]["gaps"]["label_noise"].update(per_seed=list(base["per_seed"]), mean=base["mean"])
     t = " ".join(rr._tuned_sentences(p))
-    assert "smaller" not in t and t.count("do not show a difference") == 2
+    assert "smaller" not in t and t.count("no difference detected") == 2
     # a clearly smaller regularised gap in ato: smaller, interval clear of 0
     p = copy.deepcopy(results)
     _tuned_per_seed(
@@ -353,3 +431,18 @@ def test_render_rewrites_a_stale_lead(results, readme):
     assert stale != readme
     block = readme[readme.index(rr.START) : readme.index(rr.END) + len(rr.END)]
     assert rr.apply(stale, block, rr.render_lead(results)) == readme
+
+
+def test_bench_models_prose_says_gb_pit_tuned_is_one_fixed_setting_and_matches_the_file():
+    spec = importlib.util.spec_from_file_location("bench_reference", ROOT / "scripts" / "bench_reference.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(ROOT / "src"))
+    spec.loader.exec_module(mod)
+    assert "one fixed regularised setting with no hyperparameter search" in mod.MODELS_PROSE
+    lines = [x for x in (ROOT / "results" / "bench_v1.md").read_text().splitlines() if x.startswith("Models:")]
+    assert lines == [mod.MODELS_PROSE]
+
+
+def test_no_text_calls_a_gap_both_the_most_robust_and_a_dollar_free_event_count(readme):
+    assert "the most robust result" not in readme

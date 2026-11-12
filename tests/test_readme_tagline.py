@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -158,7 +159,10 @@ def test_docs_index_lead_is_the_generated_tagline(results):
 def test_render_rewrites_a_stale_tagline(results):
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     lines = readme.split("\n")
-    lines[2] = lines[2].replace("large in two of four", "large in three of four")
+    m = re.search(r"large in (\w+) of four", lines[2])
+    assert m, lines[2]
+    other = "three" if m.group(1) != "three" else "two"
+    lines[2] = lines[2].replace(m.group(0), f"large in {other} of four")
     stale = "\n".join(lines)
     assert stale != readme
     block = readme[readme.index(rr.START) : readme.index(rr.END) + len(rr.END)]

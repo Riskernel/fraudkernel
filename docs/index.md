@@ -12,7 +12,7 @@ hide:
 ![fraudkernel](assets/brand/wordmark.svg#only-light){ width=360 }
 ![fraudkernel](assets/brand/wordmark-dark.svg#only-dark){ width=360 }
 
-**Alert-queue recall depends on what the model saw in training: the random-split gap is large in two of four worlds on point-in-time features and near zero on raw columns, case recall is at its ceiling in all four so it cannot show a gap, and only the label-noise gap (oracle minus matured labels) stays large with both feature sets, in one of four worlds.**
+**Alert-queue recall depends on what the model saw in training: the random-split gap is large in one of four worlds on point-in-time features and near zero on raw columns, case recall is at its ceiling in all four so it cannot show a gap, and only the label-noise gap (oracle minus matured labels) stays large with both feature sets, in one of four worlds.**
 { .lead }
 
 </div>

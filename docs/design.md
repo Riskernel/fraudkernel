@@ -214,7 +214,9 @@ families are now trailing 30-day counts, `TRAILING_WINDOW` in `features/pit.py`,
   gaps, not growing counts, and the drift guard in `tests/test_round4.py` covers every column.
 
 The window is a modelling choice made for stationarity, not tuned on any result. Reference scores in `results/bench_v1.md` and
-the README numbers must be regenerated after this change; they were produced with the since-world-start columns.
+the README numbers were regenerated with the trailing-window columns at full size (2,000,000 events, 10 seeds). The
+point-in-time model's random-split gap fell (for example `ato_payout_change` from +0.10 to +0.05), and the README text
+follows the new numbers.
 
 ### 3.7 `credit_bust_out` and `refund_abuse`
 

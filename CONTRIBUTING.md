@@ -19,7 +19,9 @@ ruff check .
 mkdocs build --strict
 ```
 
-CI also executes the notebooks and runs a secret scan (gitleaks).
+CI also executes the notebooks and runs a secret scan (gitleaks). `scripts/gate.sh` puts the tree it runs in first on
+`PYTHONPATH` and aborts if `fraudkernel` still imports from another checkout (an editable install points at one tree), so
+a git worktree gate tests its own code.
 
 ## Ground rules
 

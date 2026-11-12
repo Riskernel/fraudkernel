@@ -4,6 +4,10 @@
 # Notebook execution is covered by tests/test_case_notebooks.py and tests/algogen/test_notebooks.py inside pytest.
 # The riskernel check_numbers step runs only when that file exists on this machine.
 cd "$(dirname "$0")/.." || exit 1
+# The shared venv's editable install points at the primary checkout. Put THIS tree's src first so a worktree gate
+# imports its own code (pytest subprocesses and notebook kernels inherit it), then fail fast if it still does not.
+export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
+python scripts/check_import_tree.py "$PWD" || exit 1
 fail=0
 step() {
   local name="$1"

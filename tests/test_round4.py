@@ -233,3 +233,80 @@ def test_bench_score_without_ci_keeps_the_point_estimates():
         assert np.isnan(fast[m]["lo"]) and np.isnan(fast[m]["hi"])
     a, b = fast["dollars_stoppable"], full["dollars_stoppable"]
     assert (np.isnan(a) and np.isnan(b)) or a == b
+
+
+# ------------------------------------------------ the drift guard on all four headline scenarios (wave 3c, Kaggle Fix 3)
+# One seed of each scenario at 300,000 events (about 5 s each; at 100,000 the train window is mostly warm-up and fails for that
+# reason). The mean-ratio bound [0.5, 2] stays the rule. A named family may instead pass on a robust statistic, or on a
+# documented wider bound. Mirrored in docs/bench.md ("Drift guards").
+SHORT_WINDOW_SUFFIXES = ("_cnt_1h", "_amt_1h", "_cnt_24h", "_amt_24h", "_cnt_7d", "_amt_7d")
+KNOWN_FRAUD_BOUND = (0.5, 4.0)
+
+
+def _robust_ratios(a: pd.Series, b: pd.Series) -> list[float]:
+    """Test/train ratios of the 99th percentile and the 1%-per-tail trimmed mean; 0/0 counts as equal (1.0)."""
+    from scipy.stats import trim_mean
+
+    out = []
+    for f in (lambda v: float(np.quantile(v, 0.99)), lambda v: float(trim_mean(v, 0.01))):
+        x, y = f(a.dropna().to_numpy("float64")), f(b.dropna().to_numpy("float64"))
+        out.append(1.0 if x == y == 0.0 else (float("inf") if x == 0.0 else y / x))
+    return out
+
+
+def _exception_kind(col: str, scenario: str) -> str | None:
+    """Why a column may miss the mean-ratio bound, or None. Each kind is documented in docs/bench.md."""
+    if col.endswith("_known_fraud"):
+        return "known_fraud"  # counts of labels that arrived: a label-delay channel, not a burst
+    if scenario == "promo_abuse" and col.startswith("referrer_id_"):
+        return "referral_ring"  # a referrer's activity is one ring's campaign
+    if col.endswith(SHORT_WINDOW_SUFFIXES):
+        return "short_window"  # campaign bursts inside the train window
+    return None
+
+
+def _drift_failures(Xtr: pd.DataFrame, Xte: pd.DataFrame, scenario: str) -> dict[str, str]:
+    bad: dict[str, str] = {}
+    for c in Xtr.columns:
+        if c in RATIO_EXCEPTIONS:
+            continue
+        r = _mean_ratio_failures(Xtr[[c]], Xte[[c]]).get(c)
+        if r is None:
+            continue
+        kind = _exception_kind(c, scenario)
+        if kind == "known_fraud" and KNOWN_FRAUD_BOUND[0] <= r <= KNOWN_FRAUD_BOUND[1]:
+            continue
+        if kind in ("short_window", "referral_ring") and r != float("inf"):
+            rob = _robust_ratios(Xtr[c], Xte[c])
+            if any(DRIFT_BOUND[0] <= x <= DRIFT_BOUND[1] for x in rob):
+                continue
+        bad[c] = f"mean ratio {r:.2f}, exception kind {kind}"
+    return bad
+
+
+@pytest.mark.parametrize("scenario", ["cnp_card_testing", "app_scam_mules", "ato_payout_change", "promo_abuse"])
+def test_drift_guard_on_each_headline_scenario(scenario):
+    from fraudkernel import bench
+
+    Xtr, Xte = bench.load(scenario, 3, n_events=300_000).features(include_raw=True)
+    assert _drift_failures(Xtr, Xte, scenario) == {}
+    gap = abs(float(Xte["legacy_score"].mean()) - float(Xtr["legacy_score"].mean())) / float(Xtr["legacy_score"].std())
+    assert gap < 0.1, f"{scenario}: legacy_score mean gap {gap:.2f} standard deviations"
+
+
+def test_the_robust_statistic_catches_real_drift_in_a_short_window_column():
+    """A short-window column passes on a burst (mean off, 99th percentile equal) and fails on a level shift."""
+    rng = np.random.default_rng(0)
+    base = pd.Series(rng.poisson(0.3, 5000).astype(float))
+    burst = base.copy()
+    burst.iloc[:40] = 300.0  # a campaign in the train window: the mean explodes, the 99th percentile does not
+    assert DRIFT_BOUND[0] > _mean_ratio_failures(pd.DataFrame({"x_cnt_1h": burst}), pd.DataFrame({"x_cnt_1h": base}))["x_cnt_1h"]
+    assert _drift_failures(pd.DataFrame({"x_cnt_1h": burst}), pd.DataFrame({"x_cnt_1h": base}), "cnp_card_testing") == {}
+    shifted = base + 5.0  # a real shift: every statistic moves
+    assert "x_cnt_1h" in _drift_failures(
+        pd.DataFrame({"x_cnt_1h": base}), pd.DataFrame({"x_cnt_1h": shifted}), "cnp_card_testing"
+    )
+    # a column that is not a short window gets no robust-statistic pass
+    assert "x_n_prior" in _drift_failures(
+        pd.DataFrame({"x_n_prior": burst}), pd.DataFrame({"x_n_prior": base}), "cnp_card_testing"
+    )

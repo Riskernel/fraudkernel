@@ -51,8 +51,24 @@ widened. The exceptions are named, each with its reason:
 | `referrer_id_*` (all-missing columns) | `cnp_card_testing` has no referrer entity, so these columns are missing on every row; the test requires them to be missing on the test rows too, which is the same family being absent rather than drifting |
 | `event_type_code` (all zero) | every event in this scenario is a payment; the test requires zero on the test rows too |
 
-Nothing else needs an exception at this size: the windowed counts and `known_fraud` warm up inside the train window and
+Nothing else needs an exception on `cnp_card_testing` at this size: the windowed counts and `known_fraud` warm up inside the train window and
 stay within the bound (the largest ratios are the `known_fraud` columns, between 1.6 and 1.8).
+
+**The same guard on all four headline worlds.** `test_drift_guard_on_each_headline_scenario` runs it on one seed (3) of each scenario at 300,000
+events (about five seconds each; at 100,000 events the train window is mostly warm-up and fails for that reason alone). The mean-ratio bound stays
+[0.5, 2]. Three named families may pass another way, each with its reason, and anything else that misses the bound fails the test:
+
+| Family | Rule | Why |
+|---|---|---|
+| short windows (`*_cnt_1h`, `*_amt_1h`, `*_cnt_24h`, `*_amt_24h`, `*_cnt_7d`, `*_amt_7d`) | may miss the mean bound if the 99th-percentile ratio or the 1%-trimmed-mean ratio is inside [0.5, 2] | **Short windows carry campaign bursts**: one device logs hundreds of events in an hour inside the train window while the typical value is 0 or 1, which moves the mean and leaves the 99th percentile alone. That is realistic fraud behaviour in the world, not drift between the windows. A level shift moves both statistics and still fails (the test checks that it does) |
+| `referrer_id_*` in `promo_abuse` | same robust rule | a referrer's activity is one ring's campaign, so its windowed counts are bursts by construction |
+| `*_known_fraud` | mean ratio in [0.5, 4] instead of [0.5, 2] | These count labels that have arrived. They are a **label-delay channel**, not a burst: the longer the world runs, the more labels have arrived, so a test row sees a fuller history than a train row did at its own time, and the ratio sits above 1 for that reason (the test allows up to 4). They are the family the README ablation removes. The wider bound is documented here, not hidden |
+
+`legacy_score` keeps its standardised mean-gap check (under 0.1 standard deviations) in every world.
+
+**Open work.** The per-feature sources of the leftover adversarial AUC are not measured in any committed run output (`results/adversarial_validation.json` holds the
+AUC only). The candidates are the two engineered features still built on full history (`secs_since_prev` and `amt_ratio`, `docs/design.md`) and the `known_fraud` columns above.
+Capping the first two at a trailing window changes the features and therefore every published number, so it waits for a full rerun, together with writing per-feature gains into the JSON.
 
 **Adversarial validation.** `scripts/adversarial_validation.py` fits a gradient-boosting classifier that tries to tell a train row from a
 test row (half the rows fit, half held out) and reports its ROC AUC; near 0.5 means the features carry no trace of the date. On `cnp_card_testing`, seed 3, 300,000 events
@@ -61,3 +77,25 @@ that counted since world start**, measured at the same size and seed with the pr
 in how they relate to one another. The test
 `test_adversarial_validation_auc_stays_below_the_pre_fix_value` therefore uses a bound of 0.95, between the two values: a regression guard against the old
 drift returning, not a statement that the features are drift-free. Finding the source of the remaining 0.893 is open work.
+
+## Notes on the reference rows and the metrics
+
+**Bootstrap time.** Intervals resample whole fraud cases and accounts (`cluster=` in `fraudkernel.eval.stats.bootstrap_ci`). The resampling is
+vectorised and returns exactly the same rows, in the same order, as the earlier Python loop for the same seed (`tests/test_wave3c_bootstrap.py` pins
+this against the old loop; one shipped interval set, `results/audit_demo.json`, was reproduced exactly from its input). The gain is real only when there are many
+clusters. Measured on a 13th-gen Intel i9-13900 shared with other jobs (2 threads, load average above 30 on 32 CPUs), building the row indices of one resample took 0.02 ms (old) and
+0.06 ms (new) with 61 day-clusters in 24,000 events, 0.18 and 1.4 ms with 48 hour-clusters in 284,807 events (new is slower there, by microseconds), 8.7 and 4.4 ms
+with 25,000 clusters in 500,000 events, and 108 and 10 ms with 250,000 clusters. Evaluating the metric on each resample dominates the cost, so `bench.score(..., ci=True)` on a
+500,000-event `cnp_card_testing` world (100,360 test rows, 29,612 clusters, four metrics of 200 resamples each) took 15.3 s before and 10.4 s after, with identical output;
+`ci=False` took 0.1 s. At the 2,000,000-event spec size expect the same order of saving, not ten times: the 800 metric calls per score are the bulk of it.
+
+**Case recall is saturated at a 1% queue.** `case_recall` is at its ceiling in every headline world at the 1% budget, so it cannot show a protocol gap. It stays in
+`SPEC["metrics"]` for spec stability: replacing it with `dollars_stoppable` is a spec version change, so it waits for the next version. `score()` already returns
+`dollars_stoppable` next to it. No committed run covers a tighter budget, so whether case recall separates the protocols there is untested.
+
+**Why `hand_rules` scores about 0 in `cnp_card_testing`.** The velocity rule of `HandRules` (`baselines/models.py`) takes the maximum of every `*_cnt_1h` column over all
+entities (account, device, IP, counterparty, referrer), and a busy merchant trips it for ordinary customers. In `docs/assets/hand_rules_cnp.json` (200,000 events, seed 0,
+`scripts/hand_rules_diagnostic.py`) the counterparty velocity column is at 5 or more on 10.0% of legitimate rows against 48.7% of fraud rows, so the combined rule fires on 10.0% of legitimate rows,
+and 99.5% of all rows trip at least one of the rules. The points therefore do not separate fraud from legitimate rows, and the order in the top 1% most likely comes from the tie-break on amount (`log_amount * 1e-3`);
+card-testing probes are 0.5 to 5 dollars, so they lose it. Recall at 1% on that file is 0.007, in line with the 0.005 in `results/bench_v1.md`. This is a property of the baseline as written, a deliberately
+naive rule set. It is not changed, because the bench rows would move; restricting the velocity rule to account, device and IP would be a new baseline, not a fix of this one.

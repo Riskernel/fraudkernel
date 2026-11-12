@@ -86,4 +86,4 @@ The same seed returns the same data. More in the [Quickstart](quickstart.md).
 - Want to extend it: [Contributing](contributing.md), [Roadmap](roadmap.md).
 
 Code is MIT licensed; prose and notebooks' text are CC BY 4.0. Names: see
-[TRADEMARKS.md](https://github.com/ashachar/fraudkernel/blob/main/TRADEMARKS.md).
+[TRADEMARKS.md](https://github.com/Riskernel/fraudkernel/blob/main/TRADEMARKS.md).

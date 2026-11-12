@@ -6,7 +6,7 @@ Thanks for helping. Small, well-tested changes are the easiest to merge. Look fo
 ## Setup
 
 ```bash
-git clone https://github.com/ashachar/fraudkernel && cd fraudkernel
+git clone https://github.com/Riskernel/fraudkernel && cd fraudkernel
 python -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev,ml,viz]'
 ```

@@ -1,8 +1,8 @@
 site_name: fraudkernel
 site_description: Open-source lab for production fraud data science, by Amir Shachar, founder of Riskernel
-site_url: https://ashachar.github.io/fraudkernel/
-repo_url: https://github.com/ashachar/fraudkernel
-repo_name: ashachar/fraudkernel
+site_url: https://riskernel.github.io/fraudkernel/
+repo_url: https://github.com/Riskernel/fraudkernel
+repo_name: Riskernel/fraudkernel
 copyright: >-
   fraudkernel by Amir Shachar, founder of <a href="https://riskernel.com/?r=gh-fraudkernel">Riskernel</a>.
   Code MIT, docs and notebook prose CC BY 4.0.
@@ -36,7 +36,7 @@ extra_javascript:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/ashachar/fraudkernel
+      link: https://github.com/Riskernel/fraudkernel
 markdown_extensions:
   - admonition
   - attr_list

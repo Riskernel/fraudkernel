@@ -6,7 +6,7 @@ type: software
 authors:
   - family-names: Shachar
     given-names: Amir
-repository-code: "https://github.com/ashachar/fraudkernel"
+repository-code: "https://github.com/Riskernel/fraudkernel"
 url: "https://riskernel.com/?r=gh-fraudkernel"
 license: MIT
 version: 0.2.0

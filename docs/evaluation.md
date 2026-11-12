@@ -73,7 +73,7 @@ of all weeks against the last 40% of time, which are different rows with differe
 interval; the interval resamples worlds, and `bootstrap_ci(..., cluster=...)` resamples whole cases or days inside one world.
 The number of fraud cases per test window is in the case table of the README (`test_cases` in `results/results.json`), and the spread across seeds is wide.
 
-The same random-versus-time comparison on the real ULB `creditcard.csv` is [results/creditcard_split.json](https://github.com/ashachar/fraudkernel/blob/main/results/creditcard_split.json), written by `scripts/creditcard_split.py`. That file has final labels over two days, so it tests neither label delay nor drift, and its two splits test on different rows.
+The same random-versus-time comparison on the real ULB `creditcard.csv` is [results/creditcard_split.json](https://github.com/Riskernel/fraudkernel/blob/main/results/creditcard_split.json), written by `scripts/creditcard_split.py`. That file has final labels over two days, so it tests neither label delay nor drift, and its two splits test on different rows.
 
 ## Money and cases
 

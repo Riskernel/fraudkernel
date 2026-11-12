@@ -31,6 +31,14 @@ import numpy as np
 import pandas as pd
 
 OLD_MODELS = ("hand_rules", "isolation_forest", "gb_raw", "gb_pit")  # rows of these may come from the old cache files
+MODELS_PROSE = (
+    "Models: `hand_rules` (hand-written rules on point-in-time features), `isolation_forest` (unsupervised, same features), "
+    "`gb_raw` (gradient boosting on the raw observable columns, no feature engineering), `gb_pit` (gradient boosting on raw plus "
+    "point-in-time features built with the label stream: the repo's own baseline), `gb_pit_tuned` (the same features with a "
+    "regularised gradient boosting: leaves of at least 200 rows, 80% row and column subsampling, 400 trees; it is one fixed "
+    "regularised setting with no hyperparameter search, fixed once and not tuned per seed or on test rows; see `docs/design.md`)."
+)
+
 MODELS = (*OLD_MODELS, "gb_pit_tuned")
 RAW_NUMERIC = ("amount", "geo_km", "session_sec", "category", "legacy_score")
 RAW_CATEGORICAL = ("event_type", "counterparty_type")  # integer codes, one code per category seen in the world
@@ -168,11 +176,7 @@ def render(df: pd.DataFrame, n_events: int, seeds: list[int]) -> str:
         f"({len(seeds)} seeds), alert budget {spec['budget']:.0%} of test rows, gradient boosting is {backend}. Cells are mean ± sd over seeds "  # noqa: E501
         "of the point estimate (the per-task intervals are in `results/bench_v1.json`). This is a yardstick, not a leaderboard.",
         "",
-        "Models: `hand_rules` (hand-written rules on point-in-time features), `isolation_forest` (unsupervised, same features), "
-        "`gb_raw` (gradient boosting on the raw observable columns, no feature engineering), `gb_pit` (gradient boosting on raw plus "  # noqa: E501
-        "point-in-time features built with the label stream: the repo's own baseline), `gb_pit_tuned` (the same features with a "  # noqa: E501
-        "regularised gradient boosting: leaves of at least 200 rows, 80% row and column subsampling, 400 trees, settings fixed once "  # noqa: E501
-        "and not tuned per seed or on test rows; see `docs/design.md`).",
+        MODELS_PROSE,
         "",
     ]
     cases = df[df.model == MODELS[0]].groupby("scenario")["test_cases"].agg(["min", "mean", "max"])

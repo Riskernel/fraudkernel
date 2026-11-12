@@ -157,6 +157,33 @@ def tuned_difference(results: dict, sc: str) -> dict:
     return _make_results()._paired(np.asarray(a["per_seed"], dtype="float64"), np.asarray(b["per_seed"], dtype="float64"))
 
 
+def dollar_label_noise(results: dict, block: str, sc: str) -> dict | None:
+    """Dollar-recall label noise (oracle minus matured labels), seed-paired, from the per-seed arrays in one arm of results.json.
+
+    Both arrays hold the seeds in the same order (every protocol row is sorted by seed in ``make_results.headline``; the length is
+    checked), and the interval is ``make_results._paired``. None when the arm has no dollar recall per seed.
+    """
+    import numpy as np
+
+    b = results[block][sc]
+    o, m = b.get("dollar_recall_oracle"), b.get("dollar_recall_matured")
+    if not o or not m:
+        return None
+    assert len(o["per_seed"]) == len(m["per_seed"]) == len(results["seeds"]), "arms must hold the same seeds"
+    return _make_results()._paired(np.asarray(o["per_seed"], dtype="float64"), np.asarray(m["per_seed"], dtype="float64"))
+
+
+def dollar_noise_cells(results: dict) -> list[tuple[str, str, str, dict]]:
+    """(block, arm label, world, paired dollar label-noise gap) for every arm and world that has it."""
+    out = []
+    for k, lab in _arms(results):
+        for sc in results["headline_scenarios"]:
+            d = dollar_label_noise(results, k, sc)
+            if d is not None:
+                out.append((k, lab, sc, d))
+    return out
+
+
 def _tuned_sentences(results: dict) -> list[str]:
     """Label noise with the default model against one fixed regularised setting: one sentence per world where it is large."""
     scs = results["headline_scenarios"]
@@ -168,17 +195,17 @@ def _tuned_sentences(results: dict) -> list[str]:
         d = tuned_difference(results, sc)
         a, b = results["headline"][sc]["gaps"]["label_noise"], results["headline_tuned"][sc]["gaps"]["label_noise"]
         if d["crosses_zero"]:
-            verdict = "so the data do not show a difference (the paired interval includes 0)"
+            verdict = "no difference detected"
         elif d["mean"] > 0:
-            verdict = "so it is smaller with the regularised setting" + (
+            verdict = "smaller with the regularised setting" + (
                 ", though the interval only just excludes 0" if d["lo"] < BAR_MARGIN else ""
             )
         else:
-            verdict = "so it is larger with the regularised setting"
+            verdict = "larger with the regularised setting"
         lead = "With one fixed regularised setting, label" if i == 0 else "Label"
         out.append(
-            f"{lead} noise in `{sc}` is {a['mean']:+.2f} with the default model and {b['mean']:+.2f} with the regularised one; the "
-            f"seed-paired difference is {_gap3(d)}, {verdict}."
+            f"{lead} noise in `{sc}` is {a['mean']:+.2f} with the default model and {b['mean']:+.2f} with the regularised one"
+            f"; seed-paired difference {_gap3(d)}, {verdict}."
         )
     return out
 
@@ -285,25 +312,30 @@ def render_findings(results: dict) -> list[str]:
         + (f": {where}." if large_n else ".")
     )
     extra = [_bar_phrase(c) for c in bars if c[3] == "label_noise"]
-    ns = _noise_source(results)
-    out.append(
-        s1
-        + "".join(f" Near the bar: {x}." for x in extra)
-        + (f" The typology split below the tables shows which events carry it in `{ns['scenario']}`." if ns else "")
-    )
+    dcells = dollar_noise_cells(results)
+    dlarge = [c for c in dcells if is_large(c[3])]
+    dneg = [c for c in dcells if not c[3]["crosses_zero"] and c[3]["mean"] < 0]
+    s1d = ""
+    if dcells:
+        fmt = lambda cs: ", ".join(f"`{c[2]}` with {c[1]} ({_iv(c[3])})" for c in cs)  # noqa: E731
+        s1d = f" In dollars (`loss_usd`) it is large in {len(dlarge)} of {len(dcells)} cells" + (
+            f": {fmt(dlarge)}" if dlarge else ""
+        )
+        s1d += (f", and negative (interval excluding 0) in {fmt(dneg)}" if dneg else "") + "."
+    out.append(s1 + "".join(f" Near the bar: {x}." for x in extra) + s1d)
 
     # 2. random split: per model, where it is large
-    big_parts, none_arms = [], []
+    big_by_world: dict[str, list[str]] = {}
+    none_arms = []
     for k, lab in arms:
-        big = [
-            (sc, results[k][sc]["gaps"]["naive_vs_honest"]) for sc in scs if is_large(results[k][sc]["gaps"]["naive_vs_honest"])
-        ]
-        if big:
-            big_parts.append(f"{', '.join(f'`{sc}` ({_iv(g)})' for sc, g in big)} with {lab}")
-        else:
+        big = [sc for sc in scs if is_large(results[k][sc]["gaps"]["naive_vs_honest"])]
+        for sc in big:
+            big_by_world.setdefault(sc, []).append(f"{_iv(results[k][sc]['gaps']['naive_vs_honest'])} with {lab}")
+        if not big:
             none_arms.append((lab, max(results[k][sc]["gaps"]["naive_vs_honest"]["mean"] for sc in scs)))
+    big_parts = [f"`{sc}` ({'; '.join(v)})" for sc, v in big_by_world.items()]
     s2 = (
-        f"The random-split gap (naive minus honest) at a {pct} queue is large in " + " and in ".join(big_parts)
+        f"The random-split gap (naive minus honest) at a {pct} queue is large in " + ", ".join(big_parts)
         if big_parts
         else (f"The random-split gap (naive minus honest) at a {pct} queue is not large in any world")
     )
@@ -365,11 +397,38 @@ def most_robust(results: dict) -> str:
         if best is None or len(large) > len(best[2]):
             best = (gname, text, large)
     assert best is not None
-    _, text, large = best
+    gname, text, large = best
     if not large:
         return f"At a {pct} alert queue no protocol gap is large in any world with any model tried: each is below the bar or its interval includes 0."
     sc, lab, g = max(large, key=lambda c: c[2]["mean"])
-    return f"At a {pct} alert queue the most robust result is {text}, largest at {_iv(g)} in `{sc}` with {lab}."
+    head = f"At a {pct} alert queue the largest gap is {text}: {_iv(g)} of event recall in `{sc}` with {lab}."
+    return head + (_noise_qualifier(results, sc) if gname == "label_noise" else "")
+
+
+def _noise_qualifier(results: dict, sc: str) -> str:
+    """The honest reading of a label-noise lead cell: which events drive it, that they carry no dollars, and its dollar size.
+
+    Empty unless the typology split (``_noise_source``) is for the same world and its top typology carries no loss.
+    """
+    ns = _noise_source(results)
+    if not ns or ns["scenario"] != sc:
+        return ""
+    base = ns["models"]["headline"]
+    top = max(base, key=lambda t: base[t]["gap"])
+    rest = [t for t in base if t != top]
+    sys.path.insert(0, str(ROOT / "src"))
+    from fraudkernel.sim.config import DEFAULT_LABEL_SPECS
+    from fraudkernel.sim.costs import _NO_LOSS_TYPOLOGY
+
+    if not rest or top not in _NO_LOSS_TYPOLOGY:
+        return ""
+    other = max(rest, key=lambda t: base[t]["seeds"])
+    dol = [f"{_iv3(d)} with {lab}" for _, lab, w, d in dollar_noise_cells(results) if w == sc]
+    return (
+        f" It is driven by `{top}` events ({base[top]['gap']:+.2f} against {base[other]['gap']:+.2f} for `{other}`), which carry "
+        f"no `loss_usd` and are reported {DEFAULT_LABEL_SPECS[top].report_prob:.0%} of the time (an illustrative setting)."
+        + (f" In dollars the same gap is {', '.join(f'{x}' for x in dol[:-1])} and {dol[-1]}." if len(dol) > 1 else "")
+    )
 
 
 def render_lead(results: dict, docs: bool = False) -> str:
@@ -406,6 +465,11 @@ def _gap(g: dict, paren: bool = False) -> str:
 def _iv(g: dict) -> str:
     """Mean and 95% interval only, for use inside a parenthesis."""
     return f"{g['mean']:+.2f}" + (" (interval includes 0)" if g["crosses_zero"] else f" [{g['lo']:+.2f}, {g['hi']:+.2f}]")
+
+
+def _iv3(g: dict) -> str:
+    """Mean and 95% interval to 3 decimals, for the dollar sizes the lead quotes beside the event gap."""
+    return f"{g['mean']:+.3f}" + (" (interval includes 0)" if g["crosses_zero"] else f" [{g['lo']:+.3f}, {g['hi']:+.3f}]")
 
 
 def _gap3(g: dict) -> str:
@@ -476,6 +540,12 @@ def render_ablation(results: dict) -> str:
     return "\n\n".join([intro, table, reading])
 
 
+def _dn(results: dict, block: str, sc: str) -> str:
+    """Table cell: dollar label noise (oracle minus matured dollar recall) for one arm and world."""
+    d = dollar_label_noise(results, block, sc)
+    return _gap(d) if d else "n/a"
+
+
 def render_tuned(results: dict) -> str:
     """The regularised-model arm of the protocol table, from results["headline_tuned"]; empty when results.json has none."""
     t = results.get("headline_tuned")
@@ -486,14 +556,16 @@ def render_tuned(results: dict) -> str:
     rows = [
         f"| `{sc}` | {_ms(h[sc]['recall_honest'])} | {_ms(t[sc]['recall_honest'])} | {_ms(t[sc]['recall_oracle'])} | "
         f"{_gap(h[sc]['gaps']['label_noise'])} | {_gap(t[sc]['gaps']['label_noise'])} | "
-        f"{_gap(h[sc]['gaps']['naive_vs_honest'])} | {_gap(t[sc]['gaps']['naive_vs_honest'])} |"
+        f"{_gap(h[sc]['gaps']['naive_vs_honest'])} | {_gap(t[sc]['gaps']['naive_vs_honest'])} | "
+        f"{_gap(t[sc]['gaps']['label_delay'])} | {_dn(results, 'headline_tuned', sc)} |"
         for sc in scs
     ]
     table = "\n".join(
         [
             "| scenario | honest, default model | honest, regularised | oracle, regularised | label noise, default "
-            "| label noise, regularised | naive minus honest, default | naive minus honest, regularised |",
-            "|---|---|---|---|---|---|---|---|",
+            "| label noise, regularised | naive minus honest, default | naive minus honest, regularised "
+            "| label delay, regularised | dollar label noise, regularised |",
+            "|---|---|---|---|---|---|---|---|---|---|",
             *rows,
         ]
     )
@@ -603,6 +675,32 @@ def _delay_sentence(results: dict) -> str:
     return text + "."
 
 
+def _delay_regularised(results: dict) -> str:
+    """Whether the caption's label-delay cell survives the regularised model, and any world where only the regularised arm shows it."""
+    t = results.get("headline_tuned")
+    h, scs = results["headline"], results["headline_scenarios"]
+    detected = [sc for sc in scs if not h[sc]["gaps"]["label_delay"]["crosses_zero"]]
+    if not t or not detected:
+        return ""
+    big = max(detected, key=lambda sc: h[sc]["gaps"]["label_delay"]["mean"])
+    g = t[big]["gaps"].get("label_delay")
+    if not g:
+        return ""
+    text = (
+        f" With the regularised model the same cell is {_gap3(g)}, so it does not survive regularisation."
+        if g["crosses_zero"]
+        else f" With the regularised model the same cell is {_gap3(g)}, so it survives regularisation."
+    )
+    only = [
+        sc
+        for sc in scs
+        if sc != big and not t[sc]["gaps"]["label_delay"]["crosses_zero"] and h[sc]["gaps"]["label_delay"]["crosses_zero"]
+    ]
+    for sc in only:
+        text += f" In `{sc}` the regularised model shows {_gap3(t[sc]['gaps']['label_delay'])}, where the default model's interval includes 0."
+    return text
+
+
 def render_block(results: dict, timing: dict, creditcard: dict | None = None) -> str:
     h = results["headline"]
     n_seeds = len(results["seeds"])
@@ -616,7 +714,7 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
         f"*Source: [notebook 01](notebooks/01_the_creditcard_csv_trap.ipynb) (a smaller documented world) and the scripted run "
         f"`scripts/make_results.py`: {backend} model, mean of {n_seeds} seeds, {events} simulated events per scenario, every "
         f"protocol scored on the same final-period test rows (whole cases, never split between test and training); each test "
-        f"window holds at least {min_cases:.0f} fraud cases in every scenario and seed. {_delay_sentence(results)} Intervals are "
+        f"window holds at least {min_cases:.0f} fraud cases in every scenario and seed. {_delay_sentence(results)}{_delay_regularised(results)} Intervals are "
         "per cell and uncorrected for the number of cells; where one includes 0 the table says so. "
         f"Honest AUC runs from {min(h[sc]['auc_honest']['mean'] for sc in scs):.3f} to "
         f"{max(h[sc]['auc_honest']['mean'] for sc in scs):.3f}, and it does not rank the worlds the way recall at the queue does. "
@@ -642,7 +740,8 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
         f"{_ms(h[sc]['case_recall_honest'])} | {_gap(h[sc]['unit_gaps']['case_recall']['naive_vs_honest'])} | "
         f"{_ms(h[sc]['case_before_exit_honest'])} | {_ms(h[sc]['dollar_recall_honest'])} | "
         f"{_gap(h[sc]['unit_gaps']['dollar_recall']['naive_vs_honest'])} | "
-        f"{_gap(h[sc]['unit_gaps']['dollar_recall']['label_delay'])} | {h[sc]['auc_honest']['mean']:.3f} | "
+        f"{_gap(h[sc]['unit_gaps']['dollar_recall']['label_delay'])} | {_dn(results, 'headline', sc)} | "
+        f"{h[sc]['auc_honest']['mean']:.3f} | "
         f"{_ms(h[sc]['pr_auc_honest'])} |"
         for sc in scs
     ]
@@ -650,8 +749,9 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
         [
             "| scenario | fraud cases per test window | case recall honest | case recall, naive minus honest "
             "| cases alerted before the last fraud event, honest | dollar recall (`loss_usd`) honest "
-            "| dollar recall, naive minus honest | dollar recall, label delay (matured minus honest) | AUC honest | PR-AUC honest |",
-            "|---|---|---|---|---|---|---|---|---|---|",
+            "| dollar recall, naive minus honest | dollar recall, label delay (matured minus honest) "
+            "| dollar recall, label noise (oracle minus matured) | AUC honest | PR-AUC honest |",
+            "|---|---|---|---|---|---|---|---|---|---|---|",
             *rows2,
         ]
     )
@@ -662,7 +762,7 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
             f"| `{sc}` | {_ms(hr[sc]['recall_honest'])} | {_ms(hr[sc]['recall_matured'])} | {_ms(hr[sc]['recall_oracle'])} | "
             f"{_ms(hr[sc]['recall_naive'])} | {_gap(hr[sc]['gaps']['label_delay'])} | {_gap(hr[sc]['gaps']['label_noise'])} | "
             f"{_gap(hr[sc]['gaps']['naive_vs_honest'])} | "
-            f"{_gap(hr[sc]['unit_gaps']['dollar_recall']['naive_vs_honest'])} | "
+            f"{_gap(hr[sc]['unit_gaps']['dollar_recall']['naive_vs_honest'])} | {_dn(results, 'headline_raw', sc)} | "
             f"{_gap(h[sc]['gaps']['naive_vs_honest'])} |"
             for sc in scs
         ]
@@ -672,8 +772,9 @@ def render_block(results: dict, timing: dict, creditcard: dict | None = None) ->
                 f"gaps are not tied to one feature set. Event recall@{pct}, mean ± sd over {n_seeds} seeds:",
                 "",
                 "| scenario | raw-only honest | matured labels | oracle labels | naive random | label delay (matured minus honest) "
-                "| label noise (oracle minus matured) | naive minus honest | dollar recall, naive minus honest | naive minus honest, point-in-time model (table above) |",
-                "|---|---|---|---|---|---|---|---|---|---|",
+                "| label noise (oracle minus matured) | naive minus honest | dollar recall, naive minus honest "
+                "| dollar recall, label noise (oracle minus matured) | naive minus honest, point-in-time model (table above) |",
+                "|---|---|---|---|---|---|---|---|---|---|---|",
                 *rows3,
             ]
         )

@@ -1,0 +1,10 @@
+<h2>Alert #{{ a.id }}</h2>
+<p>Event {{ a.event_id }}, score {{ "%.4f"|format(a.score) }}, model {{ a.model_version }}, status {{ a.status }}.</p>
+<h3>Reason codes</h3>
+{% if a.reasons %}
+<ul>{% for r in a.reasons %}<li><code>{{ r.code }}</code> from <code>{{ r.feature }}</code>, contribution {{ "%.4f"|format(r.contribution) }}{% if r.description %}: {{ r.description }}{% endif %}</li>{% endfor %}</ul>
+{% else %}<p class="muted">This detector gives no reason codes.</p>{% endif %}
+<h3>Event</h3>
+<dl class="stats">
+{% for k, v in a.event.items() %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}
+</dl>

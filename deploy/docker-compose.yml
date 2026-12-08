@@ -1,0 +1,39 @@
+# Run from this folder:  cp .env.example .env  (then set FRAUDKERNEL_API_KEY)  and  docker compose up --build
+# The api service listens on the host's loopback only. Put a TLS proxy in front of it before exposing it any wider.
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+  pids_limit: 200
+
+services:
+  api:
+    <<: *hardening
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: fraudkernel-serve:local
+    mem_limit: 2g
+    environment:
+      FRAUDKERNEL_API_KEY: ${FRAUDKERNEL_API_KEY:?set FRAUDKERNEL_API_KEY in deploy/.env, at least 16 characters}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - fraudkernel-data:/data
+    restart: unless-stopped
+
+  replay:
+    <<: *hardening
+    image: fraudkernel-serve:local
+    mem_limit: 512m
+    command: ["fraudkernel", "replay", "--url", "http://api:8000", "--n-events", "5000", "--rate", "5"]
+    environment:
+      FRAUDKERNEL_API_KEY: ${FRAUDKERNEL_API_KEY:?set FRAUDKERNEL_API_KEY in deploy/.env, at least 16 characters}
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  fraudkernel-data: {}

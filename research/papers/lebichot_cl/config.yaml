@@ -1,0 +1,33 @@
+# lebichot_cl on fk-bench-v2, NOT THE FROZEN SPEC: 200,000 events per world (spec: 2,000,000), seeds 0 to 2 (spec: 0 to 9),
+# all four scenarios. The detector is the paper's recommended strategy, an ensemble of frozen-body dense networks (frze).
+# Full spec takes hours on 2 CPUs with ten networks per fit; this smaller run is marked as such in the result and on the board.
+name: lebichot_cl
+benchmark: fk-bench-v2
+scenarios: [cnp_card_testing, app_scam_mules, ato_payout_change, promo_abuse]
+seeds: [0, 1, 2]
+n_events: 200000
+detector:
+  name: lebichot_cl
+  params:
+    strategy: frze
+    n_members: 10
+features:
+  kind: pit
+  include_raw: true
+  use_labels: true
+metrics:
+  - recall_at_budget
+  - dollar_recall
+  - pr_auc
+  - case_recall
+  - recall_at_fpr_0.001
+  - recall_at_fpr_0.01
+  - drift_degradation
+  - reason_code_coverage
+  - reason_code_stability
+  - score_median_us
+  - score_p99_us
+ci:
+  n_boot: 200
+latency:
+  n_events: 200

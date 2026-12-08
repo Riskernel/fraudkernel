@@ -1,0 +1,22 @@
+# No DOI yet: one is minted (Zenodo) at the first public release, then added here as `doi:`.
+cff-version: 1.2.0
+message: "If you use fraudkernel in research or teaching, please cite it as below."
+title: "fraudkernel: an open-source lab for production fraud data science"
+type: software
+authors:
+  - family-names: Shachar
+    given-names: Amir
+    orcid: "https://orcid.org/0009-0006-3659-0446"
+    affiliation: "Riskernel, Toronto, Canada"
+repository-code: "https://github.com/Riskernel/fraudkernel"
+url: "https://riskernel.com/?r=gh-fraudkernel"
+license: Apache-2.0
+version: 0.3.0
+date-released: "2026-12-08"
+keywords:
+  - fraud detection
+  - synthetic data
+  - machine learning
+  - backtesting
+  - conformal prediction
+  - agentic finance

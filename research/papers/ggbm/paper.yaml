@@ -1,0 +1,30 @@
+# The paper's identity and our handling of it. `fraudkernel papers check ggbm` validates this file.
+# Folder name, id below, the registered detector name and Detector.name must all be the same string.
+id: ggbm
+title: "Inductive inference of gradient-boosted decision trees on graphs for insurance fraud detection"
+authors:
+  - "Félix Vandervorst"
+  - "Bruno Deprez"
+  - "Wouter Verbeke"
+  - "Tim Verdonck"
+year: 2026
+venue: "Data Mining and Knowledge Discovery, vol. 40, no. 5"
+doi: "10.1007/s10618-026-01249-0"
+arxiv: "2510.05676"
+paradigm: graph
+data_used_by_paper:            # what the authors ran on (the paper's own data; we never need it)
+  - "Belgian company/administrator underwriting graph (Allianz data office; anonymised Kaggle release, licence not stated in the paper; not redistributed here)"
+  - "Healthcare provider fraud graph (Kaggle rohitrox set, 81,855 nodes; licence not stated in the paper; not redistributed here)"
+data_used_here:                # what this folder runs on: the fraudkernel simulator worlds and/or a data/ loader fixture
+  - "fk-bench simulator worlds (fk-bench-v2 config, see config.yaml)"
+banned_data: false             # must stay false: never IEEE-CIS, BAF or Elliptic
+extras: [ml]                   # the root "ml" extra (lightgbm)
+production_tradeoffs: "Scoring walks each event's point-in-time graph neighbourhood (a few path rows per event), so cost grows with the number of entities per event. Retrain on the latest window; explanations are per-path feature contributions, which can be read by an analyst."
+deviations:                    # one line per place this folder differs from the paper or fills a gap the paper leaves open
+  - "Path weights are uniform: each path of an event gets 1 / (number of its paths), and the event score is the weighted sum of path probabilities."
+  - "Second hop keeps at most 3 other accounts per entity, most recently linked first (max_paths_per_entity), which bounds path count."
+  - "First hop is only the entities the scored event itself links the account to (device, IP address, counterparty); the other neighbours of the account are not reached."
+  - "Booster is LightGBM on path rows; early stopping validates on the latest 15 percent of training events by time, whole events only."
+  - "A lone event with no graph view is scored against the training-window history, indexed once at fit or load."
+  - "Explanations are our choice: LightGBM per-path contributions weighted by path probability and averaged per event."
+verified: false                # becomes true only after a maintainer re-runs the full config

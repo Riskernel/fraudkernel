@@ -1,0 +1,47 @@
+# DBDT: soft decision trees with small network splits, boosted with exponential-loss residuals, compositional AUC training.
+id: dbdt
+title: "Efficient Fraud Detection Using Deep Boosting Decision Trees"
+authors:
+  - "Biao Xu"
+  - "Yao Wang"
+  - "Xiuwu Liao"
+  - "Kaidong Wang"
+year: 2023
+venue: "Decision Support Systems 175, article 114037"
+doi: "10.1016/j.dss.2023.114037"
+arxiv: "2302.05918"
+paradigm: tabular
+data_used_by_paper:
+  - "Worldline and ULB credit card transactions (Kaggle mlg-ulb)"
+  - "BankSim (Kaggle)"
+  - "Bank Marketing (UCI)"
+  - "Vehicle Insurance claims (Kaggle)"
+  - "Fraudulent on Cars (Kaggle)"
+  - "LendingClub loans (case study)"
+data_used_here:
+  - "fk-bench simulator worlds (point-in-time features, time-ordered split)"
+banned_data: false
+extras: [papers-torch]
+production_tradeoffs: >-
+  Needs PyTorch (CPU is enough at the default size). Every row passes through every soft node of every tree, with no early
+  exit; the default 8 trees of 7 tiny networks each is cheap per row, and the paper's 40 trees of depth 4 have 600 inner nodes against 56 here,
+  about 11 times as many. Retraining is a full joint refit with no incremental update. The score is a rank value, not a probability, so
+  thresholds need a separate calibration step. The method produces no per-event reasons. The paper reports no training or
+  inference timing.
+deviations:
+  - "Node count: the paper says 2^d - 1 nodes for depth d but is loose about it; here depth d counts decision levels, so a tree has 2^d - 1 inner nodes and 2^d leaves (default d=3; the paper's d=4 is a config value)."
+  - "Path probability is the product over the nodes on the path of the soft gate or one minus it (the printed sum is read as a typo); routing is soft at training and at inference, never the hard rule of Eq. 1."
+  - "Leaf output is one real number per leaf, the tree output is the path-probability-weighted sum of the leaves, and the score is the sum over trees with no learning rate and no sigmoid. The score is a ranking value, not a probability."
+  - "Residuals y*exp(-y*H) are treated as constants (detached) when each tree is fitted; the paper does not say. The exponent is clipped at 10 to avoid overflow."
+  - "The node network is one hidden layer of ReLU units with a sigmoid output; the paper reports one hidden layer but not the width or the activation (width 8 here)."
+  - "Both regularisers are applied to the per-batch mean loss rather than to the sum over rows, so they stay active at small data sizes; lambda1 and lambda2 keep the paper's 0.1 and 0.005."
+  - "Eq. 10 needs scores in [0, 1] but the exponential-loss sum is unbounded: the AUC stage applies a sigmoid to H, the dual variable is projected to [-1, 1], and a and b start at 0.5. The paper does not say how H is bounded."
+  - "Compositional training (Algorithm 2) runs with two independent mini-batches per step (S1 shuffled without replacement, S2 drawn with replacement), a moving average u of the inner-mapped parameters, and the exact Hessian-vector term by double backward. The inner step beta (0.05) and the moving-average weight (0.5) are not reported and are our choices."
+  - "The paper's momentum rule is written z = (1-beta1) z + beta1 O with beta1 = 0.9; this folder uses the usual Adam convention (weight 0.9 on the old value) with bias correction, and Adam-style second moments with beta2 = 0.999. The margin, gamma, T0 and K settings of the paper's reported setup name a library's knobs, not the paper's own method, and are not used."
+  - "Training starts from Xavier initialisation with no pre-training; DBDT-Com is trained only with the compositional loop (warmup_epochs defaults to 0). mode='sgd' gives the paper's DBDT-SGD (Adam on the average exponential loss)."
+  - "Inputs: the harness's point-in-time features. Standard scaling after median fill (the paper names no normalisation); columns whose largest absolute value is above 100 get a signed log1p first (heavy-tailed amounts); scaled values are clipped to +-10. Unordered categoricals are not one-hot encoded because the feature table is already numeric; integer category codes are therefore read as ordinal numbers."
+  - "Small defaults for the contract check and the reduced benchmark run: 8 trees, depth 3, 8 hidden units, 8 epochs, batch 1024, learning rate 0.01. The paper's 40 trees, depth 4 and 200 epochs at batch 128 are reachable through the constructor but were not run here."
+  - "Evaluation: the harness's time-ordered split replaces the paper's 10-fold random cross-validation, and the harness metrics replace AUC as the headline. The paper's numbers are never quoted as results of this folder."
+  - "Explanation: the method gives no per-event reasons, and the paper only shows global permutation importance (with an OOB step that is under-specified for a network trained on all rows). This detector does not implement explain."
+  - "Journal volume 175 and month are taken from the DOI record; the preprint copy the notes were written from does not print them."
+verified: false  # becomes true only after a maintainer re-runs the full config

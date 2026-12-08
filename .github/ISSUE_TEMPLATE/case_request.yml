@@ -1,0 +1,34 @@
+name: Case request
+description: Suggest a real, public fraud case for the case library.
+labels: [case, documentation]
+body:
+  - type: input
+    id: case
+    attributes:
+      label: Case
+      description: Name of the case or incident, and the year.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Public sources
+      description: Court filings, regulator releases, reputable reporting. Links only; facts in the notebook come only from these.
+    validations:
+      required: true
+  - type: textarea
+    id: lesson
+    attributes:
+      label: Detection lesson
+      description: What a data scientist should learn from it, and which simulator scenario could recreate the shape of it.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Checks
+      options:
+        - label: Every fact I am proposing comes from a public source linked above.
+          required: true
+        - label: The case is not about a living private individual who was never charged.
+          required: true

@@ -1,0 +1,42 @@
+# The paper's identity and our handling of it. `fraudkernel papers check apate` validates this file.
+id: apate
+title: "APATE: A novel approach for automated credit card transaction fraud detection using network-based extensions"
+authors:
+  - "Véronique Van Vlasselaer"
+  - "Cristian Bravo"
+  - "Olivier Caelen"
+  - "Tina Eliassi-Rad"
+  - "Leman Akoglu"
+  - "Monique Snoeck"
+  - "Bart Baesens"
+year: 2015
+venue: "Decision Support Systems"
+doi: "10.1016/j.dss.2015.04.013"
+paradigm: graph
+data_used_by_paper:
+  - "Private online card transactions from a Belgian card issuer (about 3.3 million over five consecutive weeks)"
+data_used_here:
+  - "fraudkernel simulator worlds cnp_card_testing, app_scam_mules, ato_payout_change and promo_abuse (config.yaml, not the frozen spec)"
+  - "a 20,000 event cnp_card_testing world for the papers check contract"
+banned_data: false
+extras: []
+production_tradeoffs: "Fitting builds one exposure snapshot per day of the training pool, so refit cost grows with the pool length. Scoring a batch with a graph view reads the stored history plus the earlier events of the whole stream (the view's universe) and the frozen cutoff snapshots; without a graph view (the runner's one-row latency path) it reads only the stored history and the batch, so score_median_us times that fallback and not the path the benchmark scores use. No per-transaction explanation is produced. Labels arrive late, so every snapshot sees only fraud whose label is at least label_lag_days old."
+deviations:
+  - "A1 decay: gamma = ln(100)/W per window (weight 1 percent at the window edge); the paper's printed values are ambiguous and stay available as gamma_mode paper."
+  - "A2 alpha: the paper prints the gamma values where it means alpha; alpha is taken as 0.85."
+  - "A3 feature count: the paper's counts disagree; we use 48 RFM variables, 5 amount and geo variables, 3 category-risk buckets and up to 9 network scores (3 per window longer than the label lag; 3 with the default lag). How many rows have a non-zero 30-day column depends on the scenario; it is exposed as network_live_share and is not recorded in the results."
+  - "A4 windows: RFM uses 1 hour, 1 day and 1 week; network windows are configured as 1, 7 and 30 days and only those longer than the label lag are features."
+  - "A5 RFM definitions: frequency is a count and monetary value a total over the window; recency is capped at the window length."
+  - "A6 seed time: label_time is not in the view, so a fraud label counts as known at event time plus label_lag_days. A window no longer than the lag can hold no seed and is dropped."
+  - "A7 PageRank: 50 iterations or an L1 change below 1e-6; the start vector is the normalised z vector (not random), so the run is deterministic."
+  - "A8 repeat pairs: the transaction score of the most recent same account and counterparty pair is read from the stored snapshot, else the paper's blend of the two node scores."
+  - "A9 category risk: buckets are terciles of the training-window fraud rate per category; with fewer than three categories every category is mid. Each training row's bucket uses the rate computed with its own label (mild target encoding on the training side)."
+  - "A10 metric wording: the paper's specificity column is read as recall of the fraud class; no metric is computed in this folder."
+  - "A11 data span: the paper says one month in one place and five consecutive weeks in another; we follow the five weeks."
+  - "A12 protocol: training rows use daily snapshots built from earlier events only (a row never sees its own label); the view has no label_time, so a label counts as known at event time plus the lag, and where real labels arrive later a training snapshot can seed from labels not yet arrived (train versus score mismatch, not test leakage); test rows use one frozen snapshot at the cutoff built by the same seed rule."
+  - "E1 counterparty: the paper's merchant node is generalised to the event's counterparty node of any type; events with no counterparty get account-only RFM and CCH-only exposure."
+  - "E2 levels: the country, currency and region levels are dropped because the views have no such fields."
+  - "E3 head: LightGBM with 2 to 1 negative subsampling replaces the paper's random forest, logistic regression and multilayer perceptron comparison."
+  - "E4 no refresh after cutoff: the harness gives no labels after the cutoff, so the frozen cutoff snapshot is not refreshed."
+  - "E5 label lag: label_lag_days = 7 is assumed; the paper does not state the delay between a transaction and its confirmed fraud label; the simulator's real delays differ by scenario and are often longer (see A12)."
+verified: false  # DOI record checked on 2026-11-30 (title, authors, venue, year, DOI match); false until a maintainer re-runs the full config

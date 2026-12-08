@@ -1,0 +1,29 @@
+# A small fk-bench-v2 run for trying the runner end to end (well under a minute). Not the frozen spec: the numbers are not comparable.
+name: smoke
+benchmark: fk-bench-v2
+scenarios: [cnp_card_testing]
+seeds: [0]
+n_events: 100000
+detector:
+  name: gradient_boosting
+  params: {}
+features:
+  kind: pit
+  include_raw: true
+  use_labels: true
+metrics:
+  - recall_at_budget
+  - dollar_recall
+  - pr_auc
+  - case_recall
+  - recall_at_fpr_0.001
+  - recall_at_fpr_0.01
+  - drift_degradation
+  - reason_code_coverage
+  - reason_code_stability
+  - score_median_us
+  - score_p99_us
+ci:
+  n_boot: 50
+latency:
+  n_events: 50

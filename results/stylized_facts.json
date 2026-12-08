@@ -1,0 +1,126 @@
+{
+  "n_events": 1000000,
+  "public": {
+    "sparkov": {
+      "fraud_amount": {
+        "p50": 371.94,
+        "p90": 1024.672,
+        "p99": 1160.0131999999999
+      },
+      "fraud_rate": 0.0038598644278853163,
+      "legit_amount": {
+        "p50": 47.15,
+        "p90": 134.05700000000013,
+        "p99": 481.60810000000055
+      }
+    },
+    "ulb": {
+      "fraud_amount": {
+        "p50": 9.25,
+        "p90": 346.74600000000004,
+        "p99": 1357.427899999999
+      },
+      "fraud_rate": 0.001727485630620034,
+      "legit_amount": {
+        "p50": 22.0,
+        "p90": 202.72400000000025,
+        "p99": 1016.9663999999966
+      }
+    }
+  },
+  "rules": {
+    "rege_extended_days": 45,
+    "rege_investigation_business_days": 10,
+    "visa_dispute_window_days": 120
+  },
+  "seed": 0,
+  "simulator": {
+    "app_scam_mules": {
+      "fraud_amount": {
+        "p50": 1488.54,
+        "p90": 6890.37,
+        "p99": 13644.043999999998
+      },
+      "fraud_rate": 0.005081,
+      "label_delay_days": {
+        "max": 44.657202328535185,
+        "n": 4585,
+        "p50": 1.5608801285330554,
+        "p90": 6.350652493878066,
+        "p99": 15.189884023061621
+      },
+      "legit_amount": {
+        "p50": 75.77,
+        "p90": 475.1,
+        "p99": 2817.528399999994
+      }
+    },
+    "ato_payout_change": {
+      "fraud_amount": {
+        "p50": 0.0,
+        "p90": 419.07,
+        "p99": 1668.0819999999983
+      },
+      "fraud_rate": 0.005481,
+      "label_delay_days": {
+        "max": 46.199932355724535,
+        "n": 2855,
+        "p50": 2.417570626419722,
+        "p90": 8.668857277214695,
+        "p99": 28.44246069545951
+      },
+      "legit_amount": {
+        "p50": 0.0,
+        "p90": 105.93,
+        "p99": 400.9181999999995
+      }
+    },
+    "cnp_card_testing": {
+      "fraud_amount": {
+        "p50": 5.0,
+        "p90": 391.62199999999996,
+        "p99": 1209.4403999999975
+      },
+      "fraud_rate": 0.009997,
+      "label_delay_days": {
+        "max": 120.00000000000004,
+        "n": 5578,
+        "p50": 23.256775349753596,
+        "p90": 59.69374027152546,
+        "p99": 119.99999999999997
+      },
+      "legit_amount": {
+        "p50": 50.45,
+        "p90": 498.55,
+        "p99": 1913.0193999999995
+      }
+    },
+    "promo_abuse": {
+      "fraud_amount": {
+        "p50": 15.0,
+        "p90": 30.0,
+        "p99": 35.0
+      },
+      "fraud_rate": 0.029779,
+      "label_delay_days": {
+        "max": 90.0,
+        "n": 17600,
+        "p50": 17.135035492620993,
+        "p90": 45.30853108839818,
+        "p99": 88.82781552702689
+      },
+      "legit_amount": {
+        "p50": 18.64,
+        "p90": 63.36,
+        "p99": 190.48
+      }
+    }
+  },
+  "sources": {
+    "rege": "https://www.law.cornell.edu/cfr/text/12/1005.11 (12 CFR 1005.11(c): 10 business days, up to 45 days with provisional credit)",
+    "sparkov": "https://www.kaggle.com/datasets/kartik2112/fraud-detection (Sparkov generator, CC0)",
+    "ulb": "https://www.openml.org/search?type=data&id=1597 (Dal Pozzolo et al., ULB, ODbL)",
+    "vendor": "https://chargebacks911.com/chargeback-processing/ (vendor guide, secondary: 30 to 90 days end to end)",
+    "visa": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf (Table 11-30, ID# 0030255: 120 calendar days)"
+  }
+}

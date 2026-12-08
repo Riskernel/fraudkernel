@@ -1,0 +1,306 @@
+{
+  "what": "analysis run, not a benchmark record",
+  "worlds": [
+    {
+      "scenario": "cnp_card_testing",
+      "seed": 0,
+      "n_events": 100000,
+      "params": {
+        "walks_per_node": 3,
+        "walk_length": 20,
+        "dim": 32,
+        "window": 3,
+        "n_estimators": 200,
+        "early_stopping_rounds": 20
+      },
+      "negatives": 3,
+      "train_rows": 60000,
+      "train_fraud_labels": 354,
+      "train_labels_match_event_id_join": true,
+      "test_rows": 19979,
+      "test_fraud": 230,
+      "test_fraud_rate": 0.01151,
+      "fit_seconds": 126.4,
+      "best_rounds": 64,
+      "head_auc_on_its_own_training_vectors": 1.0,
+      "test_auc": 0.5215,
+      "test_pr_auc": 0.01975,
+      "cases": {
+        "shared_transaction": {
+          "share": 0.2544,
+          "fraud": 30,
+          "auc": 0.4161
+        },
+        "account_mean": {
+          "share": 0.7293,
+          "fraud": 187,
+          "auc": 0.5388
+        },
+        "counterparty_mean": {
+          "share": 0.0163,
+          "fraud": 13,
+          "auc": 0.5533
+        },
+        "graph_mean": {
+          "share": 0.0,
+          "fraud": 0,
+          "auc": null
+        }
+      },
+      "test_rows_on_account_with_training_fraud": {
+        "fraud": 0.0391,
+        "legit": 0.0684
+      },
+      "test_rows_on_counterparty_with_training_fraud": {
+        "fraud": 0.8043,
+        "legit": 0.7654
+      },
+      "lookup_auc_account_fraud_rate": 0.6847,
+      "lookup_auc_counterparty_fraud_rate": 0.4495,
+      "svd_reference": {
+        "test_auc": 0.5141,
+        "test_pr_auc": 0.0159
+      }
+    },
+    {
+      "scenario": "app_scam_mules",
+      "seed": 0,
+      "n_events": 100000,
+      "params": {
+        "walks_per_node": 3,
+        "walk_length": 20,
+        "dim": 32,
+        "window": 3,
+        "n_estimators": 200,
+        "early_stopping_rounds": 20
+      },
+      "negatives": 3,
+      "train_rows": 60000,
+      "train_fraud_labels": 280,
+      "train_labels_match_event_id_join": true,
+      "test_rows": 19905,
+      "test_fraud": 69,
+      "test_fraud_rate": 0.00347,
+      "fit_seconds": 159.1,
+      "best_rounds": 29,
+      "head_auc_on_its_own_training_vectors": 1.0,
+      "test_auc": 0.4584,
+      "test_pr_auc": 0.00306,
+      "cases": {
+        "shared_transaction": {
+          "share": 0.569,
+          "fraud": 0,
+          "auc": null
+        },
+        "account_mean": {
+          "share": 0.4174,
+          "fraud": 68,
+          "auc": 0.4552
+        },
+        "counterparty_mean": {
+          "share": 0.0118,
+          "fraud": 1,
+          "auc": 0.9274
+        },
+        "graph_mean": {
+          "share": 0.0018,
+          "fraud": 0,
+          "auc": null
+        }
+      },
+      "test_rows_on_account_with_training_fraud": {
+        "fraud": 0.0,
+        "legit": 0.0296
+      },
+      "test_rows_on_counterparty_with_training_fraud": {
+        "fraud": 0.1739,
+        "legit": 0.0343
+      },
+      "lookup_auc_account_fraud_rate": 0.6764,
+      "lookup_auc_counterparty_fraud_rate": 0.8416,
+      "svd_reference": {
+        "test_auc": 0.6225,
+        "test_pr_auc": 0.00554
+      }
+    },
+    {
+      "scenario": "ato_payout_change",
+      "seed": 0,
+      "n_events": 100000,
+      "params": {
+        "walks_per_node": 3,
+        "walk_length": 20,
+        "dim": 32,
+        "window": 3,
+        "n_estimators": 200,
+        "early_stopping_rounds": 20
+      },
+      "negatives": 3,
+      "train_rows": 60000,
+      "train_fraud_labels": 180,
+      "train_labels_match_event_id_join": true,
+      "test_rows": 19917,
+      "test_fraud": 44,
+      "test_fraud_rate": 0.00221,
+      "fit_seconds": 83.9,
+      "best_rounds": 13,
+      "head_auc_on_its_own_training_vectors": 0.9999,
+      "test_auc": 0.5771,
+      "test_pr_auc": 0.00338,
+      "cases": {
+        "shared_transaction": {
+          "share": 0.1866,
+          "fraud": 0,
+          "auc": null
+        },
+        "account_mean": {
+          "share": 0.8118,
+          "fraud": 44,
+          "auc": 0.586
+        },
+        "counterparty_mean": {
+          "share": 0.0,
+          "fraud": 0,
+          "auc": null
+        },
+        "graph_mean": {
+          "share": 0.0016,
+          "fraud": 0,
+          "auc": null
+        }
+      },
+      "test_rows_on_account_with_training_fraud": {
+        "fraud": 0.0,
+        "legit": 0.0176
+      },
+      "test_rows_on_counterparty_with_training_fraud": {
+        "fraud": 1.0,
+        "legit": 0.7898
+      },
+      "lookup_auc_account_fraud_rate": 0.6429,
+      "lookup_auc_counterparty_fraud_rate": 0.8381,
+      "svd_reference": {
+        "test_auc": 0.5413,
+        "test_pr_auc": 0.00247
+      }
+    },
+    {
+      "scenario": "promo_abuse",
+      "seed": 0,
+      "n_events": 100000,
+      "params": {
+        "walks_per_node": 3,
+        "walk_length": 20,
+        "dim": 32,
+        "window": 3,
+        "n_estimators": 200,
+        "early_stopping_rounds": 20
+      },
+      "negatives": 3,
+      "train_rows": 60000,
+      "train_fraud_labels": 1143,
+      "train_labels_match_event_id_join": true,
+      "test_rows": 19867,
+      "test_fraud": 242,
+      "test_fraud_rate": 0.01218,
+      "fit_seconds": 97.1,
+      "best_rounds": 1,
+      "head_auc_on_its_own_training_vectors": 0.9959,
+      "test_auc": 0.5199,
+      "test_pr_auc": 0.01269,
+      "cases": {
+        "shared_transaction": {
+          "share": 0.005,
+          "fraud": 0,
+          "auc": null
+        },
+        "account_mean": {
+          "share": 0.1843,
+          "fraud": 0,
+          "auc": null
+        },
+        "counterparty_mean": {
+          "share": 0.1514,
+          "fraud": 90,
+          "auc": 0.5929
+        },
+        "graph_mean": {
+          "share": 0.6593,
+          "fraud": 152,
+          "auc": 0.5
+        }
+      },
+      "test_rows_on_account_with_training_fraud": {
+        "fraud": 0.0,
+        "legit": 0.0
+      },
+      "test_rows_on_counterparty_with_training_fraud": {
+        "fraud": 0.686,
+        "legit": 0.941
+      },
+      "lookup_auc_account_fraud_rate": 0.5958,
+      "lookup_auc_counterparty_fraud_rate": 0.641,
+      "svd_reference": {
+        "test_auc": 0.4567,
+        "test_pr_auc": 0.01163
+      }
+    }
+  ],
+  "near_paper": {
+    "scenario": "ato_payout_change",
+    "seed": 0,
+    "n_events": 100000,
+    "params": {
+      "walks_per_node": 5,
+      "walk_length": 40,
+      "dim": 64,
+      "window": 5,
+      "n_estimators": 200,
+      "early_stopping_rounds": 20
+    },
+    "negatives": 3,
+    "train_rows": 60000,
+    "train_fraud_labels": 180,
+    "train_labels_match_event_id_join": true,
+    "test_rows": 19917,
+    "test_fraud": 44,
+    "test_fraud_rate": 0.00221,
+    "fit_seconds": 923.6,
+    "best_rounds": 15,
+    "head_auc_on_its_own_training_vectors": 1.0,
+    "test_auc": 0.5921,
+    "test_pr_auc": 0.00281,
+    "cases": {
+      "shared_transaction": {
+        "share": 0.1866,
+        "fraud": 0,
+        "auc": null
+      },
+      "account_mean": {
+        "share": 0.8118,
+        "fraud": 44,
+        "auc": 0.5862
+      },
+      "counterparty_mean": {
+        "share": 0.0,
+        "fraud": 0,
+        "auc": null
+      },
+      "graph_mean": {
+        "share": 0.0016,
+        "fraud": 0,
+        "auc": null
+      }
+    },
+    "test_rows_on_account_with_training_fraud": {
+      "fraud": 0.0,
+      "legit": 0.0176
+    },
+    "test_rows_on_counterparty_with_training_fraud": {
+      "fraud": 1.0,
+      "legit": 0.7898
+    },
+    "lookup_auc_account_fraud_rate": 0.6429,
+    "lookup_auc_counterparty_fraud_rate": 0.8381
+  }
+}

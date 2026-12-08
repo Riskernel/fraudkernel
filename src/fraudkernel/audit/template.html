@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title</title>
+<style>
+$font_faces
+:root{$root_vars}
+*{box-sizing:border-box}
+body{margin:0;background:var(--wash);color:var(--ink);font:16px/1.55 var(--font);font-variant-numeric:tabular-nums}
+.wrap{max-width:60rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+header{border-bottom:2px solid var(--ink);padding-bottom:1.25rem;margin-bottom:var(--gap)}
+.eyebrow{font:600 .75rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--blue)}
+h1{font-size:2rem;line-height:1.15;margin:.5rem 0 .4rem;letter-spacing:-.01em}
+h2{font-size:1.2rem;margin:0 0 .25rem}
+.lede{color:var(--muted);margin:0;max-width:44rem}
+section{background:var(--card);border:1px solid var(--rule);border-radius:var(--r);padding:1.25rem 1.5rem;margin-bottom:var(--gap)}
+section>p.why{color:var(--muted);margin:.1rem 0 1rem;max-width:46rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(11.5rem,1fr));gap:1rem;margin-bottom:var(--gap)}
+.tile{background:var(--card);border:1px solid var(--rule);border-radius:var(--r);padding:1rem 1.1rem}
+.tile .k{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tile .v{font-size:1.9rem;font-weight:700;line-height:1.2}
+.tile .ci{font-size:.82rem;color:var(--muted)}
+.gap{display:grid;gap:.6rem;margin:.5rem 0 1rem}
+.gap .row{display:grid;grid-template-columns:9.5rem 1fr 5.5rem;align-items:center;gap:.75rem}
+.gap .bar{height:1.5rem;background:var(--wash);border-radius:6px;position:relative;overflow:hidden}
+.gap .bar i{display:block;height:100%;border-radius:6px}
+.callout{border-left:4px solid var(--amber);background:color-mix(in srgb,var(--amber) 9%,var(--card));padding:.7rem 1rem;border-radius:0 8px 8px 0;margin:.5rem 0 1rem}
+.callout.ok{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 9%,var(--card))}
+.callout.warn{border-color:var(--red);background:color-mix(in srgb,var(--red) 9%,var(--card))}
+a,button,summary,[role="button"]{cursor:pointer}
+details{margin:.75rem 0;border:1px solid var(--rule);border-radius:8px;padding:.5rem .85rem;background:var(--wash)}
+details summary{font-weight:600;font-size:.9rem;color:var(--ink)}
+pre.yaml{margin:.6rem 0 .2rem;padding:.75rem;background:var(--card);border:1px solid var(--rule);border-radius:6px;font:600 .8rem/1.45 var(--mono);overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:right;padding:.4rem .6rem;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+.chart{width:100%;height:auto;display:block;margin:.5rem 0}
+.chart .tick{font:11px var(--font);fill:var(--muted)}
+.chart .axis{font:12px var(--font);fill:var(--muted)}
+.chart .legend{font:600 12px var(--font)}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+.notes li{margin:.25rem 0}
+footer{color:var(--muted);font-size:.85rem;border-top:1px solid var(--rule);padding-top:1rem}
+footer a{color:var(--blue)}
+@media (max-width:40rem){.gap .row{grid-template-columns:1fr}h1{font-size:1.6rem}section{padding:1rem}}
+@media print{body{background:var(--surface)}section,.tile{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="eyebrow">fraudkernel audit &middot; generated locally</div>
+<h1>$title</h1>
+<p class="lede">$lede</p>
+</header>
+$body
+<footer>
+<p>Everything above was computed on this machine from the file you gave it. Nothing was uploaded. $generated</p>
+<p>fraudkernel is open source, by Amir Shachar, founder of <a href="https://riskernel.com/?r=gh-fraudkernel">Riskernel</a>.</p>
+</footer>
+</div>
+</body>
+</html>

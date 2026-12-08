@@ -1,0 +1,42 @@
+name: Detector or paper request
+description: Ask for a published fraud-detection method to be implemented behind the detector contract.
+labels: [detector]
+body:
+  - type: input
+    id: paper
+    attributes:
+      label: Paper or method
+      description: Title, authors, year and a link (arXiv, DOI or the venue page).
+    validations:
+      required: true
+  - type: dropdown
+    id: paradigm
+    attributes:
+      label: Paradigm
+      options:
+        - tabular
+        - graph
+        - sequence
+        - rules
+        - anomaly
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it belongs here
+      description: Which fraud pattern it catches that the current detectors miss, and what data it needs.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Reference implementation and its licence
+      description: Link any public code and state its licence. We write the detector from the paper and never copy GPL or unlicensed code.
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Checks
+      options:
+        - label: I am not sharing material from an employer or any confidential source.
+          required: true

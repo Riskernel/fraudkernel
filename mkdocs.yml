@@ -1,0 +1,127 @@
+site_name: fraudkernel
+site_description: Open-source lab for production fraud data science, by Amir Shachar, founder of Riskernel
+site_url: https://riskernel.github.io/fraudkernel/
+repo_url: https://github.com/Riskernel/fraudkernel
+repo_name: Riskernel/fraudkernel
+copyright: >-
+  fraudkernel by Amir Shachar, founder of <a href="https://riskernel.com/?r=gh-fraudkernel">Riskernel</a>.
+  Code Apache-2.0, docs and notebook prose CC BY 4.0.
+theme:
+  name: material
+  logo: assets/brand/favicon.svg
+  favicon: assets/brand/favicon.svg
+  font: false  # IBM Plex is self-hosted: stylesheets/fonts.css (@font-face), loaded from extra.css
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - content.tabs.link
+    - search.highlight
+extra_css:
+  - stylesheets/extra.css
+# Mermaid is self-hosted (docs/assets/js/mermaid, MIT). mkdocs-material fetches it from unpkg.com at view time unless a global
+# `mermaid` is already defined; this script defines it, so diagrams render with no network request.
+extra_javascript:
+  - assets/js/mermaid/mermaid.min.js
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/Riskernel/fraudkernel
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - def_list
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            show_source: false
+            show_root_heading: true
+            show_symbol_type_heading: true
+            members_order: source
+            docstring_style: google
+            merge_init_into_class: true
+  - mkdocs-jupyter:
+      execute: false
+      include_source: true
+      ignore_h1_titles: true
+      include: ["notebooks/*.ipynb", "notebooks/cases/*.ipynb"]
+exclude_docs: |
+  goals_prompts/
+  lessons/
+
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - Learn:
+      - Concepts, the six traps: concepts.md
+      - Scenarios: scenarios.md
+      - Honest evaluation: evaluation.md
+      - Conformal & policy optimization: conformal_and_policy.md
+      - Adversarial stress & entity rings: adversarial.md
+      - Benchmark task fk-bench-v1: bench.md
+      - Simulator design notes: design.md
+  - Case library:
+      - Overview: cases.md
+      - "What the model saw in training: protocols and the alert queue": notebooks/01_the_creditcard_csv_trap.ipynb
+      - "001 Infinite money glitch": notebooks/02_the_infinite_money_glitch.ipynb
+      - "010 New payout method": notebooks/03_new_payout_method_added.ipynb
+      - "015 Card testing on donation forms": notebooks/04_card_testing_on_donation_forms.ipynb
+      - "002 The refund flaw": notebooks/cases/002_revolut_refund_flaw.ipynb
+      - "003 The padded customer list": notebooks/cases/003_customer_list_padding.ipynb
+      - "004 The ledger gap": notebooks/cases/004_the_ledger_gap.ipynb
+      - "005 The deepfake video call": notebooks/cases/005_arup_deepfake_cfo.ipynb
+      - "006 The order burst on a compromised terminal": notebooks/cases/006_bangladesh_bank_swift.ipynb
+      - "007 Phantom partner settlement": notebooks/cases/007_partner_settlement_gap.ipynb
+      - "008/009 Refunds and resets": notebooks/cases/008_009_refunds_and_resets.ipynb
+      - "014 Contact your bank": notebooks/cases/014_contact_your_bank.ipynb
+      - "016 Good customer, then gone": notebooks/cases/016_good_customer_then_gone.ipynb
+      - "018 Welcome-bonus farm": notebooks/cases/018_welcome_bonus_farm.ipynb
+      - "019 PPP fintech lenders": notebooks/cases/019_ppp_fintech_lenders.ipynb
+      - "020 Mules for hire": notebooks/cases/020_mules_for_hire.ipynb
+      - "011 Pig butchering and the on-ramp": notebooks/cases/011_pig_butchering_ramps.ipynb
+      - "012 Cold-wallet theft and layering": notebooks/cases/012_bybit_laundering.ipynb
+      - "013 Fake-ID accounts": notebooks/cases/013_onlyfake_fake_ids.ipynb
+      - "017 Ghost students": notebooks/cases/017_ghost_students.ipynb
+  - Reference:
+      - API reference: api.md
+      - Glossary: glossary.md
+      - FAQ: faq.md
+      - Roadmap: roadmap.md
+      - Open datasets: datasets.md
+      - Results: results.md
+      - Benchmark v2 (fk-bench-v2): benchmark_v2.md
+      - Serve a detector: serve.md
+      - Agent risk bridge: bridge.md
+  - Contributing:
+      - Contributing: contributing.md
+      - Good first issues: good_first_issues.md

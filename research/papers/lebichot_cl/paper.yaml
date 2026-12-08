@@ -1,0 +1,36 @@
+# The paper's identity and our handling of it. `fraudkernel papers check lebichot_cl` validates this file.
+# Folder name, id below, the registered detector name and Detector.name must all be the same string.
+id: lebichot_cl
+title: "Assessment of catastrophic forgetting in continual credit card fraud detection"
+authors:
+  - "Bertrand Lebichot"
+  - "Wissam Siblini"
+  - "Gian Marco Paldino"
+  - "Yann-Aël Le Borgne"
+  - "Frédéric Oblé"
+  - "Gianluca Bontempi"
+year: 2024
+venue: "Expert Systems With Applications, article 123445"
+doi: "10.1016/j.eswa.2024.123445"
+paradigm: drift         # tabular | graph | sequence | rules | anomaly | drift
+data_used_by_paper:            # what the authors ran on (the paper's own data; we never need it)
+  - "Confidential card transactions from an industrial partner (not public; the paper does not name the data)"
+data_used_here:                # what this folder runs on: the fraudkernel simulator worlds and/or a data/ loader fixture
+  - "fk-bench-v2 simulator worlds (cnp_card_testing, app_scam_mules, ato_payout_change, promo_abuse)"
+banned_data: false             # must stay false: never IEEE-CIS, BAF or Elliptic
+extras: [papers-torch]         # optional dependency groups the detector needs, e.g. [papers-torch] or [papers-graph]
+production_tradeoffs: "Scoring is plain numpy on a small dense network, so one-row scoring is fast and scoring a loaded detector does not import torch (fit and update do). Retraining cadence is the main cost: the authors' pick (FrzE) trains the network once and then updates only its last layer, ten times over with different seeds. Scores are probabilities from an average of members, so the threshold can be set per budget. The network is not explainable by itself; reason codes are not yet provided."
+deviations:
+  - "Network size 64 and 32 hidden units: the paper does not give the architecture, so this is our choice."
+  - "Positive class weight 20 in the loss: our choice, the paper does not state a weighting."
+  - "Features pass through a signed log transform before the network: our choice for numeric stability on heavy-tailed amounts."
+  - "The ensemble averages member probabilities: the paper does not state its combination rule (notes assume averaging)."
+  - "Ensemble size 10 is taken from the paper's Table 1; the benchmark config runs seeds 0 to 2 at 200,000 events per world, which is not the paper's scale."
+  - "The replay inside fit uses one label vector as of the training cutoff (unarrived labels count as legitimate), not the labels observable on each replay day; the drift replay in run_drift.py uses final labels of day t-7 whatever date they arrived. Both follow the paper's idealised 7-day delay, not an observable-label replay."
+  - "The cutoff falls inside a day, so the first replayed test day can be served by a model whose delay is not exactly 7 days; regret means cover a different set of cells per strategy."
+  - "Adam, 6 initial epochs and 5 per update, learning rates 2e-3 and 1e-3, batch sizes 512 and 64: our choices, the paper states none."
+  - "The paper compares 13 strategies; this folder implements five (Batch, Retr, Incr, Frz, FrzE)."
+  - "score() cannot absorb test-window labels, so the drift replay (plasticity and stability matrix, regret) lives in drift.py."
+  - "Pr@k is computed per transaction. The paper's card-based Pr@100 is never defined in its text."
+  - "IncrE, ExpR, GenR, GenRE, NCE, EWC, IMM, IMME and the Friedman and Nemenyi comparison are not implemented in this folder."
+verified: false                # becomes true only after a maintainer re-runs the full config

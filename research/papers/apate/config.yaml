@@ -1,0 +1,30 @@
+# apate on the fk-bench-v2 simulator worlds. NOT the frozen spec: 200,000 events and seeds 0 to 2 (the frozen spec is
+# 2,000,000 events and seeds 0 to 9, as in experiments/gb_pit.yaml). Run it with run_bench.py.
+name: apate
+benchmark: fk-bench-v2
+scenarios: [cnp_card_testing, app_scam_mules, ato_payout_change, promo_abuse]
+seeds: [0, 1, 2]
+n_events: 200000
+detector:
+  name: apate
+  params: {}
+features:
+  kind: pit          # apate ignores the feature matrix (features=False); it reads the raw event columns itself
+  include_raw: true
+  use_labels: true
+metrics:
+  - recall_at_budget
+  - dollar_recall
+  - pr_auc
+  - case_recall
+  - recall_at_fpr_0.001
+  - recall_at_fpr_0.01
+  - drift_degradation
+  - reason_code_coverage
+  - reason_code_stability
+  - score_median_us
+  - score_p99_us
+ci:
+  n_boot: 200
+latency:
+  n_events: 200

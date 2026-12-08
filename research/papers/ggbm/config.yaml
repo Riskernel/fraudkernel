@@ -1,0 +1,30 @@
+# Graph gradient boosting (ggbm) on fk-bench-v2: four scenarios, seeds 0 to 2, 200,000 events. A first run of this folder,
+# not the frozen spec: the leaderboard row is the one gb_pit row in experiments/gb_pit.yaml. Metrics match gb_pit.
+name: ggbm
+benchmark: fk-bench-v2
+scenarios: [cnp_card_testing, app_scam_mules, ato_payout_change, promo_abuse]
+seeds: [0, 1, 2]
+n_events: 200000
+detector:
+  name: ggbm
+  params: {}
+features:
+  kind: pit
+  include_raw: true
+  use_labels: true
+metrics:
+  - recall_at_budget
+  - dollar_recall
+  - pr_auc
+  - case_recall
+  - recall_at_fpr_0.001
+  - recall_at_fpr_0.01
+  - drift_degradation
+  - reason_code_coverage
+  - reason_code_stability
+  - score_median_us
+  - score_p99_us
+ci:
+  n_boot: 200
+latency:
+  n_events: 200

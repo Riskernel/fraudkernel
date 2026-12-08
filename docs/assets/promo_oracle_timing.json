@@ -1,0 +1,50 @@
+{
+  "scenario": "promo_abuse",
+  "n_events": 400000,
+  "seed": 0,
+  "budget": 0.01,
+  "protocols": {
+    "honest_time": {
+      "test_rows": 79172,
+      "fraud_events": 1566,
+      "cases": 15,
+      "alerts": 792,
+      "alerts_on_fraud": 773,
+      "share_cases_alerted": 1.0,
+      "share_within_1h": 0.2,
+      "share_within_24h": 1.0,
+      "median_hours_to_first_alert": 2.955431088341607,
+      "median_position_of_alerted_events_in_case": 0.52,
+      "mean_score_first_event_of_case": 0.07902897655243968,
+      "mean_score_later_events_of_case": 0.4210579577817956
+    },
+    "matured_labels": {
+      "test_rows": 79172,
+      "fraud_events": 1566,
+      "cases": 15,
+      "alerts": 792,
+      "alerts_on_fraud": 781,
+      "share_cases_alerted": 1.0,
+      "share_within_1h": 0.3333333333333333,
+      "share_within_24h": 1.0,
+      "median_hours_to_first_alert": 2.1661850841177834,
+      "median_position_of_alerted_events_in_case": 0.5315315315315315,
+      "mean_score_first_event_of_case": 0.14657568210290106,
+      "mean_score_later_events_of_case": 0.5042251705102399
+    },
+    "oracle": {
+      "test_rows": 79172,
+      "fraud_events": 1566,
+      "cases": 15,
+      "alerts": 792,
+      "alerts_on_fraud": 792,
+      "share_cases_alerted": 1.0,
+      "share_within_1h": 0.0,
+      "share_within_24h": 1.0,
+      "median_hours_to_first_alert": 6.770142842663659,
+      "median_position_of_alerted_events_in_case": 0.5926768352510927,
+      "mean_score_first_event_of_case": 0.29305215424201675,
+      "mean_score_later_events_of_case": 0.9085323788299602
+    }
+  }
+}

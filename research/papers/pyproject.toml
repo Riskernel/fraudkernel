@@ -1,0 +1,45 @@
+# The paper hub as a second distribution: pip install fraudkernel-papers (plus an extra for a paper that needs one).
+# Every paper folder next to this file ships as the sub-package fraudkernel_papers.<id>, and its detector is registered through the
+# entry-point group "fraudkernel.detectors" under the folder name. Convention for a new paper: add one line under
+# [project.entry-points."fraudkernel.detectors"] reading
+#     <id> = "fraudkernel_papers.<id>.detector:Detector"
+# (tests/papers/test_paper_distribution.py fails for a paper folder without its line).
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fraudkernel-papers"
+version = "0.2.0"
+description = "Detectors from published fraud papers, rebuilt on the fraudkernel contract and scored on its benchmark."
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Amir Shachar" }]
+keywords = ["fraud", "fraud-detection", "benchmark", "papers"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: Apache Software License",
+  "Topic :: Scientific/Engineering",
+]
+dependencies = ["fraudkernel>=0.2"]
+
+[project.optional-dependencies]
+papers-torch = ["torch>=2.1"]
+papers-graph = ["scipy>=1.10", "lightgbm>=4.0"]
+
+[project.entry-points."fraudkernel.detectors"]
+dbdt = "fraudkernel_papers.dbdt.detector:Detector"
+ggbm = "fraudkernel_papers.ggbm.detector:Detector"
+catchm = "fraudkernel_papers.catchm.detector:Detector"
+lebichot_cl = "fraudkernel_papers.lebichot_cl.detector:Detector"
+tabformer = "fraudkernel_papers.tabformer.detector:Detector"
+apate = "fraudkernel_papers.apate.detector:Detector"
+
+# The folders sit beside this file, so the wheel takes each folder's code and small data files (not _template, tests or results)
+# and puts them under the fraudkernel_papers prefix.
+[tool.hatch.build.targets.wheel]
+include = ["/*/*.py", "/*/**/*.py", "/*/*.json", "/*/**/*.json", "/*/*.npz", "/*/**/*.npz"]
+exclude = ["/_template", "/*/tests", "/*/results", "**/__pycache__"]
+
+[tool.hatch.build.targets.wheel.sources]
+"" = "fraudkernel_papers"

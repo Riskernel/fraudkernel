@@ -1,0 +1,24 @@
+name: Dataset request
+description: Suggest an open dataset to add to the loaders.
+labels: [data]
+body:
+  - type: input
+    id: dataset
+    attributes:
+      label: Dataset name and link
+    validations:
+      required: true
+  - type: input
+    id: licence
+    attributes:
+      label: Licence (with a link to the licence text)
+      description: Only datasets whose licence allows commercial use can be added. Loaders download from the source and never redistribute the data.
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: What is in it
+      description: Rows, label type (real or synthetic, and how late labels arrive), time span, and the fraud patterns it covers.
+    validations:
+      required: true

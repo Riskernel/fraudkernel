@@ -1,0 +1,24 @@
+{% if alerts %}
+<table>
+<thead><tr><th>Alert</th><th>Event time</th><th>Account</th><th>Amount</th><th>Score</th><th>Top reasons</th><th>Status</th><th>Action</th></tr></thead>
+<tbody>
+{% for a in alerts %}
+<tr>
+<td><button type="button" class="link" hx-get="/ui/alerts/{{ a.id }}" hx-target="#detail" hx-swap="innerHTML">#{{ a.id }}</button></td>
+<td>{{ a.event_time }}</td>
+<td>{{ a.account_id }}</td>
+<td class="num">{{ "%.2f"|format(a.amount) }}</td>
+<td class="num">{{ "%.4f"|format(a.score) }}</td>
+<td>{% for r in a.reasons %}<code>{{ r.code }}</code> {% else %}<span class="muted">none</span>{% endfor %}</td>
+<td>{{ a.status }}</td>
+<td>
+<button type="button" hx-post="/ui/alerts/{{ a.id }}/label?label=fraud&amp;status={{ status }}" hx-target="#alerts" hx-swap="innerHTML">Fraud</button>
+<button type="button" hx-post="/ui/alerts/{{ a.id }}/label?label=legit&amp;status={{ status }}" hx-target="#alerts" hx-swap="innerHTML">Legit</button>
+</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<p class="muted">No alerts with status "{{ status }}".</p>
+{% endif %}

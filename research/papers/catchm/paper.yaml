@@ -1,0 +1,37 @@
+# The paper's identity and our handling of it. `fraudkernel papers check catchm` validates this file.
+id: catchm
+title: "CATCHM: A novel network-based credit card fraud detection method using node representation learning"
+authors:
+  - "Rafael Van Belle"
+  - "Bart Baesens"
+  - "Jochen De Weerdt"
+year: 2023
+venue: "Decision Support Systems, volume 164, article 113866"
+doi: "10.1016/j.dss.2022.113866"
+paradigm: graph
+data_used_by_paper:
+  - "A private real-life card transaction set of 3,240,339 transactions with 0.32% fraud (issuer not named, not released)"
+data_used_here:
+  - "fk-bench simulator worlds (accounts, counterparties and their repeat structure come from the simulator)"
+banned_data: false
+extras: [papers-graph]
+production_tradeoffs: >-
+  Scoring is a sorted-key lookup of pre-computed embeddings plus one gradient-boosting prediction, so the cost per event does not
+  grow with history and the lookup tables sit in memory (one vector per training transaction, plus per-account and per-counterparty
+  means). The whole pipeline (graph, DeepWalk, boosting head) is meant to be retrained on a schedule; the paper caps training at one hour
+  so that daily retraining is possible. Between retrains a new account gets its counterparty's mean vector, or the graph mean when the
+  counterparty is new too, so the first transactions of a new account carry little graph signal. The
+  score is a probability from an opaque embedding space; the only provenance the detector keeps is which lookup case fired.
+deviations:
+  - "Head: LightGBM replaces XGBoost (same gradient-boosted tree family; the paper's winning grid cell is not reported). We use a small fixed setting with early stopping on a validation split, not the paper's Table 1 grid search (the benchmark caps the trees at 200, the grid has 100 and 300; columns are sampled per tree and per node, the paper per tree and per level)."
+  - "DeepWalk is our own numpy skip-gram with negative sampling (noise at degree^0.75, one pass, linearly decaying rate, batched updates with a square-root hub damping; 3 negatives in the benchmark run, 5 as the default of deepwalk()). The paper does not state the skip-gram flavour, epochs, learning rate or library."
+  - "The paper's settings (10 walks, length 80, dim 128, window 5) are the defaults of the deepwalk function and Detector.paper_params(). The detector defaults are smaller (2 walks, length 16, dim 16, window 2) so the contract check fits 60 s; config.yaml states the setting the benchmark run used (3, 20, 32, 3)."
+  - "Training window and test: the benchmark trains on every training row of a world and scores a later stretch with no retraining; the paper trains on 1, 2 or 4 days and scores the next single day, in 10 rolling windows."
+  - "Validation rows are embedded through the inductive path (Algorithm 1 over a graph built from the fit split only). The paper takes 20% of the training data for validation and does not say those rows leave the graph; if they stay in it, their vectors carry their own label and validation scores are optimistic. Stage 1 fits on the first 80% of training events by time and validates on the last 20%; stage 2 rebuilds the graph on all training events and refits the head with the stage 1 round count."
+  - "Algorithm 1 is read as four branches (prose lists five): shared transaction, else account mean, else counterparty mean, else the mean embedding of the graph. The fallback mean is over transaction nodes by default; unseen_mean='all_nodes' takes the mean over every node as the pseudocode literally reads."
+  - "The paper's cardholder is the account and its merchant is the event's counterparty (any counterparty type: merchant, account, payout method, promo, external). An event without a counterparty (id below 0) gets no counterparty edge."
+  - "The graph is frozen at fit time: scored events are never added (Algorithm 1 takes G as a fixed input). A score never reads another event of the scored batch, so a single-row call and a batch give the same number."
+  - "No RFM random forest and no logistic-regression stack: the optional second model of the paper is not built (its features, forest settings and meta-learner data are unreported). The embedding head is the paper's CATCHM without RFM."
+  - "Training labels are the labels that had arrived by the cutoff (label_as_of); fraud events whose label had not arrived are not linked to the fraud node. The paper discusses no label delay."
+  - "Data: the paper's private card data is not available; every number here comes from simulator worlds, so none is comparable to the paper's AUCPR or F1."
+verified: false  # false until a maintainer re-runs the full config

@@ -1,0 +1,30 @@
+# Reduced run of tabformer on fk-bench-v2: NOT the frozen spec (the frozen spec is four scenarios, seeds 0 to 9, 2,000,000 events).
+# Four scenarios, three seeds, 200,000 events, small default network. Scores are not comparable with the leaderboard's full rows.
+name: tabformer_reduced
+benchmark: fk-bench-v2
+scenarios: [cnp_card_testing, app_scam_mules, ato_payout_change, promo_abuse]
+seeds: [0, 1, 2]
+n_events: 200000
+detector:
+  name: tabformer
+  params: {}
+features:
+  kind: pit
+  include_raw: true
+  use_labels: true
+metrics:
+  - recall_at_budget
+  - dollar_recall
+  - pr_auc
+  - case_recall
+  - recall_at_fpr_0.001
+  - recall_at_fpr_0.01
+  - drift_degradation
+  - reason_code_coverage
+  - reason_code_stability
+  - score_median_us
+  - score_p99_us
+ci:
+  n_boot: 50
+latency:
+  n_events: 200

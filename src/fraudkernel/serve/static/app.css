@@ -1,0 +1,14 @@
+body{font:15px/1.45 system-ui,sans-serif;margin:0;color:#1d2330;background:#f5f6f8}
+header{background:#1d2330;color:#fff;padding:.6rem 1.2rem}header h1{font-size:1.1rem;margin:0}
+main{max-width:1100px;margin:1rem auto;padding:0 1rem}
+.card{background:#fff;border:1px solid #d9dce3;border-radius:6px;padding:.8rem 1rem;margin-bottom:1rem}
+.narrow{max-width:420px;margin:2rem auto}
+h2{font-size:1rem;margin:.2rem 0 .6rem}h3{font-size:.9rem;margin:.8rem 0 .3rem}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid #eceef2}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:max-content 1fr;gap:.2rem 1rem;margin:0}.stats dt{color:#5b6475}.stats dd{margin:0}
+code{background:#eef0f4;padding:0 .25rem;border-radius:3px}
+button{font:inherit;padding:.2rem .6rem;border:1px solid #9aa3b5;border-radius:4px;background:#fff;cursor:pointer}
+button.link{border:0;background:none;color:#1a56b8;text-decoration:underline;padding:0}
+input{font:inherit;padding:.3rem;width:100%;box-sizing:border-box;margin:.3rem 0 .6rem}
+.muted{color:#6b7385}.error{color:#a4161a}

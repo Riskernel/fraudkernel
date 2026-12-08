@@ -1,0 +1,4 @@
+mermaid 11.17.2 (MIT), dist/mermaid.min.js from the npm package `mermaid@11.17.2`, vendored unmodified.
+Self-hosted so the docs render diagrams with no request to a CDN. The licence is in LICENSE next to this file.
+mkdocs-material loads Mermaid from unpkg.com at view time unless a global `mermaid` already exists; this file defines it.
+To upgrade: npm pack mermaid@<version>, replace mermaid.min.js and LICENSE, update this line, rebuild, run tests/test_docs_mermaid.py.

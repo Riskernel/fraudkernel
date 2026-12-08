@@ -1,0 +1,1112 @@
+{
+  "benchmark": "fk-bench-v2",
+  "code": {
+    "fraudkernel_version": "0.2.0",
+    "git_sha": "ea8ac46ec5bc476583983b2d6f71ae008c3f14f0"
+  },
+  "config_name": "lebichot_cl",
+  "config_sha256": "7f32b117608d25e8565bdf2a24fdee76f410cb1a766d8e71177920470d3f3b99",
+  "dataset": {
+    "full_spec": false,
+    "kind": "sim",
+    "n_events": 200000,
+    "scenarios": [
+      "cnp_card_testing",
+      "app_scam_mules",
+      "ato_payout_change",
+      "promo_abuse"
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ]
+  },
+  "detector": {
+    "name": "lebichot_cl",
+    "params": {
+      "n_members": 10,
+      "strategy": "frze"
+    },
+    "version": "1"
+  },
+  "environment": {
+    "lightgbm": "4.7.0",
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+    "python": "3.10.21",
+    "sklearn": "1.7.2"
+  },
+  "rows": [
+    {
+      "metrics": {
+        "case_recall": {
+          "estimate": 1.0,
+          "hi": 1.0,
+          "lo": 1.0,
+          "n_valid": 192
+        },
+        "dollar_recall": {
+          "estimate": 0.3593487145563306,
+          "hi": 0.4790330690420157,
+          "lo": 0.26286316239314544,
+          "n_valid": 200
+        },
+        "drift_degradation": {
+          "estimate": 3.4162679425837323,
+          "hi": 8.677935454107832,
+          "lo": 1.4995588235294117,
+          "n_valid": 200
+        },
+        "pr_auc": {
+          "estimate": 0.16087218598359232,
+          "hi": 0.24375686489913123,
+          "lo": 0.10934738735211907,
+          "n_valid": 200
+        },
+        "reason_code_coverage": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "reason_code_stability": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "recall_at_budget": {
+          "estimate": 0.277992277992278,
+          "hi": 0.41882359601449287,
+          "lo": 0.17105446333041535,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.001": {
+          "estimate": 0.11196911196911197,
+          "hi": 0.19965494791666677,
+          "lo": 0.05836675560021483,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.01": {
+          "estimate": 0.2972972972972973,
+          "hi": 0.44995039682539684,
+          "lo": 0.1845900252380406,
+          "n_valid": 200
+        }
+      },
+      "scenario": "cnp_card_testing",
+      "seed": 0,
+      "test_cases": 3,
+      "test_fraud": 259,
+      "test_rows": 40049
+    },
+    {
+      "metrics": {
+        "case_recall": {
+          "estimate": 1.0,
+          "hi": 1.0,
+          "lo": 1.0,
+          "n_valid": 127
+        },
+        "dollar_recall": {
+          "estimate": 0.7807743478730028,
+          "hi": 0.8864363029448463,
+          "lo": 0.6738141199825343,
+          "n_valid": 200
+        },
+        "drift_degradation": {
+          "estimate": 0.7629733520336606,
+          "hi": 1.2108650841510884,
+          "lo": 0.39405005322828035,
+          "n_valid": 200
+        },
+        "pr_auc": {
+          "estimate": 0.6202851726229519,
+          "hi": 0.7594811886087659,
+          "lo": 0.5666592353924074,
+          "n_valid": 200
+        },
+        "reason_code_coverage": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "reason_code_stability": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "recall_at_budget": {
+          "estimate": 0.6637554585152838,
+          "hi": 0.7922331125827815,
+          "lo": 0.5585670022629174,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.001": {
+          "estimate": 0.5283842794759825,
+          "hi": 0.7109294320137693,
+          "lo": 0.4171654379607647,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.01": {
+          "estimate": 0.7074235807860262,
+          "hi": 0.8279491833030854,
+          "lo": 0.641847165288682,
+          "n_valid": 200
+        }
+      },
+      "scenario": "cnp_card_testing",
+      "seed": 1,
+      "test_cases": 1,
+      "test_fraud": 229,
+      "test_rows": 40014
+    },
+    {
+      "metrics": {
+        "case_recall": {
+          "estimate": 1.0,
+          "hi": 1.0,
+          "lo": 0.875,
+          "n_valid": 200
+        },
+        "dollar_recall": {
+          "estimate": 0.808440996768529,
+          "hi": 0.8810022277117625,
+          "lo": 0.6971015048128651,
+          "n_valid": 200
+        },
+        "drift_degradation": {
+          "estimate": 1.5024793388429751,
+          "hi": 2.214546858546859,
+          "lo": 0.9877029357197425,
+          "n_valid": 200
+        },
+        "pr_auc": {
+          "estimate": 0.6018455454296342,
+          "hi": 0.6739099053244988,
+          "lo": 0.5227922030252153,
+          "n_valid": 200
+        },
+        "reason_code_coverage": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "reason_code_stability": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "recall_at_budget": {
+          "estimate": 0.5891472868217055,
+          "hi": 0.681828120858733,
+          "lo": 0.4847239886575278,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.001": {
+          "estimate": 0.43410852713178294,
+          "hi": 0.5497806629834254,
+          "lo": 0.3237493881546745,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.01": {
+          "estimate": 0.6847545219638242,
+          "hi": 0.7548830858508279,
+          "lo": 0.598702406227884,
+          "n_valid": 200
+        }
+      },
+      "scenario": "cnp_card_testing",
+      "seed": 2,
+      "test_cases": 9,
+      "test_fraud": 387,
+      "test_rows": 39970
+    },
+    {
+      "metrics": {
+        "case_recall": {
+          "estimate": 0.972972972972973,
+          "hi": 1.0,
+          "lo": 0.9444444444444444,
+          "n_valid": 200
+        },
+        "dollar_recall": {
+          "estimate": 0.8175930148903351,
+          "hi": 0.9399052732945837,
+          "lo": 0.6422219978728947,
+          "n_valid": 200
+        },
+        "drift_degradation": {
+          "estimate": 0.941586748038361,
+          "hi": 1.4254861111111112,
+          "lo": 0.6257167308515191,
+          "n_valid": 200
+        },
+        "pr_auc": {
+          "estimate": 0.5958773931138991,
+          "hi": 0.6744517709793398,
+          "lo": 0.49136538506922667,
+          "n_valid": 200
+        },
+        "reason_code_coverage": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "reason_code_stability": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "recall_at_budget": {
+          "estimate": 0.7288135593220338,
+          "hi": 0.8022686433063793,
+          "lo": 0.6454560207724764,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.001": {
+          "estimate": 0.4971751412429379,
+          "hi": 0.5823262518380931,
+          "lo": 0.3942770562770563,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.01": {
+          "estimate": 0.7627118644067796,
+          "hi": 0.8361633281972265,
+          "lo": 0.6857568027210884,
+          "n_valid": 200
+        }
+      },
+      "scenario": "app_scam_mules",
+      "seed": 0,
+      "test_cases": 37,
+      "test_fraud": 177,
+      "test_rows": 40100
+    },
+    {
+      "metrics": {
+        "case_recall": {
+          "estimate": 1.0,
+          "hi": 1.0,
+          "lo": 1.0,
+          "n_valid": 200
+        },
+        "dollar_recall": {
+          "estimate": 0.6289336869898352,
+          "hi": 0.8008728647051572,
+          "lo": 0.41188232251770485,
+          "n_valid": 200
+        },
+        "drift_degradation": {
+          "estimate": 1.1377777777777778,
+          "hi": 1.3804398311048556,
+          "lo": 0.9028595317725752,
+          "n_valid": 199
+        },
+        "pr_auc": {
+          "estimate": 0.6682833443143533,
+          "hi": 0.7436099979529147,
+          "lo": 0.5594214326484626,
+          "n_valid": 200
+        },
+        "reason_code_coverage": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "reason_code_stability": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "recall_at_budget": {
+          "estimate": 0.7710843373493976,
+          "hi": 0.825487293362941,
+          "lo": 0.6906521898077064,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.001": {
+          "estimate": 0.5963855421686747,
+          "hi": 0.6869641000550425,
+          "lo": 0.4965022566086396,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.01": {
+          "estimate": 0.7831325301204819,
+          "hi": 0.8343676577229877,
+          "lo": 0.7118881051495529,
+          "n_valid": 200
+        }
+      },
+      "scenario": "app_scam_mules",
+      "seed": 1,
+      "test_cases": 35,
+      "test_fraud": 166,
+      "test_rows": 40004
+    },
+    {
+      "metrics": {
+        "case_recall": {
+          "estimate": 1.0,
+          "hi": 1.0,
+          "lo": 1.0,
+          "n_valid": 200
+        },
+        "dollar_recall": {
+          "estimate": 0.8183597571785913,
+          "hi": 0.9130093157204823,
+          "lo": 0.655770657115815,
+          "n_valid": 200
+        },
+        "drift_degradation": {
+          "estimate": 1.0255102040816326,
+          "hi": 1.3007894736842103,
+          "lo": 0.7691413237924867,
+          "n_valid": 199
+        },
+        "pr_auc": {
+          "estimate": 0.7164591721946606,
+          "hi": 0.7854406911780295,
+          "lo": 0.636726223806564,
+          "n_valid": 200
+        },
+        "reason_code_coverage": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "reason_code_stability": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "recall_at_budget": {
+          "estimate": 0.79,
+          "hi": 0.8500462962962962,
+          "lo": 0.7271525830997196,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.001": {
+          "estimate": 0.59,
+          "hi": 0.6643864922206506,
+          "lo": 0.5127245508982036,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.01": {
+          "estimate": 0.815,
+          "hi": 0.8711345880681818,
+          "lo": 0.7646073740500985,
+          "n_valid": 200
+        }
+      },
+      "scenario": "app_scam_mules",
+      "seed": 2,
+      "test_cases": 38,
+      "test_fraud": 200,
+      "test_rows": 39927
+    },
+    {
+      "metrics": {
+        "case_recall": {
+          "estimate": 1.0,
+          "hi": 1.0,
+          "lo": 1.0,
+          "n_valid": 200
+        },
+        "dollar_recall": {
+          "estimate": 0.9999153789228055,
+          "hi": 1.0000000000000002,
+          "lo": 0.9157199989571072,
+          "n_valid": 200
+        },
+        "drift_degradation": {
+          "estimate": 1.2941176470588234,
+          "hi": 1.5772099629399703,
+          "lo": 1.0605248748435545,
+          "n_valid": 190
+        },
+        "pr_auc": {
+          "estimate": 0.7046304434728421,
+          "hi": 0.8165794260055038,
+          "lo": 0.5825675165060741,
+          "n_valid": 200
+        },
+        "reason_code_coverage": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "reason_code_stability": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "recall_at_budget": {
+          "estimate": 0.8073394495412844,
+          "hi": 0.8955775101763909,
+          "lo": 0.7342164388691257,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.001": {
+          "estimate": 0.6697247706422018,
+          "hi": 0.792034014643075,
+          "lo": 0.5591318785578747,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.01": {
+          "estimate": 0.8256880733944955,
+          "hi": 0.9200113636363637,
+          "lo": 0.745590705487122,
+          "n_valid": 200
+        }
+      },
+      "scenario": "ato_payout_change",
+      "seed": 0,
+      "test_cases": 21,
+      "test_fraud": 109,
+      "test_rows": 40078
+    },
+    {
+      "metrics": {
+        "case_recall": {
+          "estimate": 1.0,
+          "hi": 1.0,
+          "lo": 1.0,
+          "n_valid": 200
+        },
+        "dollar_recall": {
+          "estimate": 0.9343584373634223,
+          "hi": 0.9894098111127035,
+          "lo": 0.8845460805078895,
+          "n_valid": 200
+        },
+        "drift_degradation": {
+          "estimate": 1.222222222222222,
+          "hi": 1.6182041642567957,
+          "lo": 0.901689393939394,
+          "n_valid": 188
+        },
+        "pr_auc": {
+          "estimate": 0.7530749846399847,
+          "hi": 0.8321578057287038,
+          "lo": 0.674968505364669,
+          "n_valid": 200
+        },
+        "reason_code_coverage": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "reason_code_stability": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "recall_at_budget": {
+          "estimate": 0.8061224489795918,
+          "hi": 0.8857142857142857,
+          "lo": 0.7379367361610352,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.001": {
+          "estimate": 0.7244897959183674,
+          "hi": 0.8183155080213904,
+          "lo": 0.6385049019607842,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.01": {
+          "estimate": 0.8163265306122449,
+          "hi": 0.8958806818181818,
+          "lo": 0.7534099641393442,
+          "n_valid": 200
+        }
+      },
+      "scenario": "ato_payout_change",
+      "seed": 1,
+      "test_cases": 21,
+      "test_fraud": 98,
+      "test_rows": 39794
+    },
+    {
+      "metrics": {
+        "case_recall": {
+          "estimate": 1.0,
+          "hi": 1.0,
+          "lo": 1.0,
+          "n_valid": 200
+        },
+        "dollar_recall": {
+          "estimate": 0.9932712267449992,
+          "hi": 1.0000000000000002,
+          "lo": 0.9790028732696833,
+          "n_valid": 200
+        },
+        "drift_degradation": {
+          "estimate": 1.0718954248366013,
+          "hi": 1.4337301587301585,
+          "lo": 0.75,
+          "n_valid": 188
+        },
+        "pr_auc": {
+          "estimate": 0.8656554177134441,
+          "hi": 0.9375692343743135,
+          "lo": 0.7504886642852828,
+          "n_valid": 200
+        },
+        "reason_code_coverage": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "reason_code_stability": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "recall_at_budget": {
+          "estimate": 0.9272727272727272,
+          "hi": 0.9865583668775159,
+          "lo": 0.8331521739130435,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.001": {
+          "estimate": 0.8454545454545455,
+          "hi": 0.9474937343358396,
+          "lo": 0.7099130434782608,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.01": {
+          "estimate": 0.9454545454545454,
+          "hi": 0.9865583668775159,
+          "lo": 0.8905815972222222,
+          "n_valid": 200
+        }
+      },
+      "scenario": "ato_payout_change",
+      "seed": 2,
+      "test_cases": 21,
+      "test_fraud": 110,
+      "test_rows": 39951
+    },
+    {
+      "metrics": {
+        "case_recall": {
+          "estimate": 1.0,
+          "hi": 1.0,
+          "lo": 1.0,
+          "n_valid": 200
+        },
+        "dollar_recall": {
+          "estimate": 0.7704654895666132,
+          "hi": 0.9701167076167078,
+          "lo": 0.3397244470855726,
+          "n_valid": 200
+        },
+        "drift_degradation": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "pr_auc": {
+          "estimate": 0.7727478289829496,
+          "hi": 0.8723500343842676,
+          "lo": 0.5662002154710696,
+          "n_valid": 200
+        },
+        "reason_code_coverage": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "reason_code_stability": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "recall_at_budget": {
+          "estimate": 0.6550308008213552,
+          "hi": 0.9133338296605122,
+          "lo": 0.3880997242647059,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.001": {
+          "estimate": 0.5934291581108829,
+          "hi": 0.7725487449574183,
+          "lo": 0.4333610346640279,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.01": {
+          "estimate": 0.7864476386036962,
+          "hi": 0.9293482772934828,
+          "lo": 0.7288578539823009,
+          "n_valid": 200
+        }
+      },
+      "scenario": "promo_abuse",
+      "seed": 0,
+      "test_cases": 6,
+      "test_fraud": 487,
+      "test_rows": 39619
+    },
+    {
+      "metrics": {
+        "case_recall": {
+          "estimate": 1.0,
+          "hi": 1.0,
+          "lo": 1.0,
+          "n_valid": 200
+        },
+        "dollar_recall": {
+          "estimate": 0.2432195975503062,
+          "hi": 0.34867016164263875,
+          "lo": 0.1327337739733449,
+          "n_valid": 200
+        },
+        "drift_degradation": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "pr_auc": {
+          "estimate": 0.20527369235248452,
+          "hi": 0.3057892293619841,
+          "lo": 0.10326297520772336,
+          "n_valid": 200
+        },
+        "reason_code_coverage": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "reason_code_stability": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "recall_at_budget": {
+          "estimate": 0.1815680880330124,
+          "hi": 0.22362664473684213,
+          "lo": 0.13968622643292802,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.001": {
+          "estimate": 0.039889958734525444,
+          "hi": 0.06452484742807324,
+          "lo": 0.02335662418214137,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.01": {
+          "estimate": 0.22833562585969738,
+          "hi": 0.28426931901152197,
+          "lo": 0.16801270417422867,
+          "n_valid": 200
+        }
+      },
+      "scenario": "promo_abuse",
+      "seed": 1,
+      "test_cases": 14,
+      "test_fraud": 727,
+      "test_rows": 39846
+    },
+    {
+      "metrics": {
+        "case_recall": {
+          "estimate": 1.0,
+          "hi": 1.0,
+          "lo": 0.8333333333333334,
+          "n_valid": 200
+        },
+        "dollar_recall": {
+          "estimate": 0.4624896949711459,
+          "hi": 0.8186350303792164,
+          "lo": 0.23333102993951288,
+          "n_valid": 200
+        },
+        "drift_degradation": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "pr_auc": {
+          "estimate": 0.8776855278461573,
+          "hi": 0.9341631966755993,
+          "lo": 0.7014017759323775,
+          "n_valid": 200
+        },
+        "reason_code_coverage": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "reason_code_stability": {
+          "estimate": null,
+          "hi": null,
+          "lo": null,
+          "n_valid": 0
+        },
+        "recall_at_budget": {
+          "estimate": 0.4411111111111111,
+          "hi": 0.7970124135375495,
+          "lo": 0.2549143414177104,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.001": {
+          "estimate": 0.6655555555555556,
+          "hi": 0.7611119180034895,
+          "lo": 0.5219061608477109,
+          "n_valid": 200
+        },
+        "recall_at_fpr_0.01": {
+          "estimate": 0.8733333333333333,
+          "hi": 0.929086627532812,
+          "lo": 0.7771687933798157,
+          "n_valid": 200
+        }
+      },
+      "scenario": "promo_abuse",
+      "seed": 2,
+      "test_cases": 9,
+      "test_fraud": 900,
+      "test_rows": 40094
+    }
+  ],
+  "schema_version": 1,
+  "summary": {
+    "app_scam_mules": {
+      "case_recall": {
+        "hi": 1.0,
+        "lo": 0.9729729729729731,
+        "mean": 0.990990990990991,
+        "sd": 0.015604061329449314
+      },
+      "dollar_recall": {
+        "hi": 0.8183597571785913,
+        "lo": 0.6289336869898352,
+        "mean": 0.7549621530195872,
+        "sd": 0.10914452648114524
+      },
+      "drift_degradation": {
+        "hi": 1.1377777777777778,
+        "lo": 0.941586748038361,
+        "mean": 1.034958243299257,
+        "sd": 0.09843616775020508
+      },
+      "pr_auc": {
+        "hi": 0.7164591721946606,
+        "lo": 0.5958773931138991,
+        "mean": 0.660206636540971,
+        "sd": 0.06069527385153521
+      },
+      "reason_code_coverage": {
+        "hi": null,
+        "lo": null,
+        "mean": null,
+        "sd": null
+      },
+      "reason_code_stability": {
+        "hi": null,
+        "lo": null,
+        "mean": null,
+        "sd": null
+      },
+      "recall_at_budget": {
+        "hi": 0.79,
+        "lo": 0.7288135593220338,
+        "mean": 0.7632992988904772,
+        "sd": 0.03132730835173558
+      },
+      "recall_at_fpr_0.001": {
+        "hi": 0.5963855421686747,
+        "lo": 0.4971751412429379,
+        "mean": 0.5611868944705375,
+        "sd": 0.055527670585486605
+      },
+      "recall_at_fpr_0.01": {
+        "hi": 0.815,
+        "lo": 0.7627118644067797,
+        "mean": 0.7869481315090873,
+        "sd": 0.026352066169871638
+      }
+    },
+    "ato_payout_change": {
+      "case_recall": {
+        "hi": 1.0,
+        "lo": 1.0,
+        "mean": 1.0,
+        "sd": 0.0
+      },
+      "dollar_recall": {
+        "hi": 0.9999153789228054,
+        "lo": 0.9343584373634223,
+        "mean": 0.9758483476770756,
+        "sd": 0.036084562944792786
+      },
+      "drift_degradation": {
+        "hi": 1.2941176470588234,
+        "lo": 1.0718954248366013,
+        "mean": 1.196078431372549,
+        "sd": 0.11339445472482002
+      },
+      "pr_auc": {
+        "hi": 0.8656554177134441,
+        "lo": 0.704630443472842,
+        "mean": 0.7744536152754237,
+        "sd": 0.08261383036865881
+      },
+      "reason_code_coverage": {
+        "hi": null,
+        "lo": null,
+        "mean": null,
+        "sd": null
+      },
+      "reason_code_stability": {
+        "hi": null,
+        "lo": null,
+        "mean": null,
+        "sd": null
+      },
+      "recall_at_budget": {
+        "hi": 0.9272727272727272,
+        "lo": 0.8061224489795918,
+        "mean": 0.8469115419312012,
+        "sd": 0.06959748813508372
+      },
+      "recall_at_fpr_0.001": {
+        "hi": 0.8454545454545453,
+        "lo": 0.6697247706422017,
+        "mean": 0.7465563706717049,
+        "sd": 0.08991906766591681
+      },
+      "recall_at_fpr_0.01": {
+        "hi": 0.9454545454545454,
+        "lo": 0.8163265306122449,
+        "mean": 0.8624897164870952,
+        "sd": 0.07200195660546087
+      }
+    },
+    "cnp_card_testing": {
+      "case_recall": {
+        "hi": 1.0,
+        "lo": 1.0,
+        "mean": 1.0,
+        "sd": 0.0
+      },
+      "dollar_recall": {
+        "hi": 0.808440996768529,
+        "lo": 0.3593487145563306,
+        "mean": 0.6495213530659542,
+        "sd": 0.25167733503437406
+      },
+      "drift_degradation": {
+        "hi": 3.416267942583732,
+        "lo": 0.7629733520336606,
+        "mean": 1.8939068778201227,
+        "sd": 1.3692715891169465
+      },
+      "pr_auc": {
+        "hi": 0.6202851726229519,
+        "lo": 0.16087218598359232,
+        "mean": 0.4610009680120595,
+        "sd": 0.2600826201693906
+      },
+      "reason_code_coverage": {
+        "hi": null,
+        "lo": null,
+        "mean": null,
+        "sd": null
+      },
+      "reason_code_stability": {
+        "hi": null,
+        "lo": null,
+        "mean": null,
+        "sd": null
+      },
+      "recall_at_budget": {
+        "hi": 0.6637554585152838,
+        "lo": 0.277992277992278,
+        "mean": 0.5102983411097558,
+        "sd": 0.20461225535563796
+      },
+      "recall_at_fpr_0.001": {
+        "hi": 0.5283842794759825,
+        "lo": 0.11196911196911197,
+        "mean": 0.35815397285895917,
+        "sd": 0.218351136174125
+      },
+      "recall_at_fpr_0.01": {
+        "hi": 0.7074235807860262,
+        "lo": 0.2972972972972973,
+        "mean": 0.5631584666823826,
+        "sd": 0.2305213495472271
+      }
+    },
+    "promo_abuse": {
+      "case_recall": {
+        "hi": 1.0,
+        "lo": 1.0,
+        "mean": 1.0,
+        "sd": 0.0
+      },
+      "dollar_recall": {
+        "hi": 0.7704654895666132,
+        "lo": 0.2432195975503062,
+        "mean": 0.49205826069602177,
+        "sd": 0.2648637059343683
+      },
+      "drift_degradation": {
+        "hi": null,
+        "lo": null,
+        "mean": null,
+        "sd": null
+      },
+      "pr_auc": {
+        "hi": 0.8776855278461572,
+        "lo": 0.20527369235248452,
+        "mean": 0.6185690163938639,
+        "sd": 0.3617495664358533
+      },
+      "reason_code_coverage": {
+        "hi": null,
+        "lo": null,
+        "mean": null,
+        "sd": null
+      },
+      "reason_code_stability": {
+        "hi": null,
+        "lo": null,
+        "mean": null,
+        "sd": null
+      },
+      "recall_at_budget": {
+        "hi": 0.6550308008213552,
+        "lo": 0.1815680880330124,
+        "mean": 0.4259033333218262,
+        "sd": 0.23709743246013948
+      },
+      "recall_at_fpr_0.001": {
+        "hi": 0.6655555555555556,
+        "lo": 0.039889958734525444,
+        "mean": 0.43295822413365465,
+        "sd": 0.3423120655921975
+      },
+      "recall_at_fpr_0.01": {
+        "hi": 0.8733333333333334,
+        "lo": 0.22833562585969738,
+        "mean": 0.6293721992655756,
+        "sd": 0.3500143295552472
+      }
+    }
+  },
+  "timing": [
+    {
+      "fit_seconds": 25.744907557964325,
+      "scenario": "cnp_card_testing",
+      "score_median_us": 551.4600779861212,
+      "score_p99_us": 605.7820934802294,
+      "seed": 0
+    },
+    {
+      "fit_seconds": 25.816340171266347,
+      "scenario": "cnp_card_testing",
+      "score_median_us": 555.0000350922346,
+      "score_p99_us": 624.3225466459983,
+      "seed": 1
+    },
+    {
+      "fit_seconds": 22.969125302042812,
+      "scenario": "cnp_card_testing",
+      "score_median_us": 517.367385327816,
+      "score_p99_us": 570.5480789765714,
+      "seed": 2
+    },
+    {
+      "fit_seconds": 23.003652525134385,
+      "scenario": "app_scam_mules",
+      "score_median_us": 517.3718091100454,
+      "score_p99_us": 574.5424097403883,
+      "seed": 0
+    },
+    {
+      "fit_seconds": 23.018139156978577,
+      "scenario": "app_scam_mules",
+      "score_median_us": 586.7360159754753,
+      "score_p99_us": 632.2469795122743,
+      "seed": 1
+    },
+    {
+      "fit_seconds": 22.93008294561878,
+      "scenario": "app_scam_mules",
+      "score_median_us": 586.7367144674063,
+      "score_p99_us": 628.9130030199885,
+      "seed": 2
+    },
+    {
+      "fit_seconds": 22.345341346226633,
+      "scenario": "ato_payout_change",
+      "score_median_us": 480.55313527584076,
+      "score_p99_us": 555.3488340228795,
+      "seed": 0
+    },
+    {
+      "fit_seconds": 22.400483222678304,
+      "scenario": "ato_payout_change",
+      "score_median_us": 482.79925249516964,
+      "score_p99_us": 561.2419173121452,
+      "seed": 1
+    },
+    {
+      "fit_seconds": 21.16478464193642,
+      "scenario": "ato_payout_change",
+      "score_median_us": 446.6648679226637,
+      "score_p99_us": 544.5645796135067,
+      "seed": 2
+    },
+    {
+      "fit_seconds": 23.297243917826563,
+      "scenario": "promo_abuse",
+      "score_median_us": 505.0308536738157,
+      "score_p99_us": 737.6730814576146,
+      "seed": 0
+    },
+    {
+      "fit_seconds": 23.75090185413137,
+      "scenario": "promo_abuse",
+      "score_median_us": 436.1059982329607,
+      "score_p99_us": 540.1939852163196,
+      "seed": 1
+    },
+    {
+      "fit_seconds": 23.774884975980967,
+      "scenario": "promo_abuse",
+      "score_median_us": 263.4674310684204,
+      "score_p99_us": 291.9254172593354,
+      "seed": 2
+    }
+  ]
+}

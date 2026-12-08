@@ -1,0 +1,20 @@
+{
+  "n_events": 1000000,
+  "seed": 0,
+  "seconds_per_scenario": {
+    "cnp_card_testing": 1.52,
+    "app_scam_mules": 1.49,
+    "ato_payout_change": 1.45,
+    "promo_abuse": 1.32,
+    "credit_bust_out": 1.34,
+    "refund_abuse": 1.45
+  },
+  "worst_seconds": 1.52,
+  "machine": {
+    "python": "3.10.21",
+    "cpus": 32,
+    "load_avg_1m_at_start": 14.2,
+    "system": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39"
+  },
+  "note": "wall-clock, machine dependent; one run, fraudkernel.make only (no features or model)"
+}

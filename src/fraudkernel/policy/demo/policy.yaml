@@ -1,0 +1,29 @@
+# Demo policy bundle. Every number here is illustrative, not tuned on any data and not a recommendation.
+# A real deployment keeps its own bundle outside this repository.
+version: demo-1
+
+# The highest threshold the score reaches decides. Strictly descending. Scores below the last one get default_action.
+decisions:
+  - {min_score: 0.9, action: decline}
+  - {min_score: 0.7, action: step_up}
+  - {min_score: 0.4, action: review}
+default_action: approve
+
+# Numbers for the hand-written rule baseline (the HandRules constructor arguments), illustrative round numbers.
+rule_params:
+  velocity_1h: 5
+  big_amount: 1000
+  fan_in: 3
+  jump: 5
+
+# Reason codes: the first pattern found in the feature name decides its code. Features with no row get an upper-snake name.
+# A reason says which quantity moved the score, never which way: a tree contribution does not tell whether the value was high or low.
+reason_codes:
+  - {pattern: "_cnt_1h$", code: EVENT_COUNT_1H, description: "The number of this entity's events in the past hour contributed to the score"}
+  - {pattern: "_cnt_", code: EVENT_COUNT, description: "The number of this entity's recent events contributed to the score"}
+  - {pattern: "_amt_ratio$", code: AMOUNT_VS_USUAL, description: "This amount relative to the entity's usual amount contributed to the score"}
+  - {pattern: "_distinct_", code: LINKED_ENTITY_COUNT, description: "The number of distinct linked entities seen with this one contributed to the score"}
+  - {pattern: "_known_fraud$", code: KNOWN_FRAUD_LINK, description: "This entity's link status to earlier confirmed fraud contributed to the score"}
+  - {pattern: "_secs_since_prev$", code: TIME_SINCE_PREVIOUS, description: "The time since this entity's previous event contributed to the score"}
+  - {pattern: "_n_prior$", code: PRIOR_HISTORY, description: "The amount of recent history for this entity contributed to the score"}
+  - {pattern: "^(amount|log_amount)$", code: AMOUNT, description: "The transaction amount contributed to the score"}

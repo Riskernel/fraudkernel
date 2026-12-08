@@ -1,0 +1,51 @@
+# tabformer: hierarchical field-then-row transformer ("sequence transformer"), masked-field pretraining, frozen encoder plus MLP head.
+id: tabformer
+title: "Tabular Transformers for Modeling Multivariate Time Series"
+authors:
+  - "Inkit Padhi"
+  - "Yair Schiff"
+  - "Igor Melnyk"
+  - "Mattia Rigotti"
+  - "Youssef Mroueh"
+  - "Pierre Dognin"
+  - "Jerret Ross"
+  - "Ravi Nair"
+  - "Erik Altman"
+year: 2021
+venue: "ICASSP 2021, IEEE International Conference on Acoustics, Speech and Signal Processing, pages 3565-3569"
+doi: "10.1109/ICASSP39728.2021.9414142"
+arxiv: "2011.01843"
+paradigm: sequence
+data_used_by_paper:
+  - "Synthetic credit card transactions (24 million rows, 20,000 users, 12 fields; IBM TabFormer data)"
+  - "UCI Beijing PM2.5 air pollution (12 sites; regression check, not fraud)"
+data_used_here:
+  - "fk-bench simulator worlds (per-account histories from the sequence view, time-ordered split)"
+banned_data: false
+extras: [papers-torch]
+production_tradeoffs: >-
+  Needs PyTorch (CPU is enough at the default size: two small transformer stacks over a 10 row window). Scoring needs the last nine
+  events of the same account at decision time, so a serving path must keep a per-account event buffer; the benchmark's one-row
+  timing call reads a buffer of the account's last training rows built once at fit, which understates the history a live path would
+  hold. The paper trains the head on non-overlapping windows while a live path scores a rolling window of stride one, a train and
+  serve mismatch that this folder avoids by building every window ending at the scored event. Pretraining is offline and
+  label-free; the head is refit when labels change. Bin edges and vocabularies are frozen with the model and an unseen category maps
+  to an unknown token. The score is a logit, not a calibrated probability. The paper gives no per-event reasons, and this folder
+  adds none. The paper reports no latency or model size.
+deviations:
+  - "Hyperparameters are not in the paper (layers, widths, heads, rates, epochs, bins). Our choices: model width 32, 2 heads, one layer in each transformer, 8 quantile bins per continuous field, AdamW at 2e-3 for pretraining, Adam at 3e-3 for the head. They are constructor parameters."
+  - "Quantisation is unspecified in the paper. Here: per-field quantile bins fitted on the training rows (amount, geo_km, session_sec, and the log of the gap to the previous event), hour of day as 24 tokens, and the schema's categoricals (event_type, rail, counterparty_type, category) as their own vocabularies. Missing values and unseen categories map to an unknown token. The date parts and merchant fields of the paper's credit card table do not exist in the simulator, so the field set is different (9 fields per row instead of 12: amount, geo distance, session length, the gap to the previous event, hour of day, and the four categoricals)."
+  - "How the field transformer yields a row vector is unspecified. Here: learned field-position embeddings, one pre-norm transformer stack, mean pooling over the field tokens."
+  - "Sequence transformer: learned row-position embeddings and one pre-norm stack over the ten row vectors; padded rows are masked out of attention. A window shorter than ten (an account with little history) is left-padded."
+  - "Windows: the paper cuts windows of ten with stride 5 for pretraining and stride 10 for fraud. Here every window ends at a scored row (the nine earlier events of the same account, from the benchmark's sequence view, plus the scored event), for both pretraining and scoring, so there is no train and serve stride mismatch. Pretraining uses a random sample of such windows (default 4,000), not all of them."
+  - "Masking: 15% of cells are replaced by the mask token and predicted with cross entropy, as in the paper. BERT's 80/10/10 replace-or-keep rule is not used (the paper does not mention it). Padding cells are never masked. The loss is averaged over hidden cells."
+  - "Fraud label and head input are unspecified. Here: a window is positive when its last row is fraud (the as-of-cutoff label), the head reads the last row's sequence vector joined with the mean of the window's vectors, and the score is the head's logit at the scored row. The paper's LSTM head is not built; only its MLP head is."
+  - "Class imbalance: the paper up-samples fraud to roughly equalise the classes. Here the head's training set holds all sampled fraud rows plus legitimate rows (up to 6,000 in all, at most half fraud), and each head epoch draws fraud with replacement up to the legitimate count. The head sees only these sampled rows, not the whole training stream."
+  - "The encoder is frozen during head training, as in the paper (no end-to-end update)."
+  - "Not reported in the paper: optimiser, learning rate, batch size, epochs, depth, dropout, hardware, the test split, the F1 threshold. The values we picked for the training settings are listed in the first bullet and are constructor parameters; hardware, the authors' test split and the F1 threshold have no counterpart here. The harness's time-ordered split replaces whatever the authors used, and the harness metrics replace F1. The paper's table of F1 scores is never quoted as a result of this folder."
+  - "TabGPT (the generator), the Frechet distance of Section 3 and the pollution regression are not built: fraudkernel needs the representation and a fraud score only. The text and Table 2 of the paper disagree on one number (492.92 against 492.95); neither is used."
+  - "Anomaly use of the pretraining head (a low probability for an observed cell as a risk signal) is not in the paper and not used here."
+  - "Gap field: the paper has date and time columns; here the time gap to the previous event of the account (log of seconds, quantised) and the hour of day stand in. The oldest row of a window has an unknown gap."
+  - "Scoring without a sequence view (a one-row call, as the benchmark's timing step makes) reads a per-account buffer of the last nine training rows built once at fit and saved in weights.npz; the history index is never rebuilt per call. Scores from this path use the training-end history, not the stream's, and are used for timing only."
+  - "Citation: title, nine authors, venue, year and pages were checked against the DOI record (doi.org content negotiation) and the arXiv abstract page; the arXiv PDF the notes were read from does not print the DOI or page range."
+verified: false

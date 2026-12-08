@@ -1,0 +1,20 @@
+{
+  "scenario": "ato_payout_change",
+  "n_events": 500000,
+  "seed": 0,
+  "unit": "USD",
+  "legit": {
+    "events": 497324,
+    "monetary_events": 229169,
+    "share_monetary": 0.460804224207961,
+    "median_all_events": 0.0,
+    "median_monetary": 42.86
+  },
+  "fraud": {
+    "events": 2676,
+    "monetary_events": 626,
+    "share_monetary": 0.23393124065769805,
+    "median_all_events": 0.0,
+    "median_monetary": 365.445
+  }
+}

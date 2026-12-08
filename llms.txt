@@ -1,0 +1,37 @@
+# fraudkernel
+
+> Open-source lab for production fraud data science, by Amir Shachar, founder of Riskernel (https://riskernel.com/?r=gh-fraudkernel). A seeded transaction simulator with late-arriving labels, honest time splits, a detector contract, a benchmark and an audit command for your own fraud scores. Python 3.10+, Apache-2.0 code, CC BY 4.0 docs. Runs on synthetic or open-licensed data only.
+
+Start with AGENTS.md for commands, gates and contracts, and ARCHITECTURE.md for how the packages fit together.
+
+## Docs
+
+- [Quickstart](https://riskernel.github.io/fraudkernel/quickstart/): install, simulate, score, audit in a few minutes
+- [Concepts](https://riskernel.github.io/fraudkernel/concepts/): late labels, honest splits, point-in-time features
+- [Scenarios](https://riskernel.github.io/fraudkernel/scenarios/): the simulator's fraud scenarios and what each one tests
+- [Benchmark](https://riskernel.github.io/fraudkernel/bench/): the frozen fk-bench-v1 task and how a run is scored
+- [Benchmark v2](https://riskernel.github.io/fraudkernel/benchmark_v2/): the fk-bench-v2 spec
+- [Evaluation](https://riskernel.github.io/fraudkernel/evaluation/): the metrics and why they are chosen
+- [Conformal & policy optimization](https://riskernel.github.io/fraudkernel/conformal_and_policy/): maturity-aware calibration, Split/Mondrian conformal triage, exact 4-action policy optimizer
+- [Adversarial stress & entity rings](https://riskernel.github.io/fraudkernel/adversarial/): synthetic evasion transforms, point-in-time entity rings, model-agnostic explainability, SAR dossiers
+- [Serve a detector](https://riskernel.github.io/fraudkernel/serve/): HTTP scoring service, policy-aware reason codes, live label feedback, operations screen
+- [Agent risk bridge](https://riskernel.github.io/fraudkernel/bridge/): typed Layer-0 wire contract and HTTP/in-process bridge with guardkernel
+- [Results](https://riskernel.github.io/fraudkernel/results/): the measured results with their intervals and caveats
+- [Datasets](https://riskernel.github.io/fraudkernel/datasets/): open-licensed datasets and how loaders fetch them
+- [Case notebooks](https://riskernel.github.io/fraudkernel/cases/): public fraud incidents replayed on simulated data
+- [API reference](https://riskernel.github.io/fraudkernel/api/): the public Python surface
+
+## Source
+
+- [README](https://github.com/Riskernel/fraudkernel/blob/main/README.md): what it is and how to run it
+- [ARCHITECTURE.md](https://github.com/Riskernel/fraudkernel/blob/main/ARCHITECTURE.md): packages, interfaces, benchmark spec, security checks
+- [AGENTS.md](https://github.com/Riskernel/fraudkernel/blob/main/AGENTS.md): commands, gates and contracts for coding agents
+- [CONTRIBUTING.md](https://github.com/Riskernel/fraudkernel/blob/main/CONTRIBUTING.md): setup, checks, ground rules, sign-off
+- [SECURITY.md](https://github.com/Riskernel/fraudkernel/blob/main/SECURITY.md): how to report a vulnerability
+
+## Optional
+
+- [Changelog](https://github.com/Riskernel/fraudkernel/blob/main/CHANGELOG.md)
+- [Roadmap](https://riskernel.github.io/fraudkernel/roadmap/)
+- [FAQ](https://riskernel.github.io/fraudkernel/faq/)
+- [Glossary](https://riskernel.github.io/fraudkernel/glossary/)

@@ -1,0 +1,20 @@
+# The paper's identity and our handling of it. `fraudkernel papers check __ID__` validates this file.
+# Folder name, id below, the registered detector name and Detector.name must all be the same string.
+id: __ID__
+title: "Starter detector (replace with the paper's title)"
+authors:
+  - "Replace Me"
+year: 2024
+venue: "Replace with the venue"
+doi: "10.0000/replace-me"      # give a doi or an arxiv id (or both)
+# arxiv: "2401.00001"
+paradigm: __PARADIGM__         # tabular | graph | sequence | rules | anomaly | drift
+data_used_by_paper:            # what the authors ran on (the paper's own data; we never need it)
+  - "Replace with the paper's datasets"
+data_used_here:                # what this folder runs on: the fraudkernel simulator worlds and/or a data/ loader fixture
+  - "fk-bench simulator worlds"
+banned_data: false             # must stay false: never IEEE-CIS, BAF or Elliptic
+extras: []                     # optional dependency groups the detector needs, e.g. [papers-torch] or [papers-graph]
+production_tradeoffs: "Replace with scoring cost, retraining cadence and explainability notes for production use."
+deviations: []                 # one line per place this folder differs from the paper or fills a gap the paper leaves open
+verified: false                # becomes true only after a maintainer re-runs the full config

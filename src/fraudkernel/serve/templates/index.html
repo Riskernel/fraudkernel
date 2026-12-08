@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+<section id="stats" class="card" hx-get="/ui/stats" hx-trigger="every 5s" hx-swap="innerHTML">{% include "_stats.html" %}</section>
+<section class="card">
+<h2>Alerts</h2>
+<label for="status">Show</label>
+<select id="status" name="status" hx-get="/ui/alerts" hx-target="#alerts" hx-swap="innerHTML" hx-trigger="change">
+<option value="open" selected>open</option>
+<option value="fraud">labelled fraud</option>
+<option value="legit">labelled legit</option>
+<option value="all">all</option>
+</select>
+<div id="alerts" hx-get="/ui/alerts" hx-include="#status" hx-trigger="load, every 5s" hx-swap="innerHTML"></div>
+</section>
+<section id="detail" class="card" aria-live="polite"></section>
+{% endblock %}

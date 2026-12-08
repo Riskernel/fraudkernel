@@ -1,0 +1,12 @@
+<h2>Service</h2>
+<dl class="stats">
+<dt>Scored</dt><dd>{{ stats.scored }}</dd>
+<dt>Open alerts</dt><dd>{{ stats.alerts.open }}</dd>
+<dt>Labelled fraud / legit</dt><dd>{{ stats.alerts.fraud }} / {{ stats.alerts.legit }}</dd>
+<dt>Alert threshold</dt><dd>{{ "%.4f"|format(stats.threshold) }}</dd>
+<dt>Model</dt><dd>{{ stats.model_version }}</dd>
+<dt>Scoring latency p50 / p99 (last {{ stats.score_latency.n }})</dt>
+<dd>{% if stats.score_latency.n %}{{ "%.0f"|format(stats.score_latency.p50_us) }} / {{ "%.0f"|format(stats.score_latency.p99_us) }} microseconds{% else %}no events yet{% endif %}</dd>
+<dt>Scoring latency including lock wait p50 / p99</dt>
+<dd>{% if stats.total_latency.n %}{{ "%.0f"|format(stats.total_latency.p50_us) }} / {{ "%.0f"|format(stats.total_latency.p99_us) }} microseconds{% else %}no events yet{% endif %}</dd>
+</dl>

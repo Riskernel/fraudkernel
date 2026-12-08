@@ -1,0 +1,44 @@
+name: Bug report
+description: Something in fraudkernel does not work as documented.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: A short script or command. Include the seed and scenario name so we get the same data.
+      render: python
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: fraudkernel version
+      description: Output of `python -c "import fraudkernel; print(fraudkernel.__version__)"`.
+    validations:
+      required: true
+  - type: dropdown
+    id: python
+    attributes:
+      label: Python version
+      options: ["3.10", "3.11", "3.12", "3.13", "Other"]
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+  - type: checkboxes
+    id: data
+    attributes:
+      label: Data check
+      options:
+        - label: The reproduction uses synthetic data, or open-licensed data only. It contains no customer or employer data.
+          required: true
